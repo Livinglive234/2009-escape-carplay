@@ -43,9 +43,11 @@ MS-CAN (receive only, optional) --> Pi: ignition and state
   Still need the LCD panel part number (read inside the unit).
 - Panel interface: analog RGB, parallel RGB, or LVDS; resolution; timing.
 - Touch panel type (likely 4-wire resistive) and where its lines can be tapped.
-- How SYNC audio reaches the radio in the factory configuration.
+- (Answered) SYNC audio is analog into the ACM on C240B 1/2 and 9/10; an AUX jack
+  is also wired to the ACM. See docs/connectors.md.
 - Whether to keep the SYNC USB port for media or redirect it to the Pi.
-- Trigger for CarPlay mode: physical button first, CAN button later.
+- Trigger for CarPlay mode: physical button first, then a steering-wheel button
+  via the analog ladder (CAN not needed).
 
 ## Docs
 
