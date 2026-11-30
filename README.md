@@ -20,7 +20,8 @@ factory radio board --video--> [ MUX ] --video--> integrated LCD panel
 
 touch panel lines --> (split) --> factory controller / own controller -> Pi (USB HID)
 Pi audio ----------> radio source input (SYNC / aux)
-MS-CAN (receive only) --> Pi: steering-wheel buttons, ignition state
+steering-wheel switches (analog resistor ladder) --> ADC --> Pi
+MS-CAN (receive only, optional) --> Pi: ignition and state
 ```
 
 ## Decisions so far
@@ -31,6 +32,8 @@ MS-CAN (receive only) --> Pi: steering-wheel buttons, ignition state
 - Not using DiPlay or a port of it: it relies on an accessory identity extracted
   from third-party firmware. Not going down that path.
 - CAN stays **receive-only** unless there is a specific reason to transmit.
+- Steering-wheel buttons are an analog resistor ladder, per the workshop manual
+  (see docs/connectors.md), so they are read with an ADC, not over CAN.
 - Car currently has a Kenwood DMX957XR with an iDatalink Maestro. The factory
   radio is the target; keep the Kenwood setup working until the swap.
 
@@ -47,4 +50,6 @@ MS-CAN (receive only) --> Pi: steering-wheel buttons, ignition state
 ## Docs
 
 - [docs/build-checklist.md](docs/build-checklist.md): staged build plan
+- [docs/connectors.md](docs/connectors.md): factory connector pinouts
+- [docs/hardware.md](docs/hardware.md): radio identification and research notes
 - [docs/links.md](docs/links.md): references

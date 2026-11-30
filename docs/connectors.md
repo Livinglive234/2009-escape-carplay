@@ -8,17 +8,19 @@ the face view of each connector.
 
 ## System layout (per manual)
 
-The navigation system is three modules, not one:
-
 - **ACM** (Audio Control Module): the radio/nav box. Connectors C240A (24-pin),
-  C240B (16-pin), C240C (8-pin).
-- **FDIM** (Front Display Interface Module): connector C2123 (12-pin).
-- **FCIM** (Front Control Interface Module): connector C2402 (4-pin).
+  C240B (16-pin), C240C (8-pin). The manual has a pinpoint test for the ACM's
+  own touchscreen display, so on nav cars the display looks integrated in the
+  ACM (consistent with "one part").
+- **FDIM** (Front Display Interface Module, C2123, 12-pin) and **FCIM** (Front
+  Control Interface Module, C2402, 4-pin) appear in the manual's diagrams
+  inside a "Without Navigation" group, so they most likely belong to the
+  non-nav radios. Listed below for reference; probably not on this car.
+  Correction: an earlier version of this file called them part of the nav
+  system.
 
-FDIM and FCIM each have only power, ground and MS-CAN pins. Their connectors
-carry no video pins, so the ACM-to-display video link is not on these
-connectors. Open question: is the FDIM mechanically joined to the ACM, with the
-link internal or on another cable?
+Neither the FDIM nor FCIM connector carries any video pins, and none of the ACM
+connectors do either.
 
 ## ACM C240A (24-pin, grey)
 
@@ -37,9 +39,10 @@ link internal or on another cable?
 | 12 | RME10 (WH-OG) | Speaker right front - |
 | 13 | GD115 (BK-GY) | Ground |
 | 15 | CBP28 (GY-VT) | Fused, 5A F28, hot in start/run |
-| 16, 19 | RME24 (BU-WH) | "Switch, redundant audio" (steering wheel audio switch) |
-| 17 | VME54 (BU-OG) | Switch, redundant audio |
-| 18 | VME14 (GY-YE) | Switch, redundant audio |
+| 18 | VME14 (GY-YE) | Steering wheel switch 1 + (SWC1+) |
+| 19 | RME14 (BN-GN) | Steering wheel switch 1 - (SWC1-) |
+| 16 | RME54 (WH-VT) | Steering wheel switch 2 - (SWC2-), with SYNC |
+| 17 | VME54 (BU-OG) | Steering wheel switch 2 + (SWC2+), with SYNC |
 | 24 | DME09 (-) | Audio shield/drain, rear |
 
 Pins 2, 4, 5, 6, 14, 20 not used. Amplified (premium audio) cars use different
@@ -102,6 +105,13 @@ instead of APIM audio. Pin 13 not used.
 - **SYNC audio** reaches the ACM as analog differential pairs (C240B 1/2, 9/10).
 - **An AUX jack** is wired to the ACM (C240B 3, 6, 7, 8, probably 14). That is
   the natural place to feed the Pi's audio, no extra mux needed.
-- **Steering-wheel audio switches** appear to go directly to the ACM (C240A
-  16-19), not only over CAN. Verify which buttons.
+- **Steering-wheel buttons are analog, not CAN.** The wiring diagram shows a
+  resistor ladder: each button puts a different resistance on the line
+  (nominal 51.1, 68.1, 90.9, 124, 174, 604 ohm steps) read by the ACM on C240A
+  18/19 (SWC1) and 16/17 (SWC2, SYNC cars). Buttons on the SYNC wheel: Vol-,
+  Vol+, Seek+, Seek-, Media/Voice, Send/End. To read them from the Pi, tap
+  those lines with an ADC and decode the ladder; no CAN needed. (Which pin pair
+  carries which buttons is not clear from the diagram; measure on the car.)
 - **No video pins** on any of these connectors.
+- **Revised plan for buttons:** MS-CAN sniffing is optional now (ignition and
+  state only); the seek and voice buttons come off the analog lines.
