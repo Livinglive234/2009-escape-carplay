@@ -1,0 +1,49 @@
+# 2009 Escape Hybrid: CarPlay in the factory nav unit
+
+Goal: keep the factory look (integrated nav radio and panel) and add wireless
+CarPlay by putting a Raspberry Pi and a Carlinkit dongle behind the radio, with
+a video mux that swaps the panel feed between the factory output and CarPlay.
+
+Status: planning. Nothing has been opened, bought or built yet.
+
+## Architecture
+
+```
+iPhone --wireless--> Carlinkit CPC200-CCPA --USB--> Raspberry Pi (react-carplay)
+                                                       |
+                                       HDMI -> scaler (panel native timing)
+                                                       |
+factory radio board --video--> [ MUX ] --video--> integrated LCD panel
+                                  ^
+                               trigger (button, CAN steering-wheel button,
+                                        or touch gesture)
+
+touch panel lines --> (split) --> factory controller / own controller -> Pi (USB HID)
+Pi audio ----------> radio source input (SYNC / aux)
+MS-CAN (receive only) --> Pi: steering-wheel buttons, ignition state
+```
+
+## Decisions so far
+
+- CarPlay host: Carlinkit **CPC200-CCPA** (or CCPM) plus `react-carplay`
+  (node-carplay) on the Pi. The dongle must be the type that makes the head unit
+  a CarPlay host. Wired-to-wireless converters do not work.
+- Not using DiPlay or a port of it: it relies on an accessory identity extracted
+  from third-party firmware. Not going down that path.
+- CAN stays **receive-only** unless there is a specific reason to transmit.
+- Car currently has a Kenwood DMX957XR with an iDatalink Maestro. The factory
+  radio is the target; keep the Kenwood setup working until the swap.
+
+## Open questions
+
+- Factory radio part number and LCD panel part number (read inside the unit).
+- Panel interface: analog RGB, parallel RGB, or LVDS; resolution; timing.
+- Touch panel type (likely 4-wire resistive) and where its lines can be tapped.
+- How SYNC audio reaches the radio in the factory configuration.
+- Whether to keep the SYNC USB port for media or redirect it to the Pi.
+- Trigger for CarPlay mode: physical button first, CAN button later.
+
+## Docs
+
+- [docs/build-checklist.md](docs/build-checklist.md): staged build plan
+- [docs/links.md](docs/links.md): references
