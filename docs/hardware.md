@@ -49,3 +49,13 @@ No true teardown or service manual found for 9L8T-18K931 / NA6W-4202BF. Leads:
   replacement interfaces, not video injection.
 - Ford Edge and Lincoln MKX radios look alike but are not interchangeable
   (feature programming differs).
+
+## Rear connector (owner: same as other 2008-2012 Escapes)
+
+- Axxess SYNC-retention guides (AFSI-02 etc.) mention Ford 24-pin and 16-pin
+  factory connectors, consistent with a shared Escape-era harness.
+- Those guides also describe RCA outputs for RSE/SYNC/SAT that go to an
+  aftermarket radio's AUX input, i.e. SYNC audio is analog line level.
+- No pin-by-pin factory pinout found online. Best sources: the Axxess install
+  PDFs (e.g. ax-fd1, ax-adfd01) and a Ford service manual wiring section.
+  Verify against the real harness before probing or splicing.
