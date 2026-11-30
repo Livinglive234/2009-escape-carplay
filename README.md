@@ -54,4 +54,5 @@ MS-CAN (receive only, optional) --> Pi: ignition and state
 - [docs/build-checklist.md](docs/build-checklist.md): staged build plan
 - [docs/connectors.md](docs/connectors.md): factory connector pinouts
 - [docs/hardware.md](docs/hardware.md): radio identification and research notes
+- [docs/service-manual/README.md](docs/service-manual/README.md): index of the local Ford workshop manual pages (content gitignored)
 - [docs/links.md](docs/links.md): references
