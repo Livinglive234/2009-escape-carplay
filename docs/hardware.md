@@ -59,3 +59,29 @@ No true teardown or service manual found for 9L8T-18K931 / NA6W-4202BF. Leads:
 - No pin-by-pin factory pinout found online. Best sources: the Axxess install
   PDFs (e.g. ax-fd1, ax-adfd01) and a Ford service manual wiring section.
   Verify against the real harness before probing or splicing.
+
+## Harness wire functions (from Axxess AX-FD1 / AXDI-FD1 install guides)
+
+These list the *adapter-side* wire colors by function, not factory pin numbers.
+Factory side is a 24-pin and a 16-pin plug (12-pin used for the SWC harness).
+
+- Power: Black ground, Yellow battery, Red accessory, Blue power antenna, Orange
+  illumination. The interface supplies accessory power and retained accessory
+  power itself, so the radio depends on the CAN data interface for some of this.
+- Speakers (4 channels, +/-): Gray RF, White LF, Green LR, Purple RR (each with a
+  /Black negative).
+- Nav outputs (nav radios only): Blue/Pink VSS, Green/Purple reverse, Light Green
+  parking brake.
+- Amp turn-on: Blue/White (Sony/THX and amplified systems). Sub/center via a
+  separate 8-pin harness.
+- SWC: pre-wired 12-pin harness for the ASWC. Gray/Red is the SYNC/Bluetooth
+  related wire (cut if no SYNC).
+- Interfaces tie into the vehicle CAN bus; the guides do not name the CAN pins.
+
+Sources: ax-fd1-installation-instructions.pdf (carid.com),
+INSTAXDI-FD1.pdf (metra-static.s3.amazonaws.com).
+
+Not yet found: factory connector pin numbers and the CAN pin positions. Best
+bets: Ford workshop manual wiring diagrams (radio connector, 2009 Escape /
+Escape Hybrid), the12volt.com vehicle wiring database, Scosche FD1361 guide
+(PDF would not parse here).
