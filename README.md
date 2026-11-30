@@ -36,7 +36,8 @@ MS-CAN (receive only) --> Pi: steering-wheel buttons, ignition state
 
 ## Open questions
 
-- Factory radio part number and LCD panel part number (read inside the unit).
+- Factory radio is 9L8T-18K931-BC (NA6W-4202BF); see [docs/hardware.md](docs/hardware.md).
+  Still need the LCD panel part number (read inside the unit).
 - Panel interface: analog RGB, parallel RGB, or LVDS; resolution; timing.
 - Touch panel type (likely 4-wire resistive) and where its lines can be tapped.
 - How SYNC audio reaches the radio in the factory configuration.
