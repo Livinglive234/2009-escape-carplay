@@ -142,9 +142,6 @@ Don't buy any video hardware until the panel part number and datasheet are in ha
 - **Cabling to SYNC:** the SYNC USB port is in the console, wired back to the SYNC module
   (APIM). Plan a USB run from behind the radio to that port, or tap into its cable. Keep it
   short and use a good shielded cable.
-- **The docs contradict each other:** the checklist step 4 and the README diagram still say
-  the steering-wheel buttons come over CAN. `docs/hardware.md` still lists the pinouts as
-  not found.
 
 ---
 

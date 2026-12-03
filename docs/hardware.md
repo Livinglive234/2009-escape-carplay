@@ -22,9 +22,11 @@ the internals (panel number, connector layout) before relying on them.
 ## Still to find (inside the unit)
 
 - LCD panel part number, interface, resolution, timing
-- Touch controller / touch lines
-- Rear connector pinout (power, speakers, CAN, SYNC audio, any aux/video)
+- Touch controller / touch lines, and the touch drive voltage
 - Maker of the unit (label does not say)
+
+The rear connector pinout is now known from the workshop manual; see
+[connectors.md](connectors.md).
 
 ## Research notes (web search, unverified)
 
@@ -81,7 +83,21 @@ Factory side is a 24-pin and a 16-pin plug (12-pin used for the SWC harness).
 Sources: ax-fd1-installation-instructions.pdf (carid.com),
 INSTAXDI-FD1.pdf (metra-static.s3.amazonaws.com).
 
-Not yet found: factory connector pin numbers and the CAN pin positions. Best
-bets: Ford workshop manual wiring diagrams (radio connector, 2009 Escape /
-Escape Hybrid), the12volt.com vehicle wiring database, Scosche FD1361 guide
-(PDF would not parse here).
+Factory pin numbers and the CAN pins have since been found in the workshop
+manual; see [connectors.md](connectors.md).
+
+## iDatalink Maestro FO1 install guide (2008-2012 Escape)
+
+From ADS-RR(SR)-FOR01-DS-IG-EN (2019):
+
+- "RETAINS STEERING WHEEL CONTROLS, SYNC VOICE COMMANDS, SYNC BLUETOOTH AND
+  MORE!" The separate steering-wheel control cable is marked "NOT REQUIRED"
+  for the Escape; the FO1 T-harness plugs into all the factory radio connectors.
+- SYNC steering-wheel line **SWI 2** is **Blue/Orange** (matches VME54 BU-OG,
+  C240A 17). With ignition and radio on it reads about 5 V to ground, and
+  "will drop upon pressing the steering wheel voice, phone or OK button."
+- On non-nav SYNC cars, SWI 2 runs from the wheel to the SYNC module and the
+  Maestro cuts in there. For nav radios the guide skips that step, consistent
+  with the manual (SWI 2 goes to the ACM on nav cars).
+- Data lines: MS-CAN on the 16-pin plug (or OBD pins 3 GRAY/ORANGE and 11
+  VIOLET/ORANGE); HS-CAN at OBD pins 6 and 14.

@@ -100,11 +100,13 @@ instead of APIM audio. Pin 13 not used.
 
 ## What this means for the build
 
-- **MS-CAN** is on C240B pins 15/16 (also FDIM 4/5 and FCIM 3/4): the place to
-  tap passively for steering-wheel and state messages.
+- **MS-CAN** is on C240B pins 15/16 (also OBD pins 3/11): tapped through the
+  interposer harness (or an OBD splitter for early logging), listen-only, for
+  ignition, active source and the button messages the ACM sends to SYNC.
 - **SYNC audio** reaches the ACM as analog differential pairs (C240B 1/2, 9/10).
-- **An AUX jack** is wired to the ACM (C240B 3, 6, 7, 8, probably 14). That is
-  the natural place to feed the Pi's audio, no extra mux needed.
+- **An AUX jack** is wired to the ACM (C240B 3, 6, 7, 8, probably 14). This is
+  now the **fallback** audio input; the plan feeds the Pi's audio in through
+  SYNC's USB port as an emulated iPod (see [plan.md](plan.md), Part 3).
 - **Steering-wheel buttons are analog, not CAN.** The wiring diagram shows a
   resistor ladder: each button puts a different resistance on the line
   (nominal 51.1, 68.1, 90.9, 124, 174, 604 ohm steps) read by the ACM on C240A
@@ -112,6 +114,11 @@ instead of APIM audio. Pin 13 not used.
   Vol+, Seek+, Seek-, Media/Voice, Send/End. To read them from the Pi, tap
   those lines with an ADC and decode the ladder; no CAN needed. (Which pin pair
   carries which buttons is not clear from the diagram; measure on the car.)
+  The Maestro FO1 guide shows SWI 2 (Blue/Orange, the SYNC buttons) idling at
+  about 5 V to ground and dropping on a press.
 - **No video pins** on any of these connectors.
-- **Revised plan for buttons:** MS-CAN sniffing is optional now (ignition and
-  state only); the seek and voice buttons come off the analog lines.
+- **Plan for buttons:** a plug-in interposer harness between C240A and the ACM
+  puts the ESP32 in series with both ladders, so it can pass presses through,
+  swallow them (for CarPlay) or synthesize them (Media for source switching),
+  with a relay bypass to stock. The same interposer provides battery, ignition
+  sense, ground and MS-CAN. See [plan.md](plan.md), Part 10.
