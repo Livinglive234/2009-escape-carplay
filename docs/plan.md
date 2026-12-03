@@ -1148,13 +1148,33 @@ From the protocol definitions in FastCarPlay and carlinkit-cxx:
 | `ScanningDevice`, `DeviceFound`, `DeviceNotFound`, `ConnectDeviceFailed` (1003–1006) | dongle → Pi | Connection progress |
 | `BtConnected` / `BtDisconnected`, `WifiConnected` / `WifiDisconnected` (1007–1010) | dongle → Pi | Link state |
 
-**Not yet known: how to ask for one specific phone, and how to delete a pairing.** Neither
-project implements it. To find out:
-1. Run FastCarPlay at `log-level = 6` (protocol dump) and decode with its `decoder.py`, to see
-   the exact format of the paired list (likely names and Bluetooth addresses).
-2. Capture what Carlinkit's own phone app (AutoKit) or the dongle's own settings send when you
-   choose a device or remove one, and replay that from the Pi.
-3. Until then, switching works with the fallback below.
+**Not yet known: how to ask for one specific phone, and how to delete a pairing.** FastCarPlay,
+carlinkit-cxx and react-carplay/node-carplay don't implement it either. node-carplay only reads
+the paired list as ASCII text; its test data suggests each entry is a Bluetooth address followed
+by the device name (`00:11:22:33:FF:EETest`). It only ever sends `wifiConnect`.
+
+To find out:
+1. **Protocol dump:** run FastCarPlay at `log-level = 6` and decode with its `decoder.py`, to
+   confirm the paired-list format with two or more phones paired.
+2. **AutoKit (static):** AutoKit is Carlinkit's own host app for Android head units, so it's the
+   reference implementation of the host side, including its device list. Decompile it with
+   [jadx](https://github.com/skylot/jadx) and look for the message builder (the `0x55aa55aa`
+   header magic), message types `0x0f` and `0x12`, command `1002`, and what's sent when a device
+   is tapped or removed in its device list. If the protocol code is in a native library (`.so`),
+   use Ghidra. Obfuscated names are likely, so search by constants and strings.
+3. **AutoKit (dynamic):** run AutoKit in an Android emulator or Waydroid on a Linux PC with the
+   dongle passed through over USB, and record the traffic with usbmon/Wireshark while choosing
+   and removing devices. Use the dongle's unencrypted mode for capturing, or decrypt with
+   FastCarPlay's cipher code.
+4. Until then, switching works with the fallback below.
+
+**Ground rules for AutoKit:**
+- Get the APK from Carlinkit or your dongle's seller (or pull it from a device it's installed on
+  with `adb`), not from third-party mirrors.
+- Reverse engineering for interoperability with hardware you own is generally allowed (US DMCA
+  §1201(f), EU Software Directive art. 6), but check the app's licence terms.
+- Document the **protocol facts** in this repo in your own words. **Don't commit the APK or any
+  decompiled code.**
 
 ### Design: the Pi owns the autoconnect policy
 
