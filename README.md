@@ -51,6 +51,8 @@ MS-CAN (receive only, optional) --> Pi: ignition and state
 
 ## Docs
 
+- [docs/plan.md](docs/plan.md): full system design (supersedes parts of this README where they differ)
+- [docs/shopping-list.md](docs/shopping-list.md): parts and tools by phase
 - [docs/build-checklist.md](docs/build-checklist.md): staged build plan
 - [docs/connectors.md](docs/connectors.md): factory connector pinouts
 - [docs/hardware.md](docs/hardware.md): radio identification and research notes
