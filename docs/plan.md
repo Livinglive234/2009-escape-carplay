@@ -289,6 +289,18 @@ libusb; GPL-3). Chosen over react-carplay (Electron) and
   needs PipeWire or PulseAudio, not bare ALSA).
 - Set `width`/`height` to the panel's native resolution once it's known.
 
+**FastCarPlay's known gaps, and what they mean here:**
+- **Multi-touch:** not supported, but irrelevant: a 4-wire resistive panel only senses one
+  point. Single touch covers taps, swipes and scrolling; Maps' pinch-zoom is replaced by its
+  +/− buttons.
+- **Some Android Auto keys unmapped:** minor. The keys this build uses are mapped (play,
+  pause, play/pause toggle, next, previous, Siri, accept/reject call, home). The key pipe takes
+  **single bytes (1–255)**, so map pipe commands to those codes, not to the arrow-key codes.
+- **No autoconnect list editing or phone switching:** required for this build. Added by
+  extending FastCarPlay; see **Part 11**.
+- **Navigation prompts over music need PipeWire** (or PulseAudio); plain ALSA drops the
+  second channel. Run PipeWire and route its output to the `iPodUSB` device.
+
 **carlinkit-cxx** is worth watching: it has the most efficient video path (measured ~15–20%
 CPU at 1280×800 on a Pi 5), but its fast mode takes over the whole display, it's very new
 (June 2026), and I didn't find support for the USB encryption.
@@ -1113,3 +1125,90 @@ battery), sized for 5 A at 5V, which is roughly 2.5 A at 12V. Not from the ignit
    impedance) to learn the real voltages.
 3. Add the intercept board with the bypass relay. Test pass-through mode, then swallowing and
    synthetic presses.
+
+---
+
+## Part 11: Phone management (autoconnect list and switching phones)
+
+FastCarPlay reconnects to the last phone automatically, but has no way to edit the
+autoconnect list or switch between wireless phones. This build needs both, so they're added
+with a small FastCarPlay extension plus a **Phones** page in your own UI.
+
+### What the dongle protocol offers
+
+From the protocol definitions in FastCarPlay and carlinkit-cxx:
+
+| Message / command | Direction | Use |
+|---|---|---|
+| `BluetoothPairedList` (message 0x12, FastCarPlay's `CMD_DEVICE_LIST`) | dongle → Pi | The dongle's list of paired phones |
+| `DisconnectPhone` (message 0x0f) | Pi → dongle | Drop the current phone |
+| `WifiConnect` (command 1002) | Pi → dongle | Start connecting. FastCarPlay sends this when `autoconnect = true` |
+| `AutoConnectEnable` (1001) | Pi → dongle | Dongle-side autoconnect |
+| `BtPairStart` (1011), `WifiPair` (1012) | Pi → dongle | Pairing mode for a new phone |
+| `ScanningDevice`, `DeviceFound`, `DeviceNotFound`, `ConnectDeviceFailed` (1003–1006) | dongle → Pi | Connection progress |
+| `BtConnected` / `BtDisconnected`, `WifiConnected` / `WifiDisconnected` (1007–1010) | dongle → Pi | Link state |
+
+**Not yet known: how to ask for one specific phone, and how to delete a pairing.** Neither
+project implements it. To find out:
+1. Run FastCarPlay at `log-level = 6` (protocol dump) and decode with its `decoder.py`, to see
+   the exact format of the paired list (likely names and Bluetooth addresses).
+2. Capture what Carlinkit's own phone app (AutoKit) or the dongle's own settings send when you
+   choose a device or remove one, and replay that from the Pi.
+3. Until then, switching works with the fallback below.
+
+### Design: the Pi owns the autoconnect policy
+
+Rather than relying on the dongle's internal list, the Pi keeps its own **ordered list** and
+tells the dongle what to do.
+
+- **Stored on the Pi:** each phone's name, address, priority order, and an "autoconnect"
+  on/off flag.
+- **FastCarPlay setting:** `autoconnect = false`, so the dongle doesn't just grab the last
+  phone.
+- **At start (and after a disconnect):** try the enabled phones in priority order. Use the
+  `DeviceFound` / `DeviceNotFound` / `ConnectDeviceFailed` events to move on to the next one.
+- **Wired always wins:** a phone plugged into the console port goes to the Carlinkit (Part 6)
+  and takes over, whatever the list says.
+
+### Phones page (own UI)
+
+- List of paired phones, with the connected one marked.
+- **Connect** a specific phone (switch): disconnect the current one, then connect the chosen
+  one.
+- **Reorder** priority (drag, or up/down buttons) and toggle **autoconnect** per phone.
+- **Forget** a phone.
+- **Pair new phone:** put the dongle in pairing mode, with on-screen instructions.
+- Big buttons, usable without typing. Switching phones while driving should take one tap.
+
+### Fallback while "connect to a specific phone" is unknown
+
+- **Switch:** disconnect the current phone (`DisconnectPhone`), and temporarily block it in
+  the Pi's list for a minute or so. The dongle then picks up the next phone in range with
+  Bluetooth on.
+- **Autoconnect off for a phone:** the Pi disconnects it right away if it connects while
+  disabled, so a passenger's phone doesn't take over.
+- **Forget:** remove it from the Pi's list and block it, even if the dongle still has the
+  pairing; delete the pairing on the phone itself if needed.
+
+### Implementation
+
+- **FastCarPlay extension:** add a control socket (a Unix socket with JSON lines) next to the
+  existing key pipe:
+  - Commands: `list`, `connect <address>`, `disconnect`, `forget <address>`, `pair`,
+    `autoconnect on|off`.
+  - Events: paired list, connection progress, connected phone (name, type: CarPlay or Android
+    Auto, wired or wireless).
+- Keep the change small and self-contained, so it's easy to rebase on new FastCarPlay
+  versions. Offer it upstream: the author lists "switch between wireless devices" as planned.
+- **Glue service on the Pi:** holds the ordered list, runs the autoconnect logic, and serves
+  the Phones page.
+
+### Tasks
+
+1. Capture and document the paired-list message format.
+2. Find (and document) the commands for connecting a specific device and deleting a pairing.
+3. Add the control socket to FastCarPlay.
+4. Build the Phones page and the autoconnect logic.
+5. Test with two phones: priority order, switching, autoconnect off, forget, a new pairing, and
+   a wired phone taking over.
+

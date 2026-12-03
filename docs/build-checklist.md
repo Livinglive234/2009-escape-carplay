@@ -17,6 +17,11 @@ Staged plan. Details for each step are in [plan.md](plan.md); parts are in
 - [ ] USB mic for Siri and calls.
 - [ ] Confirm wireless and wired CarPlay / Android Auto: video, audio, touch and mic.
 - [ ] Test the `on-connect-script` / `on-disconnect-script` hooks and the key pipe.
+- [ ] Run PipeWire; confirm navigation prompts play over music.
+- [ ] Protocol dump (`log-level = 6`): document the paired-list message format.
+- [ ] Find the commands for "connect to this phone" and "forget this phone".
+- [ ] FastCarPlay control socket; Phones page with priority order, autoconnect per phone,
+      switch, forget and pair. Test with two phones.
 
 ## 2. MS-CAN logging (possible now, with the Kenwood installed)
 - [ ] XIAO ESP32S3 + SN65HVD230 (termination resistor removed) as a sniffer, on an OBD

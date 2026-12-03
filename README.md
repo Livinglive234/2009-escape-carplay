@@ -37,7 +37,8 @@ Cluster (separate project)
 - **CarPlay host:** Carlinkit CPC200-CCPA with [FastCarPlay](https://github.com/niellun/FastCarPlay)
   (native C++) on a **Raspberry Pi 5, 4 GB**. The dongle supports wired and wireless CarPlay
   and Android Auto. FastCarPlay was chosen over react-carplay for its low load, fast start, USB
-  encryption support, connect/disconnect scripts and key pipe.
+  encryption support, connect/disconnect scripts and key pipe. It gets a small extension for
+  phone management: an editable autoconnect list and switching between wireless phones.
 - **Not using DiPlay** or a port of it: it relies on an accessory identity extracted from
   third-party firmware.
 - **Audio:** over SYNC's USB port, with the Pi emulating an iPod
@@ -74,6 +75,8 @@ Cluster (separate project)
 - Whether a short press of Media/Voice cycles sources (for automatic switching to SYNC).
 - Confirm the SWC1 ladder: measure resistance across C240A 18/19 per button with the radio
   unplugged.
+- How the dongle accepts "connect to this phone" and "forget this phone" (needed for the
+  phone-switching page; see plan Part 11).
 - Which port on the dongle takes a wired phone.
 - Which bus the instrument cluster listens on (diagram set 14).
 
