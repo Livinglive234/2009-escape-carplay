@@ -75,8 +75,8 @@ Cluster (separate project)
 - Whether a short press of Media/Voice cycles sources (for automatic switching to SYNC).
 - Confirm the SWC1 ladder: measure resistance across C240A 18/19 per button with the radio
   unplugged.
-- How the dongle accepts "connect to this phone" and "forget this phone" (needed for the
-  phone-switching page; see plan Part 11).
+- Confirm on the dongle the phone-management messages found in AutoKit: type 17 to connect
+  a specific phone, a type-18 list rewrite to forget one (plan Part 11).
 - Which port on the dongle takes a wired phone.
 - Which bus the instrument cluster listens on (diagram set 14).
 

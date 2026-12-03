@@ -1148,60 +1148,48 @@ From the protocol definitions in FastCarPlay and carlinkit-cxx:
 | `ScanningDevice`, `DeviceFound`, `DeviceNotFound`, `ConnectDeviceFailed` (1003–1006) | dongle → Pi | Connection progress |
 | `BtConnected` / `BtDisconnected`, `WifiConnected` / `WifiDisconnected` (1007–1010) | dongle → Pi | Link state |
 
-**Not yet known: how to ask for one specific phone, and how to delete a pairing.** FastCarPlay,
-carlinkit-cxx and react-carplay/node-carplay don't implement it either. node-carplay only reads
-the paired list as ASCII text; its test data suggests each entry is a Bluetooth address followed
-by the device name (`00:11:22:33:FF:EETest`). It only ever sends `wifiConnect`.
+**Connecting to a specific phone and deleting a pairing:** FastCarPlay, carlinkit-cxx and
+react-carplay/node-carplay don't implement either one. node-carplay only reads the paired list,
+and only ever sends `wifiConnect`. The answer came from AutoKit, Carlinkit's own host app
+(version 2025.03.19.1126). Its code is packed with Qihoo 360 Jiagu, so the APK on its own only
+decompiles to the packer stub. The code was read from a runtime dump made on the owner's phone,
+and only for the interoperability facts below.
 
-To find out:
-1. **Protocol dump:** run FastCarPlay at `log-level = 6` and decode with its `decoder.py`, to
-   confirm the paired-list format with two or more phones paired.
-2. **AutoKit (static):** AutoKit is Carlinkit's own host app for Android head units, so it's the
-   reference implementation of the host side, including its device list. Decompile it with
-   [jadx](https://github.com/skylot/jadx) and look for the message builder (the `0x55aa55aa`
-   header magic), message types `0x0f` and `0x12`, command `1002`, and what's sent when a device
-   is tapped or removed in its device list. If the protocol code is in a native library (`.so`),
-   use Ghidra. Obfuscated names are likely, so search by constants and strings.
-3. **AutoKit (dynamic):** run AutoKit in an Android emulator or Waydroid on a Linux PC with the
-   dongle passed through over USB, and record the traffic with usbmon/Wireshark while choosing
-   and removing devices. Use the dongle's unencrypted mode for capturing, or decrypt with
-   FastCarPlay's cipher code.
-4. Until then, switching works with the fallback below.
+**What AutoKit sends and receives (December 2026):**
 
-**What the AutoKit APK turned out to contain** (version 2025.03.19.1126, checked December 2026):
-- The app's Java/Kotlin code is **packed with Qihoo 360 Jiagu** (`com.stub.StubApp`,
-  `assets/libjiagu*.so`): the real code is encrypted and only decrypted at runtime. Decompiling
-  shows only the stub. Getting at the code would mean unpacking the protector, which is
-  circumventing a technical protection measure, so that route is **not used**.
-- The unpacked native libraries don't hold the protocol: `libconnection.so` is a libusb wrapper
-  (USB access only), and the others are logging (`libutil.so`, Tencent Mars xlog), audio and
-  video decoding.
-- **Licence:** no EULA or licence text in the APK's resources. Carlinkit's websites
-  (carlinkitcarplay.com, autokitcarplay.com) only have general online-store terms of service
-  (Hong Kong law), which don't mention the app, reverse engineering or interoperability.
-- **So the dynamic route (3) is the way:** it only observes the USB traffic between AutoKit and
-  your own dongle, and doesn't touch the app's code. The APK includes x86 libraries, so it should
-  run in an x86 Android emulator.
+| Message | Direction | Payload | What AutoKit uses it for |
+|---|---|---|---|
+| Type 17 (0x11) | Pi → dongle | Exactly 17 bytes: a phone's Bluetooth address as ASCII text, `AA:BB:CC:DD:EE:FF` | **Connect to this phone.** Sent when a phone is tapped in its device list |
+| Type 18 (0x12) | Pi → dongle | The **whole paired list**: for each phone, the 17-character address, then its name, then `\n`. The list ends with one `0x00` byte | **Forget a phone.** On a long press, AutoKit deletes the entry from its copy of the list and sends the rest back. A list holding only `0x00` clears every pairing |
+| Type 18 (0x12) | dongle → Pi | The same format, ending with `0x00` | The paired list (FastCarPlay's `CMD_DEVICE_LIST`) |
+| Command 1013 (type 8, the usual command message) | Pi → dongle | (command only) | Ask which paired phones are **in range now**. Sent when the device list opens |
+| Type 19 (0x13) | dongle → Pi | Addresses of the phones in range, separated by commas | Marks phones as "online" in the list |
+| Type 25 (0x19) | dongle → Pi | JSON box info. `DevList` is an array of `{id, name, type}` for the paired phones. Other keys: `btName`, `ChannelList`, `productType` | A second source for the paired list |
+| Type 10 (0x0a) | Pi → dongle | 17 bytes: the head unit's Bluetooth address | Not needed here |
+| Type 12 (0x0c) | Pi → dongle | 4 bytes: Bluetooth PIN | Not needed here |
 
-**Dynamic capture setup:**
-1. Linux PC with the Android emulator (or Waydroid), and USB passthrough of the dongle
-   (vendor `1314`, product `1520`/`1521`).
-2. `sudo modprobe usbmon`, then Wireshark on the matching `usbmonN` interface.
-3. Install AutoKit in the emulator. Pair two phones, then: choose a phone, switch to the other,
-   remove one, start pairing. Note the time of each action.
-4. Match each action to the messages sent to the dongle (bulk OUT, `0x55aa55aa` header).
-   If the session uses the encrypted mode (`0x55bb55bb`), decrypt with the logic in
-   FastCarPlay's `aes_cipher.cpp`.
-5. Document the message types, payload formats and any file paths written, then replay them
-   from FastCarPlay's control socket.
+All of these use the normal 16-byte header: magic `0x55aa55aa` (or `0x55bb55bb` when encryption
+is on), payload length, type, and the type XOR `0xffffffff`. The phone's address in the
+type-17 and type-18 payloads is the same text the dongle reports in its own type-18 list, so the
+Pi can copy it straight across.
+
+**Still to confirm on the real dongle** (these are what the app sends, not yet tested):
+- Type 17 starts a connection to that phone while another phone, or no phone, is connected. Is
+  a `DisconnectPhone` needed first?
+- The dongle accepts a rewritten type-18 list as a delete, and the phone really is gone after a
+  power cycle. If not, block the phone on the Pi (see the fallback below).
+- Whether 1013/type 19 and `DevList` work on the CPC200-CCPA firmware, which may differ from the
+  boxes AutoKit is usually paired with.
+- Check with a `log-level = 6` dump and FastCarPlay's `decoder.py`, with two phones paired.
 
 **Ground rules for AutoKit:**
 - Get the APK from Carlinkit or your dongle's seller (or pull it from a device it's installed on
   with `adb`), not from third-party mirrors.
 - Reverse engineering for interoperability with hardware you own is generally allowed (US DMCA
-  §1201(f), EU Software Directive art. 6), but check the app's licence terms.
-- Document the **protocol facts** in this repo in your own words. **Don't commit the APK or any
-  decompiled code.**
+  §1201(f), EU Software Directive art. 6). The APK has no EULA or licence text, and Carlinkit's
+  websites only have general store terms that don't mention the app.
+- Document the **protocol facts** in this repo in your own words. **Don't commit the APK, dumps
+  or any decompiled code.**
 
 ### Design: the Pi owns the autoconnect policy
 
@@ -1212,7 +1200,8 @@ tells the dongle what to do.
   on/off flag.
 - **FastCarPlay setting:** `autoconnect = false`, so the dongle doesn't just grab the last
   phone.
-- **At start (and after a disconnect):** try the enabled phones in priority order. Use the
+- **At start (and after a disconnect):** ask which phones are in range (command 1013, answer
+  in type 19), then send type 17 for the highest-priority enabled phone that's in range. Use the
   `DeviceFound` / `DeviceNotFound` / `ConnectDeviceFailed` events to move on to the next one.
 - **Wired always wins:** a phone plugged into the console port goes to the Carlinkit (Part 6)
   and takes over, whatever the list says.
@@ -1220,14 +1209,14 @@ tells the dongle what to do.
 ### Phones page (own UI)
 
 - List of paired phones, with the connected one marked.
-- **Connect** a specific phone (switch): disconnect the current one, then connect the chosen
-  one.
+- **Connect** a specific phone (switch): type 17 with its address, after `DisconnectPhone` if
+  the dongle needs it. Phones in range are marked (command 1013).
 - **Reorder** priority (drag, or up/down buttons) and toggle **autoconnect** per phone.
-- **Forget** a phone.
+- **Forget** a phone: send the paired list back without it (type 18).
 - **Pair new phone:** put the dongle in pairing mode, with on-screen instructions.
 - Big buttons, usable without typing. Switching phones while driving should take one tap.
 
-### Fallback while "connect to a specific phone" is unknown
+### Fallback if the dongle ignores type 17 or the type-18 rewrite
 
 - **Switch:** disconnect the current phone (`DisconnectPhone`), and temporarily block it in
   the Pi's list for a minute or so. The dongle then picks up the next phone in range with
@@ -1252,8 +1241,9 @@ tells the dongle what to do.
 
 ### Tasks
 
-1. Capture and document the paired-list message format.
-2. Find (and document) the commands for connecting a specific device and deleting a pairing.
+1. Confirm the paired-list format with a protocol dump (two phones paired).
+2. ~~Find the commands for connecting a specific device and deleting a pairing~~ (found in
+   AutoKit: type 17 and a type-18 rewrite). Confirm they work on the CPC200-CCPA.
 3. Add the control socket to FastCarPlay.
 4. Build the Phones page and the autoconnect logic.
 5. Test with two phones: priority order, switching, autoconnect off, forget, a new pairing, and

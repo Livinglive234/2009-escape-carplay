@@ -19,7 +19,9 @@ Staged plan. Details for each step are in [plan.md](plan.md); parts are in
 - [ ] Test the `on-connect-script` / `on-disconnect-script` hooks and the key pipe.
 - [ ] Run PipeWire; confirm navigation prompts play over music.
 - [ ] Protocol dump (`log-level = 6`): document the paired-list message format.
-- [ ] Find the commands for "connect to this phone" and "forget this phone".
+- [x] Find the commands for "connect to this phone" and "forget this phone" (AutoKit: type 17,
+      type-18 list rewrite; plan Part 11).
+- [ ] Confirm type 17, the type-18 rewrite and command 1013 on the CPC200-CCPA.
 - [ ] FastCarPlay control socket; Phones page with priority order, autoconnect per phone,
       switch, forget and pair. Test with two phones.
 
