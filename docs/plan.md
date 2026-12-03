@@ -1151,7 +1151,7 @@ From the protocol definitions in FastCarPlay and carlinkit-cxx:
 **Connecting to a specific phone and deleting a pairing:** FastCarPlay, carlinkit-cxx and
 react-carplay/node-carplay don't implement either one. node-carplay only reads the paired list,
 and only ever sends `wifiConnect`. The answer came from AutoKit, Carlinkit's own host app
-(version 2025.03.19.1126). Its code is packed with Qihoo 360 Jiagu, so the APK on its own only
+(version 2025.03.19.1126), which is made for the CPC200-CCPM and CCPA. Its code is packed with Qihoo 360 Jiagu, so the APK on its own only
 decompiles to the packer stub. The code was read from a runtime dump made on the owner's phone,
 and only for the interoperability facts below.
 
@@ -1178,8 +1178,9 @@ Pi can copy it straight across.
   a `DisconnectPhone` needed first?
 - The dongle accepts a rewritten type-18 list as a delete, and the phone really is gone after a
   power cycle. If not, block the phone on the Pi (see the fallback below).
-- Whether 1013/type 19 and `DevList` work on the CPC200-CCPA firmware, which may differ from the
-  boxes AutoKit is usually paired with.
+- AutoKit is made for the CPC200-CCPM and CCPA, so these messages should match this dongle.
+  Firmware updates could still change behaviour, so note the dongle's firmware version
+  (type 204) with each test.
 - Check with a `log-level = 6` dump and FastCarPlay's `decoder.py`, with two phones paired.
 
 **Ground rules for AutoKit:**
