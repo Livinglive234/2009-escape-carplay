@@ -1168,6 +1168,33 @@ To find out:
    FastCarPlay's cipher code.
 4. Until then, switching works with the fallback below.
 
+**What the AutoKit APK turned out to contain** (version 2025.03.19.1126, checked December 2026):
+- The app's Java/Kotlin code is **packed with Qihoo 360 Jiagu** (`com.stub.StubApp`,
+  `assets/libjiagu*.so`): the real code is encrypted and only decrypted at runtime. Decompiling
+  shows only the stub. Getting at the code would mean unpacking the protector, which is
+  circumventing a technical protection measure, so that route is **not used**.
+- The unpacked native libraries don't hold the protocol: `libconnection.so` is a libusb wrapper
+  (USB access only), and the others are logging (`libutil.so`, Tencent Mars xlog), audio and
+  video decoding.
+- **Licence:** no EULA or licence text in the APK's resources. Carlinkit's websites
+  (carlinkitcarplay.com, autokitcarplay.com) only have general online-store terms of service
+  (Hong Kong law), which don't mention the app, reverse engineering or interoperability.
+- **So the dynamic route (3) is the way:** it only observes the USB traffic between AutoKit and
+  your own dongle, and doesn't touch the app's code. The APK includes x86 libraries, so it should
+  run in an x86 Android emulator.
+
+**Dynamic capture setup:**
+1. Linux PC with the Android emulator (or Waydroid), and USB passthrough of the dongle
+   (vendor `1314`, product `1520`/`1521`).
+2. `sudo modprobe usbmon`, then Wireshark on the matching `usbmonN` interface.
+3. Install AutoKit in the emulator. Pair two phones, then: choose a phone, switch to the other,
+   remove one, start pairing. Note the time of each action.
+4. Match each action to the messages sent to the dongle (bulk OUT, `0x55aa55aa` header).
+   If the session uses the encrypted mode (`0x55bb55bb`), decrypt with the logic in
+   FastCarPlay's `aes_cipher.cpp`.
+5. Document the message types, payload formats and any file paths written, then replay them
+   from FastCarPlay's control socket.
+
 **Ground rules for AutoKit:**
 - Get the APK from Carlinkit or your dongle's seller (or pull it from a device it's installed on
   with `adb`), not from third-party mirrors.
