@@ -183,9 +183,14 @@ Jobs:
 
 ### Board choice and pins
 
-- **N8** (8 MB flash, no PSRAM) or **N8R2**. Avoid **N8R8 / N16R8**: their octal PSRAM takes
-  GPIO 35–37, and this node needs nearly every pin. Use the port labelled **USB** (native),
-  not UART.
+- **ESP32-S3-DevKitC-1-N8R8** (8 MB flash, 8 MB octal PSRAM): the variant still in production.
+  The N8 and N8R2 are being phased out (the N8 may still turn up, for example Adafruit #5312;
+  either is fine if found). The octal PSRAM takes GPIO 35–37, which still leaves about 26
+  free GPIO (1–18, 21, 38–42, 47, 48, plus 43/44 if the UART isn't used): enough for the 22
+  below. Avoid the N32R16V (WROOM-2): octal flash and PSRAM take GPIO 33–37. Use the port
+  labelled **USB** (native), not UART.
+- The board's RGB LED sits on GPIO 38 or 48 depending on the board revision: leave that one
+  for last.
 - Firmware updates go over that USB link from the Pi (esptool), so Wi-Fi stays off. With Wi-Fi
   off, ADC2 pins are usable too.
 
