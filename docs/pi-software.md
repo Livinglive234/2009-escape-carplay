@@ -143,8 +143,12 @@ the key pipe.
   call…}, `music` {library, now playing}.
 - Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music-action` {…}, `ford-boot-done`.
 
-**ipod client:** glue → client `track` {title, artist, album} (what SYNC and the top display
-show); client → glue `key` {play|pause|next|prev}.
+**ipod client (Unix socket `/run/glue/ipod.sock`, glue is the server):** glue → client `track`
+{title, artist, album, duration_ms, position_ms, playing}: what SYNC and the top display show,
+from FastCarPlay's `media` events (the phone's now-playing info) and `audio` media start/stop.
+With no phone the track is "EscaPi", since SYNC may refuse an iPod with nothing on it. Client →
+glue `key` {play|pause|toggle|next|prev} (into FastCarPlay's key pipe), `sync` {playing}.
+Stand-in: `python3 -m glue.fakes.ipod DIR`.
 
 ---
 

@@ -96,3 +96,65 @@ class JsonLink:
                 if self.on_down:
                     self.on_down()
             await asyncio.sleep(1)
+
+
+class JsonServer:
+    """A Unix-socket server for one client at a time (a newer connection replaces the old).
+    The last message of each type is replayed to a client when it connects."""
+
+    def __init__(self, name: str, path: str, on_line: Callable[[dict], None],
+                 hello: Optional[dict] = None, on_connect: Optional[Callable[[], None]] = None):
+        self.name, self.path, self.on_line = name, path, on_line
+        self.hello, self.on_connect = hello, on_connect
+        self._writer: Optional[asyncio.StreamWriter] = None
+        self.last: dict[str, dict] = {}
+
+    @property
+    def up(self) -> bool:
+        return self._writer is not None
+
+    async def run(self) -> None:
+        try:
+            os.unlink(self.path)
+        except FileNotFoundError:
+            pass
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        server = await asyncio.start_unix_server(self._client, self.path)
+        async with server:
+            await server.serve_forever()
+
+    async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        if self._writer is not None:
+            log.warning("%s: second connection replaces the first", self.name)
+            self._writer.close()
+        self._writer = writer
+        log.info("%s connected", self.name)
+        if self.hello:
+            self._write(self.hello)
+        for msg in self.last.values():
+            self._write(msg)
+        if self.on_connect:
+            self.on_connect()
+        try:
+            while line := await reader.readline():
+                try:
+                    msg = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(msg, dict):
+                    self.on_line(msg)
+        except OSError:
+            pass
+        finally:
+            if self._writer is writer:
+                self._writer = None
+            log.info("%s disconnected", self.name)
+
+    def send(self, msg: dict, keep: bool = True) -> None:
+        if keep and "t" in msg:
+            self.last[msg["t"]] = msg
+        self._write(msg)
+
+    def _write(self, msg: dict) -> None:
+        if self._writer is not None:
+            self._writer.write((json.dumps(msg, separators=(",", ":")) + "\n").encode())

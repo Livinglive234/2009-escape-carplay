@@ -19,6 +19,7 @@ from .links.compositor import Compositor
 from .links.fastcarplay import FastCarPlay
 from .links.gateway import Gateway
 from .links.ionode import IoNode
+from .links.ipod import Ipod
 from .links.shell import Shell
 from .phones import PhonePolicy, PhoneStore
 from .sources import SourceSelector
@@ -31,6 +32,7 @@ DEFAULTS = {
     "fastcarplay_socket": "/run/fastcarplay/control.sock",
     "key_pipe": "/run/fastcarplay/keys",
     "shell_socket": "/run/glue/shell.sock",
+    "ipod_socket": "/run/glue/ipod.sock",
     "require_shell": True,                # Pi ready = FastCarPlay up and the shell rendered
     "phone_store": "/data/glue/phones.json",
     "poweroff_command": ["systemctl", "poweroff"],
@@ -46,6 +48,7 @@ def sim_config(run_dir: str) -> dict:
             "fastcarplay_socket": os.path.join(run_dir, "fastcarplay.sock"),
             "key_pipe": os.path.join(run_dir, "keys"),
             "shell_socket": os.path.join(run_dir, "shell.sock"),
+            "ipod_socket": os.path.join(run_dir, "ipod.sock"),
             "phone_store": os.path.join(run_dir, "phones.json"),
             "focus_command": None,
             "poweroff_command": None}
@@ -64,6 +67,8 @@ class Glue:
                                on_up=self._fastcarplay_up, on_raw=self._fastcarplay_msg)
         self.shell = Shell(cfg["shell_socket"], self.emit, self.now,
                            on_ready=self._check_ready, on_phone_action=self._phone_action)
+        # SYNC's play/pause/next/prev go to the phone; the phone's track goes back to SYNC.
+        self.ipod = Ipod(cfg["ipod_socket"], on_key=self.fcp.key)
         self.store = PhoneStore(cfg["phone_store"])
         self.phones = PhonePolicy(phones=self.store.load())
         self.sources = SourceSelector(press_media=lambda: self.io.press("media"),
@@ -91,6 +96,11 @@ class Glue:
         self._check_ready()
 
     def _fastcarplay_msg(self, msg: dict) -> None:
+        ev = msg.get("event")
+        if ev == "media" and isinstance(msg.get("json"), str):
+            self.ipod.media(msg["json"])
+        elif ev == "audio" and msg.get("kind") == "media":
+            self.ipod.playing(bool(msg.get("start")))
         self._phone_cmds(self.phones.on_event(msg, self.now()))
 
     def _phone_action(self, msg: dict) -> None:
@@ -113,7 +123,7 @@ class Glue:
             self.shell.send("phones", **snap)
 
     async def run(self) -> None:
-        tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self._ticks(),
+        tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self._ticks(),
                  self._events()]
         await asyncio.gather(*tasks)
 
@@ -132,6 +142,8 @@ class Glue:
             self.brain.settings.direct_source_select = self.gw.direct_source_select
             before = (self.brain.display, self.brain.page)
             cmds = self.brain.handle(ev)
+            if isinstance(ev, state.PhoneDisconnected):
+                self.ipod.phone_gone()
             if not isinstance(ev, state.Tick) or cmds:
                 log.info("%s %s", type(ev).__name__, _fields(ev))
             for cmd in cmds:

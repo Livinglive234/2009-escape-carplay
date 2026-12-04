@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import tempfile
 import unittest
@@ -227,6 +228,44 @@ class CompositorFocus(unittest.IsolatedAsyncioTestCase):
         c = Compositor(["/nonexistent/wlrctl"])
         c.focus("shell")
         await asyncio.sleep(0.1)
+
+
+class IpodLink(unittest.IsolatedAsyncioTestCase):
+    def test_now_playing_merges_fields(self):
+        from glue.links.ipod import IDLE_TITLE, NowPlaying
+        n = NowPlaying()
+        self.assertEqual(n.track["title"], IDLE_TITLE)
+        self.assertTrue(n.media('{"MediaSongName":"Song","MediaSongDuration":200000}'))
+        self.assertTrue(n.media('{"MediaArtistName":"Band"}'))
+        self.assertFalse(n.media('{"MediaSongPlayTime":5000}'))      # position alone: no resend
+        self.assertEqual(n.track["position_ms"], 5000)
+        self.assertFalse(n.media("not json"))
+        self.assertEqual((n.track["title"], n.track["artist"], n.track["duration_ms"]),
+                         ("Song", "Band", 200000))
+        self.assertTrue(n.set_playing(True))
+        n.clear()
+        self.assertEqual(n.track["title"], IDLE_TITLE)
+
+    async def test_keys_and_track_over_socket(self):
+        from glue.links.ipod import Ipod
+        keys = []
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "ipod.sock")
+            ipod = Ipod(path, on_key=keys.append)
+            task = asyncio.create_task(ipod.run())
+            await asyncio.sleep(0.05)
+            r, w = await asyncio.open_unix_connection(path)
+            self.assertEqual(json.loads(await r.readline())["t"], "hello")
+            self.assertEqual(json.loads(await r.readline())["title"], "EscaPi")   # replayed
+            ipod.media('{"MediaSongName":"Song"}')
+            self.assertEqual(json.loads(await r.readline())["title"], "Song")
+            for k in ("toggle", "prev", "bogus"):
+                w.write((json.dumps({"t": "key", "key": k}) + "\n").encode())
+            await w.drain()
+            await asyncio.sleep(0.05)
+            self.assertEqual(keys, ["play-toggle", "previous"])
+            w.close()
+            task.cancel()
 
 
 if __name__ == "__main__":

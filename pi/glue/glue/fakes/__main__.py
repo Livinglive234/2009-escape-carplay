@@ -18,7 +18,8 @@ SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
 I/O node:     ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
-FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri start|stop   dongle off
+FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
+              song <title> [/ <artist>]   dongle off
 other:        state   help   quit"""
 
 
@@ -193,6 +194,15 @@ class Fakes:
             case ["dongle", "off"]:
                 self.phone = None
                 fcp(event="dongle", online=False)
+            case ["song", *words] if words:
+                # song <title> [/ <artist>]: the phone's now-playing info, as a media event
+                title, _, artist = " ".join(words).partition(" / ")
+                info = {"MediaSongName": title, "MediaSongDuration": 180000}
+                if artist:
+                    info["MediaArtistName"] = artist
+                fcp(event="media", json=json.dumps(info))
+            case ["media", ("start" | "stop") as s]:
+                fcp(event="audio", kind="media", start=s == "start", code=10 + (s == "stop"))
             case [kind, ("start" | "stop") as s] if kind in ("call", "nav", "siri"):
                 code = {"call": 4, "nav": 6, "siri": 8}[kind] + (s == "stop")
                 fcp(event="audio", kind=kind, start=s == "start", code=code)
