@@ -18,8 +18,8 @@ page shows a stand-in car built from boxes.
 
 ## Colours
 
-The model's own material colours are dull placeholders, so the converter paints it: bright blue
-body (like its Sketchfab page), chrome grille, grey trim, dark glass. Match your car with
+The model's own material colours are dull placeholders, so the converter paints it: Ice Blue
+Metallic body (the Escape Hybrid colour), chrome grille, grey trim, dark glass. Match your car with
 `--paint "#rrggbb"`; the other colours are in `PALETTE` in `convert3ds.py`.
 
 ## Adjusting the cuts

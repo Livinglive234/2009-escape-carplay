@@ -29,7 +29,7 @@ LENGTH_CM = 442.0          # 2008-12 Escape Hybrid, bumper to bumper
 
 # Colours per material (the file's own are dull placeholders). PAINT is the body colour: set it
 # to the car's with --paint. Alpha below 1 is see-through (glass, lamp lenses).
-PAINT = "#1f6fd8"          # bright blue, like the model's Sketchfab page
+PAINT = "#a7bccd"          # Ice Blue Metallic, the Escape Hybrid colour
 PALETTE = {
     "Body": None,                       # the paint
     "Chrome": "#cfd3d8", "Metal_alu": "#b4b9bf", "Metal": "#9aa0a6", "Jante": "#c2c6cc",
@@ -153,7 +153,9 @@ SIDE_NX = 0.3              # and face at least this much sideways
 # edges, the underside): doors outboard of DOOR_INNER_X inside their side outline, the liftgate
 # behind LIFTGATE_INNER_Y inside its back outline, the hood above HOOD_INNER_Z inside its top
 # outline. Seats never move.
-DOOR_INNER_X = 1.95
+DOOR_INNER_X = 1.65
+DASH_Y = -1.5              # ahead of this the dashboard ends reach the doors: stay outboard of
+DASH_INNER_X = 1.85        # this there
 LIFTGATE_INNER_Y = 5.55
 HOOD_INNER_Z = 0.0
 # The outside mirrors go whole with their front door: mirror glass and housing beyond MIRROR_X,
@@ -359,7 +361,7 @@ def main(src, dst, outlines=None):
               and (abs(centre[0]) > MIRROR_FAR_X
                    or (mat in ("Miroir", "Plastique_noir") and abs(centre[0]) > MIRROR_X))):
             emit("door_f" + door_side, mat, corners)        # mirror: whole, with the door
-        elif min(xs) > DOOR_INNER_X and any(
+        elif min(xs) > (DASH_INNER_X if centre[1] < DASH_Y else DOOR_INNER_X) and any(
                 inside(FRONT_DOOR, p[0][1], p[0][2]) or inside(REAR_DOOR, p[0][1], p[0][2])
                 for p in corners):
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR}

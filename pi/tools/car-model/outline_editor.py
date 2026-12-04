@@ -113,6 +113,7 @@ def mesh_payload(verts, faces, face_mat):
         "k": {"part_mats": sorted(cv.PART_MATS), "side_x": cv.SIDE_X,
               "liftgate_from_y": cv.LIFTGATE_FROM_Y, "hood_lip_y": cv.HOOD_LIP_Y,
               "top_z": cv.TOP_Z, "door_inner_x": cv.DOOR_INNER_X,
+              "dash_y": cv.DASH_Y, "dash_inner_x": cv.DASH_INNER_X,
               "liftgate_inner_y": cv.LIFTGATE_INNER_Y, "hood_inner_z": cv.HOOD_INNER_Z,
               "mirror_y": cv.MIRROR_Y, "mirror_z": cv.MIRROR_Z, "mirror_x": cv.MIRROR_X,
               "mirror_far_x": cv.MIRROR_FAR_X},
@@ -239,7 +240,7 @@ function cut(){
   else if(K.mirror_y[0]<c[1]&&c[1]<K.mirror_y[1]&&K.mirror_z[0]<c[2]&&c[2]<K.mirror_z[1]&&
    (Math.abs(c[0])>K.mirror_far_x||((mat==="Miroir"||mat==="Plastique_noir")&&Math.abs(c[0])>K.mirror_x)))
    res=[["door_f"+side,tri]];
-  else if(Math.min(...xs)>K.door_inner_x&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2])))
+  else if(Math.min(...xs)>(c[1]<K.dash_y?K.dash_inner_x:K.door_inner_x)&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2])))
    res=sliceBy(tri,[["door_f"+side,o.front],["door_r"+side,o.rear]],1,2);
   else if(Math.min(...tri.map(p=>p[1]))>K.liftgate_inner_y&&tri.some(p=>inside(o.liftgate,p[0],p[2])))
    res=sliceBy(tri,[["liftgate",o.liftgate]],0,2);
