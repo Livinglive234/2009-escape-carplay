@@ -59,7 +59,8 @@ class Glue:
                            on_ready=self._check_ready, on_phone_action=self._phone_action)
         self.phones = {"paired": [], "inrange": [], "connected": None, "dongle": False}
         self.sources = SourceSelector(press_media=lambda: self.io.press("media"),
-                                      direct=self.gw.select_source)
+                                      direct=self.gw.select_source,
+                                      on_fail=lambda s: self.emit(state.SourceFailed(s)))
         self._pi_ready_sent = False
 
     def now(self) -> float:
@@ -143,6 +144,8 @@ class Glue:
                 self.io.send("phone", connected=c)
             case state.SelectSource(source=s):
                 self.sources.select(s)
+            case state.CancelSource():
+                self.sources.cancel()
             case state.SendKey(key=k):
                 self.fcp.key(k)
             case state.DonglePair():

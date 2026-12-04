@@ -27,7 +27,7 @@ async def open_path(path: str) -> tuple[asyncio.StreamReader, asyncio.StreamWrit
     termios.tcsetattr(fd, termios.TCSANOW, attrs)
     loop = asyncio.get_running_loop()
     reader = asyncio.StreamReader()
-    rfile = os.fdopen(fd, "rb", buffering=0, closefd=False)
+    rfile = os.fdopen(fd, "rb", buffering=0)          # closed with the read transport
     wfile = os.fdopen(os.dup(fd), "wb", buffering=0)
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), rfile)
     transport, protocol = await loop.connect_write_pipe(asyncio.streams.FlowControlMixin, wfile)

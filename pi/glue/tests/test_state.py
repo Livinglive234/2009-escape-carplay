@@ -4,7 +4,7 @@ from glue.state import (
     Brain, Settings,
     PiReady, FordBootDone, PhoneConnected, PhoneDisconnected, SyncLead, SyncScreen,
     SyncButtonTap, WheelCombo, VoiceHold, ShellButton, AudioEvent, SourceChanged, UsbDetect,
-    Ignition, KeyOffWaitOver, Tick,
+    Ignition, KeyOffWaitOver, Tick, SourceFailed, CancelSource,
     IoReady, SetMux, SetTouch, Focus, ShowPage, SetOverlay, SelectSource, SendKey,
     DonglePair, SetUsb, PhoneStatus, Shutdown,
     FACTORY, OVERLAY, PI, CARPLAY, HOME, PAIRING, SYNC_USB,
@@ -306,6 +306,66 @@ class Power(unittest.TestCase):
         b.handle(KeyOffWaitOver())
         b2 = Brain()
         self.assertTrue(has(b2.handle(Ignition(True)), SetUsb("pi")))
+
+
+class ReviewFixes(unittest.TestCase):
+    def _phone_on_fm(self) -> Brain:
+        b = ready()
+        b.handle(SourceChanged("fm"))
+        b.handle(PhoneConnected())
+        return b
+
+    def test_carplay_opened_during_siri_stays_on_sync(self):
+        b = self._phone_on_fm()
+        b.handle(VoiceHold())
+        b.handle(SourceChanged(SYNC_USB))
+        b.handle(ShellButton(CARPLAY))
+        out = b.handle(AudioEvent("siri", False))
+        self.assertFalse(any(isinstance(c, SelectSource) for c in out))
+
+    def test_failed_switch_does_not_leave_a_stale_target(self):
+        b = self._phone_on_fm()
+        b.handle(ShellButton(CARPLAY))          # asks for SYNC/USB
+        b.handle(SourceChanged("am"))
+        b.handle(SourceFailed(SYNC_USB))        # selector gave up, radio on AM
+        self.assertIsNone(b.wanted_source)
+        out = b.handle(AudioEvent("call", True))
+        self.assertTrue(has(out, SelectSource(SYNC_USB)))
+
+    def test_call_retries_a_failed_switch_once(self):
+        b = self._phone_on_fm()
+        b.handle(AudioEvent("call", True))
+        self.assertTrue(has(b.handle(SourceFailed(SYNC_USB)), SelectSource(SYNC_USB)))
+        self.assertEqual(b.handle(SourceFailed(SYNC_USB)), [])
+
+    def test_stale_failure_ignored(self):
+        b = self._phone_on_fm()
+        b.handle(ShellButton(CARPLAY))
+        self.assertEqual(b.handle(SourceFailed("cd")), [])
+        self.assertEqual(b.wanted_source, SYNC_USB)
+
+    def test_source_change_during_call_goes_back_to_sync(self):
+        b = self._phone_on_fm()
+        b.handle(AudioEvent("call", True))
+        b.handle(SourceChanged(SYNC_USB))
+        self.assertTrue(has(b.handle(SourceChanged("am")), SelectSource(SYNC_USB)))
+
+    def test_driver_source_during_siri_wins(self):
+        b = self._phone_on_fm()
+        b.handle(VoiceHold())
+        b.handle(SourceChanged(SYNC_USB))
+        self.assertEqual(b.handle(SourceChanged("cd")), [])
+        self.assertEqual(b.handle(AudioEvent("siri", False)), [])
+
+    def test_phone_drop_mid_call_forgets_the_screen(self):
+        b = self._phone_on_fm()
+        b.handle(AudioEvent("call", True))
+        b.handle(PhoneDisconnected())
+        self.assertIsNone(b.call_took_screen)
+
+    def test_key_off_cancels_source_switch(self):
+        b = self._phone_on_fm()
+        self.assertTrue(has(b.handle(Ignition(on=False)), CancelSource()))
 
 
 if __name__ == "__main__":

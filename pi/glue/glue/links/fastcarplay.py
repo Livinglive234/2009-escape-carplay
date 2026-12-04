@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import collections
+import errno
 import logging
 import os
 from typing import Callable, Optional
@@ -64,6 +67,8 @@ class FastCarPlay:
         self.on_raw = on_raw
         self.link = JsonLink("fastcarplay", socket_path, self._on_line,
                              on_up=on_up, on_down=self._on_down)
+        self._keys: collections.deque[int] = collections.deque()
+        self._key_task: Optional[asyncio.Task] = None
 
     async def run(self) -> None:
         await self.link.run()
@@ -83,17 +88,43 @@ class FastCarPlay:
     def command(self, cmd: str, **args) -> bool:
         return self.link.send({"cmd": cmd, **args})
 
+    # FastCarPlay closes and reopens the FIFO after each writer, so a write can find no reader
+    # for a moment (ENXIO). Keys are queued and retried briefly, in order.
+    KEY_RETRIES = 25
+    KEY_RETRY_DELAY = 0.02
+
     def key(self, name: str) -> None:
         code = KEYS.get(name)
         if code is None:
             log.warning("no key byte for %s", name)
             return
+        self._keys.append(code)
+        if self._key_task is None or self._key_task.done():
+            self._key_task = asyncio.get_running_loop().create_task(self._send_keys())
+
+    async def _send_keys(self) -> None:
+        while self._keys:
+            code = self._keys[0]
+            for _ in range(self.KEY_RETRIES):
+                if self._write_key(code):
+                    break
+                await asyncio.sleep(self.KEY_RETRY_DELAY)
+            else:
+                log.warning("key pipe: no reader, dropped key %d", code)
+            self._keys.popleft()
+
+    def _write_key(self, code: int) -> bool:
         try:
             fd = os.open(self.key_pipe, os.O_WRONLY | os.O_NONBLOCK)
-        except OSError as e:          # no reader: FastCarPlay not running
-            log.warning("key pipe: %s", e)
-            return
+        except OSError as e:
+            if e.errno not in (errno.ENXIO, errno.ENOENT):
+                log.warning("key pipe: %s", e)
+            return False
         try:
             os.write(fd, bytes([code]))
+            return True
+        except OSError as e:
+            log.warning("key pipe: %s", e)
+            return False
         finally:
             os.close(fd)

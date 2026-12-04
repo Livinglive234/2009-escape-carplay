@@ -1,9 +1,11 @@
 import asyncio
+import os
+import tempfile
 import unittest
 
 from glue import state
-from glue.links.fastcarplay import PhoneTracker
-from glue.links.ionode import node_events
+from glue.links.fastcarplay import FastCarPlay, PhoneTracker
+from glue.links.ionode import IoNode, node_events
 from glue.links.shell import shell_events
 from glue.sources import SourceSelector
 
@@ -88,20 +90,52 @@ class FakeRadio:
 
 
 class Selector(unittest.IsolatedAsyncioTestCase):
-    async def _setup(self, direct=False):
-        ref = []
+    async def _setup(self, direct=False, direct_works=True, order=None):
+        ref, self.failed = [], []
         radio = FakeRadio(ref)
-        sel = SourceSelector(radio.press, lambda s: direct, step_timeout=0.2)
+        if order:
+            radio.ORDER = order
+
+        def select_direct(target):
+            if direct and direct_works:
+                asyncio.get_running_loop().call_later(
+                    0.01, lambda: ref[0].source_changed(target))
+            return direct
+
+        sel = SourceSelector(radio.press, select_direct, on_fail=self.failed.append,
+                             max_presses=3, step_timeout=0.05)
         ref.append(sel)
         sel.source_changed("fm")
         return radio, sel
 
-    async def test_steps_to_target(self):
+    async def test_gives_up_and_reports(self):
+        radio, sel = await self._setup(order=["fm", "am", "cd", "siriusxm", "sync-usb"])
+        sel.select("sync-usb")              # 4 presses needed, only 3 allowed
+        await asyncio.sleep(0.3)
+        self.assertEqual(self.failed, ["sync-usb"])
+
+    async def test_unconfirmed_direct_falls_back_to_presses(self):
+        radio, sel = await self._setup(direct=True, direct_works=False)
+        sel.select("am")
+        await asyncio.sleep(0.2)
+        self.assertEqual(radio.source, "am")
+        self.assertEqual(radio.presses, 1)
+
+    async def test_cancel_stops_pressing(self):
         radio, sel = await self._setup()
         sel.select("sync-usb")
+        await asyncio.sleep(0.005)
+        sel.cancel()
         await asyncio.sleep(0.2)
-        self.assertEqual(radio.source, "sync-usb")
-        self.assertEqual(radio.presses, 4)
+        self.assertEqual(radio.presses, 1)
+        self.assertEqual(self.failed, [])
+
+    async def test_steps_to_target(self):
+        radio, sel = await self._setup()
+        sel.select("cd")
+        await asyncio.sleep(0.2)
+        self.assertEqual(radio.source, "cd")
+        self.assertEqual(radio.presses, 2)
 
     async def test_direct_select_presses_nothing(self):
         radio, sel = await self._setup(direct=True)
@@ -122,6 +156,49 @@ class Selector(unittest.IsolatedAsyncioTestCase):
         sel.select("fm")
         await asyncio.sleep(0.05)
         self.assertEqual(radio.presses, 0)
+
+
+class FakeLink:
+    def __init__(self):
+        self.sent, self.up = [], True
+
+    def send(self, obj):
+        self.sent.append(obj)
+        return True
+
+
+class IoNodeReconnect(unittest.IsolatedAsyncioTestCase):
+    async def test_state_replayed_on_reconnect(self):
+        node = IoNode("/nonexistent", lambda ev: None, lambda: 0.0)
+        node.link = FakeLink()
+        node.start_heartbeat()
+        node.send("mux", to="pi")
+        node.send("touch", to="pi")
+        node.send("mux", to="radio")
+        node.press("media")                  # a one-off, not replayed
+        node.link.sent.clear()
+        node._on_up()
+        self.assertEqual(node.link.sent, [{"t": "hello", "v": 1}, {"t": "ready"},
+                                          {"t": "mux", "to": "radio"},
+                                          {"t": "touch", "to": "pi"}])
+        node._hb.cancel()
+
+
+class KeyPipe(unittest.IsolatedAsyncioTestCase):
+    async def test_key_waits_for_a_reader(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "keys")
+            os.mkfifo(path)
+            fcp = FastCarPlay(os.path.join(d, "sock"), path, lambda ev: None)
+            fcp.key("siri")                  # no reader yet: queued and retried
+            fcp.key("home")
+            await asyncio.sleep(0.05)
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            try:
+                await asyncio.sleep(0.1)
+                self.assertEqual(os.read(fd, 10), bytes([115, 104]))
+            finally:
+                os.close(fd)
 
 
 if __name__ == "__main__":

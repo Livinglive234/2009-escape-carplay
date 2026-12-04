@@ -102,6 +102,10 @@ class SourceChanged:                        # active source, from MS-CAN
     source: str
 
 @dataclass
+class SourceFailed:                         # source selector gave up on reaching `source`
+    source: str
+
+@dataclass
 class UsbDetect:                            # something plugged into the console port (Pi mode)
     kind: str                               # phone | storage | keyboard | other
     now: float
@@ -148,6 +152,9 @@ class SelectSource:
     source: str                             # the audio link picks direct CAN or Media presses
 
 @dataclass
+class CancelSource: pass                    # stop any source switch in progress
+
+@dataclass
 class SendKey:
     key: str                                # to FastCarPlay's key pipe, e.g. "siri"
 
@@ -186,6 +193,7 @@ class Brain:
     saved_source: Optional[str] = None      # where to return after cut-ins
     cut_ins: set = field(default_factory=set)   # active reasons: call, nav, siri
     call_took_screen: Optional[tuple] = None    # (display, page) to restore after a call
+    call_source_retried: bool = False           # one extra try at SYNC/USB per call
 
     early_deadline: Optional[float] = None  # early switch waiting for a SYNC screen
     sync_screen: bool = False
@@ -231,8 +239,11 @@ class Brain:
             self._carplay_audio(out)
 
     def _carplay_audio(self, out: list) -> None:
-        """CarPlay on screen: the radio goes to SYNC/USB (no return)."""
-        if self._current_source() != SYNC_USB and not self.cut_ins:
+        """CarPlay on screen: the radio goes to SYNC/USB (no return). Opened during a cut-in,
+        the cut-in is already on SYNC/USB; drop its saved source so ending it stays there."""
+        if self.cut_ins:
+            self.saved_source = None
+        elif self._current_source() != SYNC_USB:
             self._select(SYNC_USB, out)
 
     # -- audio cut-in --
@@ -249,6 +260,8 @@ class Brain:
         current = self._current_source()
         if not self.cut_ins:
             self.saved_source = current if current != SYNC_USB else None
+        if reason == "call" and "call" not in self.cut_ins:
+            self.call_source_retried = False
         self.cut_ins.add(reason)
         if current != SYNC_USB:
             self._select(SYNC_USB, out)
@@ -297,6 +310,7 @@ class Brain:
         out.append(PhoneStatus(False))
         for reason in ("call", "nav", "siri"):
             self._cut_out(reason, out)
+        self.call_took_screen = None            # that call is over; nothing to restore
         if self.display == PI and self.page == CARPLAY:
             self.before_drop = CARPLAY
             self._show(PI, out, HOME)
@@ -387,10 +401,31 @@ class Brain:
         self.source = ev.source
         if self.wanted_source == ev.source:
             self.wanted_source = None           # arrived
-        elif self.wanted_source is not None:
-            return                              # still stepping through sources on the way
-        if self.cut_ins and ev.source != SYNC_USB:
+            return
+        if self.wanted_source is not None:
+            # Still stepping through sources on the way. During a call, make sure the way
+            # leads to SYNC/USB (a switch elsewhere may have been in progress).
+            if "call" in self.cut_ins and self.wanted_source != SYNC_USB:
+                self._select(SYNC_USB, out)
+            return
+        if not self.cut_ins or ev.source == SYNC_USB:
+            return
+        if "call" in self.cut_ins:
             self._select(SYNC_USB, out)         # any other source would cut the call audio
+        else:
+            # The driver picked a source during a Siri or nav cut-in: theirs wins, and it is
+            # not undone when the cut-in ends.
+            self.cut_ins.clear()
+            self.saved_source = None
+
+    def _on_SourceFailed(self, ev, out):
+        if self.wanted_source != ev.source:
+            return                              # a newer request has replaced it
+        self.wanted_source = None               # go by what MS-CAN last reported
+        if ("call" in self.cut_ins and self.source != SYNC_USB
+                and not self.call_source_retried):
+            self.call_source_retried = True
+            self._select(SYNC_USB, out)         # one more try: the call must be heard
 
     def _on_UsbDetect(self, ev, out):
         if self.usb == USB_PI and ev.kind == "phone":
@@ -411,6 +446,8 @@ class Brain:
             self.cut_ins.clear()
             self.saved_source = None
             self.wanted_source = None
+            self.call_took_screen = None
+            out.append(CancelSource())
             if self.display not in (BOOTING, FACTORY):
                 self._show(FACTORY, out)
 

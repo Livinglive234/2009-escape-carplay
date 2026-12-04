@@ -14,6 +14,10 @@ log = logging.getLogger(__name__)
 APPLE_VID = 0x05AC
 PROTOCOL = 1
 
+# Messages that set a switch or a mode on the node. The node returns everything to stock when
+# its link drops, so the last of each is sent again on reconnect.
+STATE_MESSAGES = ("mux", "touch", "usb", "phone")
+
 
 def node_events(msg: dict, now: float) -> list:
     """I/O node message -> state-machine events (pure, unit-tested)."""
@@ -47,6 +51,7 @@ class IoNode:
         self.ready = False
         self._hb: asyncio.Task | None = None
         self.listeners: list[Callable[[dict], None]] = []   # raw messages (e.g. ftouch)
+        self.last: dict[str, dict] = {}     # last state message of each type, for reconnects
 
     async def run(self) -> None:
         await self.link.run()
@@ -55,6 +60,8 @@ class IoNode:
         self.link.send({"t": "hello", "v": PROTOCOL})
         if self.ready:
             self.link.send({"t": "ready"})
+        for msg in self.last.values():
+            self.link.send(msg)
 
     def _on_down(self) -> None:
         pass   # the node falls back to stock on its own when the heartbeat stops
@@ -79,7 +86,10 @@ class IoNode:
             await asyncio.sleep(0.25)
 
     def send(self, t: str, **fields) -> None:
-        self.link.send({"t": t, **fields})
+        msg = {"t": t, **fields}
+        if t in STATE_MESSAGES:
+            self.last[t] = msg
+        self.link.send(msg)
 
     def press(self, button: str, ms: int = 150) -> None:
         self.send("wheel", button=button, ms=ms)

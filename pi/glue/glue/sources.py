@@ -13,8 +13,9 @@ log = logging.getLogger(__name__)
 class SourceSelector:
     def __init__(self, press_media: Callable[[], None],
                  direct: Callable[[str], bool],
+                 on_fail: Optional[Callable[[str], None]] = None,
                  max_presses: int = 8, step_timeout: float = 2.0):
-        self.press_media, self.direct = press_media, direct
+        self.press_media, self.direct, self.on_fail = press_media, direct, on_fail
         self.max_presses, self.step_timeout = max_presses, step_timeout
         self.current: Optional[str] = None
         self._changed = asyncio.Event()
@@ -30,6 +31,11 @@ class SourceSelector:
         if self._task and not self._task.done():
             self._task.cancel()           # a newer request wins
         self._task = asyncio.get_running_loop().create_task(self._go(target))
+
+    def cancel(self) -> None:
+        """Stop pressing Media (e.g. at key-off). A press already sent still lands."""
+        if self._task and not self._task.done():
+            self._task.cancel()
 
     async def _wait_change(self) -> bool:
         try:
@@ -47,9 +53,13 @@ class SourceSelector:
             await self._wait_change()
         if self.current == target:
             return
+        self._changed.clear()
         if self.direct(target):
             log.info("source %s: direct select", target)
-            return
+            await self._wait_change()
+            if self.current == target:
+                return
+            log.warning("source %s: direct select not confirmed, using Media presses", target)
         for i in range(self.max_presses):
             self._changed.clear()
             self._press_pending = True
@@ -61,3 +71,5 @@ class SourceSelector:
                 log.info("source %s after %d Media press(es)", target, i + 1)
                 return
         log.error("source %s: not reached after %d presses", target, self.max_presses)
+        if self.on_fail:
+            self.on_fail(target)
