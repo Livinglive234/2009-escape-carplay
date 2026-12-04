@@ -56,6 +56,10 @@ Rectangle {
                                      enabled: index < glue.phones.length - 1
                                      onClicked: glue.movePhone(modelData.address, index + 1) }
                     }
+                    SystemLogo {                    // which system this phone uses, once known
+                        kind: modelData.kind
+                        logoHeight: 32
+                    }
                     ColumnLayout {
                         Layout.fillWidth: true
                         Text { text: modelData.name; color: Theme.text

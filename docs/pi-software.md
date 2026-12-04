@@ -161,6 +161,11 @@ colours, button shapes). Native resolution of the panel, no scaling.
   the gating is per frame without a round trip.
 - **Pages:** home, music player (stick library, "Send to SYNC" / "Back to Pi"), phones
   (priority, autoconnect, switch, forget, pair), pairing, settings, "Factory" button on each.
+- **Logos:** the Home button shows the connected phone's Apple CarPlay or Android Auto logo
+  (both, dimmed, with no phone), and each phone on the Phones page shows the one it last used.
+  The files are trademarks, so they are not in the repo: put `carplay.svg`/`.png` and
+  `android-auto.svg`/`.png` in `/data/escapi/logos/` (`--logos DIR` to change). Without them
+  the shell shows the names as text.
 - **Input:** touch comes in as a normal touchscreen (the I/O node's USB HID) when in `pi`.
 
 Code: `pi/shell/` (CMake, Qt 6 Quick, Multimedia for V4L2). Runs on a laptop with a recorded

@@ -29,6 +29,7 @@ qt_add_qml_module(shell
         qml/Main.qml
         qml/Theme.qml
         qml/FordButton.qml
+        qml/SystemLogo.qml
         qml/HomePage.qml
         qml/PhonesPage.qml
         qml/PairingPage.qml

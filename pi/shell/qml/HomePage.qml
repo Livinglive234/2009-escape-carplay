@@ -30,10 +30,24 @@ Rectangle {
             columnSpacing: Theme.margin
 
             FordButton {
+                // The connected phone's system as its logo; with no phone, both (dimmed).
                 Layout.fillWidth: true; Layout.fillHeight: true
-                text: glue.projection !== "" ? glue.projection : "Apple CarPlay / Android Auto"  // nbsp: wrap only at the slash
                 enabled: glue.connectedPhone !== ""
                 onClicked: glue.button("carplay")
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    SystemLogo {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        kind: glue.kind !== "" ? glue.kind : "carplay"
+                        logoHeight: glue.kind !== "" ? 64 : 36
+                    }
+                    SystemLogo {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        kind: glue.kind === "" ? "android-auto" : ""
+                        logoHeight: 36
+                    }
+                }
             }
             FordButton { Layout.fillWidth: true; Layout.fillHeight: true
                          text: "Music"; onClicked: glue.button("music") }

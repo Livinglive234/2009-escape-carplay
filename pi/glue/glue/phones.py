@@ -33,6 +33,7 @@ class Phone:
     address: str
     name: str = ""
     autoconnect: bool = True
+    kind: str = ""              # carplay | android-auto, learnt when it last connected
 
 
 @dataclass
@@ -74,6 +75,7 @@ class PhonePolicy:
             "kind": self.connected_kind if self.connected is not None else "",
             "connecting": self.attempt if self.connected is None else None,
             "phones": [{"address": p.address, "name": p.name, "autoconnect": p.autoconnect,
+                        "kind": p.kind,
                         "inrange": p.address in self.inrange,
                         "connected": p.address == current} for p in self.phones],
         }
@@ -224,6 +226,12 @@ class PhonePolicy:
                                    else "carplay")
         elif first:
             self.connected_kind = "carplay"
+        if msg.get("method"):
+            address = self.connected_address()
+            phone = self.find(address) if address else None
+            if phone and phone.kind != self.connected_kind:
+                phone.kind = self.connected_kind
+                self.changed = True
         if not first:
             return
         self.deadline = None
@@ -268,7 +276,8 @@ class PhoneStore:
         try:
             with open(self.path) as f:
                 data = json.load(f)
-            return [Phone(p["address"], p.get("name", ""), bool(p.get("autoconnect", True)))
+            return [Phone(p["address"], p.get("name", ""), bool(p.get("autoconnect", True)),
+                          p.get("kind", ""))
                     for p in data.get("phones", []) if p.get("address")]
         except FileNotFoundError:
             return []

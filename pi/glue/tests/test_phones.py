@@ -119,6 +119,8 @@ class Kind(unittest.TestCase):
         p.on_event({"event": "status", "phone": True, "name": "Pixel",
                     "method": "AndroidAuto"}, 1)
         self.assertEqual(p.snapshot()["kind"], "android-auto")
+        self.assertEqual(p.snapshot()["phones"][0]["kind"], "android-auto")   # remembered
+        self.assertTrue(p.changed)
         p.on_action({"action": "disconnect"}, 2)
         self.assertEqual(p.on_event({"event": "phone", "connected": False}, 3), [])
         self.assertEqual(p.snapshot()["kind"], "")

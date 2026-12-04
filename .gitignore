@@ -3,3 +3,6 @@ docs/service-manual/pages/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Apple CarPlay / Android Auto logo files (trademarks; keep local only, see pi/shell/qml/SystemLogo.qml)
+logos/

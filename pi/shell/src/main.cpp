@@ -23,8 +23,10 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     QCommandLineOption socketOpt("socket", "glue's shell socket", "path", "/run/glue/shell.sock");
     QCommandLineOption devOpt("dev", "show the developer bar");
+    QCommandLineOption logoOpt("logos", "folder with carplay.svg/png and android-auto.svg/png",
+                               "dir", "/data/escapi/logos");
     QCommandLineOption sizeOpt("size", "window size (panel resolution)", "WxH", "800x480");
-    parser.addOptions({socketOpt, devOpt, sizeOpt});
+    parser.addOptions({socketOpt, devOpt, logoOpt, sizeOpt});
     parser.process(app);
 
     const QStringList size = parser.value(sizeOpt).split('x');
@@ -32,6 +34,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("glue", &glue);
+    engine.rootContext()->setContextProperty("logoDir", parser.value(logoOpt));
     engine.rootContext()->setContextProperty("devMode", parser.isSet(devOpt));
     engine.rootContext()->setContextProperty("panelWidth", size.value(0).toInt());
     engine.rootContext()->setContextProperty("panelHeight", size.value(1).toInt());
