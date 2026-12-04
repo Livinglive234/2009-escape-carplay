@@ -1229,12 +1229,16 @@ tells the dongle what to do.
 
 ### Implementation
 
-- **FastCarPlay extension:** add a control socket (a Unix socket with JSON lines) next to the
-  existing key pipe:
-  - Commands: `list`, `connect <address>`, `disconnect`, `forget <address>`, `pair`,
-    `autoconnect on|off`.
-  - Events: paired list, connection progress, connected phone (name, type: CarPlay or Android
-    Auto, wired or wireless).
+- **FastCarPlay extension (written, untested on a dongle):** a control socket (a Unix socket
+  with JSON lines) next to the existing key pipe, on the `escape` branch of the fork
+  ([Livinglive234/FastCarPlay](https://github.com/Livinglive234/FastCarPlay), protocol in its
+  `docs/control-socket.md`). Enable with `control-socket-path`:
+  - Commands: `status`, `list`, `inrange`, `connect <address>`, `disconnect`,
+    `forget <address>`, `pair`, `scan`.
+  - Events: paired list, phones in range, connection progress, connected phone (name, type:
+    CarPlay or Android Auto, wired or wireless), dongle online/offline.
+  - Autoconnect order is the glue service's job: set `autoconnect = false` and use `inrange`
+    plus `connect`.
 - Keep the change small and self-contained, so it's easy to rebase on new FastCarPlay
   versions. Offer it upstream: the author lists "switch between wireless devices" as planned.
 - **Glue service on the Pi:** holds the ordered list, runs the autoconnect logic, and serves
@@ -1245,7 +1249,7 @@ tells the dongle what to do.
 1. Confirm the paired-list format with a protocol dump (two phones paired).
 2. ~~Find the commands for connecting a specific device and deleting a pairing~~ (found in
    AutoKit: type 17 and a type-18 rewrite). Confirm they work on the CPC200-CCPA.
-3. Add the control socket to FastCarPlay.
+3. ~~Add the control socket to FastCarPlay~~ (done on the fork; test on the bench).
 4. Build the Phones page and the autoconnect logic.
 5. Test with two phones: priority order, switching, autoconnect off, forget, a new pairing, and
    a wired phone taking over.
