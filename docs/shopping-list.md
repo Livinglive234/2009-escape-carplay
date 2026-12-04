@@ -37,7 +37,6 @@ for the dongle and a mic. The proper 5V/5A supply comes with the install.
 | Item | Approx. | Where |
 |---|---|---|
 | ESP32-S3-DevKitC-1-**N8** (or N8R2; **not** N8R8): I/O node | $10–15 | Buy |
-| SN65HVD230 CAN transceiver boards (pack; remove their 120 Ω terminators) | $8 | Buy |
 | Optional: OBD-II splitter or breakout, only if sniffing with the XIAO alongside the OBDLink (MS-CAN on pins 3/11) | $10–20 | Optional |
 | USB-C power/data splitter (iPod test from the Pi 5) | $10–15 | Buy |
 | Optional: Pi Zero 2 W + micro-USB OTG data cable (known-good iPod test rig) | $20 | Optional |
@@ -69,6 +68,7 @@ do that outdoors, never in a closed garage.
 | Factory 24-pin + 16-pin radio plug pigtail (junkyard or eBay; match your radio's connectors) | $10–30 | Buy |
 | Second aftermarket Ford radio harness to cut up (or reuse the Kenwood one after the swap) | $15–30 | Buy |
 | Butt splices, heat shrink, twisted pair wire, labels | $15 | Buy |
+| SN65HVD230 CAN transceiver boards (pack; remove their 120 Ω terminators): the I/O node's MS-CAN link, and later the cluster node | $8 | Buy |
 | Intercept board: ~12 AQY212 optoMOS, an MCP23017 I/O expander, 1% resistors, a 4PDT relay (or 2 × DPDT), perfboard, small box | $25–40 | Buy |
 
 ## Phase 3: after the radio teardown (needed, can't be chosen yet)
