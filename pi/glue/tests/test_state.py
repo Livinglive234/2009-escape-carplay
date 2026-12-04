@@ -364,7 +364,8 @@ class ReviewFixes(unittest.TestCase):
     def test_driver_source_during_nav_wins(self):
         b = self._phone_on_fm()
         b.settings.direct_source_select = True
-        b.handle(AudioEvent("nav", True))
+        b.settings.nav_cut_in = True
+        self.assertTrue(has(b.handle(AudioEvent("nav", True)), SelectSource(SYNC_USB)))
         b.handle(SourceChanged(SYNC_USB))
         self.assertEqual(b.handle(SourceChanged("cd")), [])
         self.assertEqual(b.handle(AudioEvent("nav", False)), [])
