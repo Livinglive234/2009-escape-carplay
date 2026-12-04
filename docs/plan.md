@@ -426,11 +426,24 @@ sources, so CarPlay's navigation prompts are only heard there.
   Siri / Google Assistant, the I/O node presses
   **Media** through the interposer until MS-CAN reports SYNC/USB as the active source. Needs:
   the active-source CAN message, and whether a short Media press cycles sources.
-- **Calls:** CarPlay calls go through the same iPod stream, and SYNC only interrupts other
-  sources for its own Bluetooth calls. Without automatic switching, a call on FM is silent.
-  With it, the switch happens when the call starts. (How the glue service learns a call has
-  started is still to work out: FastCarPlay handles call audio separately, so a small hook
-  there is likely.)
+- **Calls while on FM (or disc):** CarPlay calls go through the same iPod stream, and SYNC only
+  interrupts other sources for its own Bluetooth calls, so the system does the cut-in itself:
+  1. **Knowing a call started:** the dongle tells the host what each audio stream is for, with
+     audio commands: phone call start/stop, Siri start/stop, nav prompt start/stop, media
+     start/stop. An incoming call's ringtone already arrives as a call. FastCarPlay sees these;
+     a small hook sends them as events on the control socket (`call-start`, `call-stop`, and
+     the same for Siri and nav).
+  2. **Cut in:** on `call-start` the glue service notes the current source (from MS-CAN) and has
+     the I/O node press Media until SYNC/USB is active. The ring gives a few seconds for this.
+  3. **Screen (optional):** for an incoming call, show CarPlay's call screen on the panel, and
+     the caller on the top display (through the gateway).
+  4. **Back:** on `call-stop`, Media presses until the noted source (FM) is active again. If you
+     changed the source yourself during the call, stay where you put it.
+  - Faster later: once the ACM's source-select message is decoded, the gateway can send it
+    directly instead of stepping through sources with Media presses.
+- **Nav prompts while on FM:** optional, same mechanism on `nav-start` / `nav-stop`. Off by
+  default, since a switch for each prompt means a few seconds of cycling sources; worth
+  trying only if the direct CAN source select works.
 - Choosing FM or disc on the factory screen works as normal.
 
 ### AUX fallback

@@ -123,6 +123,8 @@ Powered (in the car):
       pipe.
 - [ ] Automatic switch to SYNC/USB on CarPlay start and on a call (synthetic Media press until
       the active-source message shows SYNC).
+- [ ] FastCarPlay hook: dongle call / Siri / nav audio commands as control-socket events.
+- [ ] Call on FM: cut to SYNC/USB on ring, back to FM on hang-up (unless the source was changed).
 - [ ] Siri / Google Assistant from a held Voice press on any screen, with the automatic switch to
       SYNC/USB so the assistant is heard.
 - [ ] AUX fallback only if SYNC rejects the emulated iPod.
