@@ -17,6 +17,10 @@ Window {
     width: 520
     height: box.implicitHeight
     visible: false
+    // Default place on X11 (no labwc rule): centred low over the main window. On the Pi, labwc's
+    // MoveTo rule places it. (WSLg parks Qt.Tool windows off screen regardless.)
+    x: transientParent ? transientParent.x + (transientParent.width - width) / 2 : 0
+    y: transientParent ? transientParent.y + transientParent.height - height - 70 : 0
 
     property int level: 0
     property int maxLevel: 30
@@ -26,6 +30,13 @@ Window {
     property bool expanded: false
 
     function keepOpen() { hide.restart() }
+    // Ask glue for a level and show it at once: glue steps the radio there, and further taps
+    // build on what's shown rather than on the last reading (which lags the presses).
+    function setMain(v) {
+        keepOpen()
+        level = Math.max(0, Math.min(maxLevel, v))
+        glue.setVolume(level)
+    }
 
     Connections {
         target: glue
@@ -73,16 +84,16 @@ Window {
                 Layout.fillWidth: true
                 spacing: 8
                 FordButton { text: "−"; implicitWidth: 56; implicitHeight: 44
-                             onClicked: { win.keepOpen(); glue.setVolume(Math.max(0, win.level - 1)) } }
+                             onClicked: win.setMain(win.level - 1) }
                 LevelSlider {
                     Layout.fillWidth: true
                     from: 0; to: win.maxLevel; stepSize: 1
                     value: win.level
                     onMoved: win.keepOpen()
-                    onReleased: (v) => { win.keepOpen(); glue.setVolume(Math.round(v)) }
+                    onReleased: (v) => win.setMain(Math.round(v))
                 }
                 FordButton { text: "+"; implicitWidth: 56; implicitHeight: 44
-                             onClicked: { win.keepOpen(); glue.setVolume(Math.min(win.maxLevel, win.level + 1)) } }
+                             onClicked: win.setMain(win.level + 1) }
                 FordButton { text: win.expanded ? "Less" : "More"; implicitWidth: 80; implicitHeight: 44
                              onClicked: { win.keepOpen(); win.expanded = !win.expanded } }
             }
