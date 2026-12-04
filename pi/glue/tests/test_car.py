@@ -46,5 +46,11 @@ class VehicleUpdates(unittest.TestCase):
         self.assertEqual(snap["gauges"]["rpm"], 900)
 
 
+class Logging(unittest.TestCase):
+    def test_log_fields_handle_sets(self):
+        from glue.main import _fields
+        self.assertEqual(_fields(state.CarDoors(frozenset({"rr", "fl"}))), '{"open": ["fl", "rr"]}')
+
+
 if __name__ == "__main__":
     unittest.main()

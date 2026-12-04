@@ -350,8 +350,13 @@ class Glue:
 
 
 def _fields(obj) -> str:
+    """An event or command's fields for the log. Never raises: logging must not take glue down."""
     d = asdict(obj)
-    return json.dumps(d) if d else ""
+    if not d:
+        return ""
+    def plain(x):
+        return sorted(x) if isinstance(x, (set, frozenset)) else str(x)
+    return json.dumps(d, default=plain)
 
 
 def main() -> None:
