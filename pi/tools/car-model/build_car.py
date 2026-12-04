@@ -13,6 +13,13 @@ loaded by the shell from /data/escapi/car/escape.carparts.
     python3 -I build_car.py escape_split.glb "Ford Escape Hybrid 2008.3ds" escape.carparts
                             [--paint "#rrggbb"] [--no-thickness]
 
+    python3 -I build_car.py dmi_split.glb escape.carparts --own-cabin
+
+--own-cabin: the model brings its own interior (the DMI cut, edited in Blender): no second
+cabin, no generated thickness or jambs (its doors already have depth); materials by the DMI's own
+names (Body, Chrome, Vitre... as in convert3ds.PALETTE; Blender's ".001" suffixes are fine).
+Axes as the part file: y up, front towards -z, the car's left towards -x; metres or centimetres.
+
 The shell model can be the XLT as downloaded (parts picked by the outlines below) or, better, as
 split in Blender: objects named door_fl, door_fr, door_rl, door_rr, hood, liftgate (pieces may
 add a suffix: "door_fl.glass", "door_fl.001"), exported as glTF/.glb. Tyres keep their names
@@ -62,6 +69,11 @@ MATERIAL = {           # XLT node -> palette material (convert3ds.PALETTE)
 def material(node, mat):
     """Palette material for a face: by the glTF material's name (kept through Blender), then by
     the XLT's original object name."""
+    if mat in cv.PALETTE:                 # already a palette name (the DMI's own materials)
+        return mat
+    base = mat.split(".")[0]              # Blender may add ".001"
+    if base in cv.PALETTE:
+        return base
     m = mat.lower()
     if "tire" in m: return "Pneu"
     if "wheel" in m: return "Jante"
@@ -92,7 +104,7 @@ def assign(node, tri, by_name=False):
     Blender, else by the outlines below."""
     c = [sum(p[k] for p in tri) / 3 for k in range(3)]
     if by_name:
-        if node.lower().startswith("tire"):
+        if node.lower().startswith(("tire", "tyre")):
             return "tyre_" + ("f" if c[2] < 0 else "r") + ("r" if c[0] > 0 else "l")
         return named_part(node) or "body"
     if node.startswith("tire"):
@@ -241,8 +253,14 @@ def dmi_cabin(path, xlt_front_z, xlt_rear_z, xlt_axle_y):
 
 
 # ------------------------------------------------------------------ main
-def build(xlt_path, dmi_path, dst):
+def build(xlt_path, dmi_path, dst, own_cabin=False):
     model = load_gltf(xlt_path)
+    # Units: the part file is centimetres; a model exported in centimetres (car ~440 long) is
+    # brought to metres first.
+    zs = [p[2] for _, _, ts in model for t in ts for p in t]
+    if max(zs) - min(zs) > 50:
+        model = [(n, m, [tuple(tuple(c / 100 for c in p) for p in t) for t in ts]) for n, m, ts in model]
+        print("model in centimetres: scaled to metres")
     by_name = any(named_part(node) for node, _, _ in model)
     print("parts", "from object names (Blender split)" if by_name else "from the outlines")
     groups = defaultdict(list)          # (part, material) -> triangles (metres)
@@ -258,7 +276,7 @@ def build(xlt_path, dmi_path, dst):
 
     # Thickness for the moving parts, and painted jambs on the body round each door (skipped with
     # --no-thickness, if the parts were given thickness in Blender with Solidify)
-    for part, tris in ([] if NO_THICKNESS else paint_of.items()):
+    for part, tris in ([] if NO_THICKNESS or own_cabin else paint_of.items()):
         if part.startswith("door_"):
             sgn = 1 if part.endswith("r") else -1             # car's right is +x
             inner, walls = thicken(tris, (-sgn * THICK["door"], 0, 0))
@@ -273,17 +291,18 @@ def build(xlt_path, dmi_path, dst):
         groups[(part, "Interieur" if part.startswith("door_") else "Partie_noir")] += inner
         groups[(part, "Body")] += walls
 
-    # The cabin
+    # The cabin (not when the model brings its own, like the DMI cut edited in Blender)
     tz = {}
     for node, mat, tris in model:
         if node.startswith("tire") and "tire" in mat:
             ps = [p for t in tris for p in t]
             tz[node] = (sum(p[2] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps))
-    front_z = sum(z for z, _ in tz.values() if z < 0) / 2
-    rear_z = sum(z for z, _ in tz.values() if z > 0) / 2
-    axle_y = sum(y for _, y in tz.values()) / len(tz)
-    for mat, tris in dmi_cabin(dmi_path, front_z, rear_z, axle_y).items():
-        groups[("body", mat)] += tris
+    if not own_cabin:
+        front_z = sum(z for z, _ in tz.values() if z < 0) / 2
+        rear_z = sum(z for z, _ in tz.values() if z > 0) / 2
+        axle_y = sum(y for _, y in tz.values()) / len(tz)
+        for mat, tris in dmi_cabin(dmi_path, front_z, rear_z, axle_y).items():
+            groups[("body", mat)] += tris
 
     # Pivots (cm), as convert3ds.py: doors on their skin's front edge, liftgate on its top edge,
     # hood on its rear edge, tyres at their centres.
@@ -351,6 +370,9 @@ NO_THICKNESS = False
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    own = "--own-cabin" in args
+    if own:
+        args.remove("--own-cabin")
     if "--no-thickness" in args:
         args.remove("--no-thickness")
         NO_THICKNESS = True
@@ -358,6 +380,9 @@ if __name__ == "__main__":
         i = args.index("--paint")
         cv.PAINT = args[i + 1]
         del args[i:i + 2]
-    if len(args) != 3:
+    if own and len(args) == 2:
+        build(args[0], None, args[1], own_cabin=True)
+    elif len(args) == 3:
+        build(*args, own_cabin=own)
+    else:
         sys.exit(__doc__)
-    build(*args)
