@@ -288,9 +288,30 @@ shows the radio directly.
 | Other factory screens | Radio direct, no delay | Through the Pi, 1–3 frames (~16–50 ms) delay |
 | Mux switching | When a SYNC screen opens and closes | Once, after boot |
 | Visible effect | Possible flicker or blank frame at each switch | None after boot |
-| Button appears | Detection plus a mux switch (~50–100 ms) | Next frame |
+| Button appears | On the first SYNC frame, with the switch made ahead of time (below) | Next frame |
 
 Start with A. If the switching flicker bothers you on the real panel, change to B.
+
+**Switching ahead of time (design A).** The Pi knows the route into SYNC, so it switches
+before the SYNC screen arrives instead of after detecting it:
+- **Screen map:** the Pi recognises every factory screen that has a way into SYNC (the
+  home/menu screen, Phone, the audio source list, whatever the photos show), each with the
+  touch zones that lead to SYNC. Same template matching as the SYNC check, on the captured
+  frames it already gets.
+- **Always ready:** while the mux shows the radio directly, the Pi keeps rendering the
+  captured picture to its output anyway, in step with the radio's frames. A switch is then
+  just the mux flipping in vertical blanking, with nothing to start up.
+- **Trigger:** the I/O node reads every factory touch passively. A touch-down inside a SYNC
+  zone on a mapped screen switches the mux to the Pi at once, before the factory UI reacts
+  (most buttons act on release). The screen is about to change anyway, so the switch is
+  hidden in that change. Other ways into SYNC trigger it too: the wheel's Voice/Phone press
+  (seen by the interposer) and the active-source message on MS-CAN.
+- **Then:** the button is drawn on the very first SYNC frame. If no SYNC screen shows up
+  within ~1 s (a slip of the finger, a different button), the Pi has just been passing the
+  factory picture through with a frame or two of delay; it switches back on the next screen
+  change, so even the way back is hidden.
+- **Leaving SYNC:** the same in reverse. A touch on a SYNC zone that leaves SYNC, or the
+  first non-SYNC frame, switches back to radio direct.
 
 **Entering CarPlay:**
 1. A SYNC screen is open; the Pi is driving the panel with the button drawn.

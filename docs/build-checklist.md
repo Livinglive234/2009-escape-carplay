@@ -79,7 +79,8 @@ Powered (in the car):
 - [ ] 3.3V/5V rails (for powering the mux and touch switch from the radio side); heat after a
       long run.
 - [ ] GPS antenna bias voltage (plan §3).
-- [ ] Photograph every SYNC screen, day and night: button style (font, colours, shape) and a dead spot for the extra button.
+- [ ] Photograph every SYNC screen, day and night: button style (font, colours, shape) and a dead spot for the extra button. Also every screen
+      with a way into SYNC, and where its SYNC buttons are (the screen map for early switching).
 
 ## 5. Interposer harness ([plan §8](plan.md#8-steering-wheel-buttons-and-the-interposer-harness))
 - [ ] Factory radio pigtail (female) + aftermarket Ford harness (male), joined pin-for-pin.
@@ -100,6 +101,8 @@ Powered (in the car):
 - [ ] Pi output at the panel's exact native timing (DPI direct, or HDMI → converter).
 - [ ] Mux powered from the radio side, default radio direct; switch during vertical blanking.
 - [ ] SYNC screen detection (template match, day and night), per-frame gating of the button.
+- [ ] Screen map of the ways into SYNC; switch on touch-down in a SYNC zone, wheel Voice/Phone
+      or the source message; fall back after ~1 s if no SYNC screen comes.
 - [ ] Design A on the real panel; switch to B if the mux switching flickers.
 
 ## 7. Touch ([plan §6](plan.md#6-touch))
