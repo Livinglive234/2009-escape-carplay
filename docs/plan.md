@@ -426,7 +426,7 @@ sources, so CarPlay's navigation prompts are only heard there.
   Siri / Google Assistant, the I/O node presses
   **Media** through the interposer until MS-CAN reports SYNC/USB as the active source. Needs:
   the active-source CAN message, and whether a short Media press cycles sources.
-- **Calls while on FM (or disc):** CarPlay calls go through the same iPod stream, and SYNC only
+- **Calls while on another source** (AM/FM, CD, SiriusXM, AUX): CarPlay calls go through the same iPod stream, and SYNC only
   interrupts other sources for its own Bluetooth calls, so the system does the cut-in itself:
   1. **Knowing a call started:** the dongle tells the host what each audio stream is for, with
      audio commands: phone call start/stop, Siri start/stop, nav prompt start/stop, media
@@ -437,20 +437,23 @@ sources, so CarPlay's navigation prompts are only heard there.
      the I/O node press Media until SYNC/USB is active. The ring gives a few seconds for this.
   3. **Screen (optional):** for an incoming call, show CarPlay's call screen on the panel, and
      the caller on the top display (through the gateway).
-  4. **Back:** on `call-stop`, Media presses until the noted source (FM) is active again. If you
-     changed the source yourself during the call, stay where you put it.
+  4. **Back:** on `call-stop`, return to whatever was playing before (the noted source: AM/FM
+     band and station, CD, SiriusXM channel), with Media presses until MS-CAN shows it active
+     again. The radio keeps each source's own state (station, disc track, channel), so going
+     back to the source is enough. If you changed the source yourself during the call, stay
+     where you put it.
   - Once the direct source select below works, calls use it instead of Media presses.
 - **Direct source select (gateway):** if the logs show a message that selects the ACM's source
   (for example from the front controls or SYNC), the gateway sends it on the ACM's side of the
   bus: an immediate switch to SYNC/USB and back, no cycling. **The features below need this;
   with only Media presses they stay off.**
-  - **Nav prompts on FM:** on `nav-start`, switch to SYNC/USB, play the prompt, and on
-    `nav-stop` switch back to FM (same station).
+  - **Nav prompts on another source:** on `nav-start`, switch to SYNC/USB, play the prompt, and
+    on `nav-stop` switch back to whatever was playing (AM/FM, CD, SiriusXM).
   - **Siri / Google Assistant:** the switch for a held Voice press (above) becomes instant too.
   - **Calls:** ring and call heard at once instead of after a few presses.
-  - Test it in the car: time a switch both ways, and check FM comes back on the same station
-    with no long mute. If a switch isn't close to instant, keep these off.
-- Choosing FM or disc on the factory screen works as normal.
+  - Test it in the car with each source: time a switch both ways, and check it comes back as it
+    was (same station, same SiriusXM channel, CD resuming where it was) with no long mute. If a switch isn't close to instant, keep these off.
+- Choosing AM/FM, CD or SiriusXM on the factory screen works as normal.
 
 ### AUX fallback
 

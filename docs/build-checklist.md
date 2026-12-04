@@ -40,7 +40,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] If the EX drops frames on a busy bus, or for very long logs: XIAO ESP32S3 + SN65HVD230
       (terminator removed) as a GVRET sniffer on an OBD splitter, straight into SavvyCAN.
 - [ ] Log ignition and key states, and every ID over long drives (for the cluster ID later).
-- [ ] With the factory radio in: find the active-source message; log every wheel button in FM,
+- [ ] With the factory radio in: find the active-source message; log every source's ID (AM, FM, CD, SiriusXM, AUX, SYNC/USB) and the Media cycle
+      order; log every wheel button in FM,
       SYNC/USB and during a SYNC call.
 - [ ] Does a short press of Media cycle sources?
 - [ ] FORScan module list: is there an FDIM? Find the ACM's top-display frames (text, icons,
@@ -124,9 +125,10 @@ Powered (in the car):
 - [ ] Automatic switch to SYNC/USB on CarPlay start and on a call (synthetic Media press until
       the active-source message shows SYNC).
 - [ ] FastCarPlay hook: dongle call / Siri / nav audio commands as control-socket events.
-- [ ] Call on FM: cut to SYNC/USB on ring, back to FM on hang-up (unless the source was changed).
+- [ ] Call on AM/FM, CD and SiriusXM: cut to SYNC/USB on ring, back to the same source on
+      hang-up (unless the source was changed).
 - [ ] From the logs: a source-select message for the ACM. If found, gateway sends it; time the
-      switch both ways. Only if near-instant: nav prompts on FM.
+      switch both ways. Only if near-instant: nav prompts on any source.
 - [ ] Siri / Google Assistant from a held Voice press on any screen, with the automatic switch to
       SYNC/USB so the assistant is heard.
 - [ ] AUX fallback only if SYNC rejects the emulated iPod.
