@@ -31,9 +31,9 @@ Contents:
   exactly as from the factory whenever the added system is off, booting or crashed.
 - **Watchdog.** The Pi sends a heartbeat to the I/O node. If it stops for about a second, the
   I/O node puts everything back to stock.
-- **Receive-only CAN.** The CarPlay system only listens to MS-CAN, enforced in hardware
-  (listen-only mode). The one exception is the cluster project's dedicated node, which sends a
-  single custom ID (and, only if it's ever built, the top-display gateway in §12). Nothing transmits on HS-CAN (powertrain).
+- **CAN.** MS-CAN transmit is fine where a feature needs it (the top-display gateway, the
+  cluster node). Each transmitting node has a hardware fallback (bypass relay or TX cut) to
+  stock. Nothing transmits on HS-CAN (powertrain).
 - **No cut factory wires.** Everything connects through a plug-in interposer harness or the
   existing console USB cable, so removing it returns the car to stock.
 - **Safety.** Nothing touches the hybrid high-voltage system. Never tap wiring at the steering
@@ -138,7 +138,7 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 - USB serial to the cluster node: text, priority, timeout.
 
 **Data for your own screens:**
-- **MS-CAN** (listen-only, through the I/O node): ignition, lights, doors, active audio source,
+- **MS-CAN** (through the I/O node): ignition, lights, doors, active audio source,
   maybe vehicle speed.
 - **Hybrid data** (battery charge, engine and motor state, power flow) is on the powertrain
   HS-CAN. The only option within the rules is reading it at the OBD port with standard OBD or
@@ -167,7 +167,7 @@ Jobs:
 - **Switches:** video mux, touch switch and USB router selects, with the watchdog.
 - **Steering-wheel interposer:** reads the wheel's buttons and drives the radio side (see
   [Steering-wheel buttons](#8-steering-wheel-buttons-and-the-interposer-harness)).
-- **MS-CAN, listen-only:** built-in TWAI controller plus an SN65HVD230 transceiver, on MS-CAN
+- **MS-CAN:** built-in TWAI controller in listen-only mode (it only needs to read) plus an SN65HVD230 transceiver, on MS-CAN
   (125 kbit/s) from the interposer.
 - **Power:** ignition sense, the Pi's power button and the main buck converter's enable (see
   [Power and install](#13-power-and-install)).
@@ -635,7 +635,7 @@ AutoKit in the car: that would change the firmware under FastCarPlay without war
 The separate cluster project patches the cluster firmware to show text received on a custom
 CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN → cluster.
 
-- **Separate node:** a **XIAO ESP32S3** with its own SN65HVD230. The I/O node stays listen-only.
+- **Separate node:** a **XIAO ESP32S3** with its own SN65HVD230. The I/O node only reads.
   The cluster node's firmware only ever sends the one custom ID, rate-limited (at most ~10
   frames/s), with a physical jumper on its TX line to cut transmit in hardware.
 - **Bus:** MS-CAN if the cluster listens there (check diagram set 14). Avoid HS-CAN.
@@ -668,29 +668,51 @@ own text there (track, next turn, phone, Pi pages), and give it back to the ACM 
 - MS-CAN logging: find the ACM's frames that carry the top display's text and icons, their
   rate, and how they change with source and screen.
 
-**Options, in order:**
-1. **Through SYNC, no CAN transmit.** The radio sits on SYNC/USB whenever the Pi is in use, and
-   the emulated iPod reports the track title, artist and album. If the ACM shows those on the
-   top display, the Pi controls that text through the iPod metadata it reports (the current
-   CarPlay song, or anything else: "Next: left on Main St"). Check what the top display shows
-   for the real iPod classic first. Limits: only the fields the ACM shows, and SYNC may
-   throttle updates.
-2. **MS-CAN gateway in the interposer.** The ACM's MS-CAN pins (C240B 15/16) already pass
-   through the interposer. Split them there: the ACM on one side, the car on the other, and an
-   ESP32-S3 with two CAN controllers (the built-in TWAI plus an MCP2515) between them. It
-   forwards every frame both ways unchanged, and only while the Pi's screens are up replaces
-   the ACM's top-display frames with ours (same IDs, same rate, so the FDIM sees nothing odd).
-   - **Fail-safe:** a relay, closed when unpowered, joins the two sides straight through.
-     Watchdog or I/O-node off means bypass, bus as stock.
-   - **Rule change:** this transmits on MS-CAN, a second exception to receive-only (like the
-     cluster node): limited to the ACM's own top-display IDs, on the ACM's segment only toward
-     the FDIM, never anything new.
-   - Gateway delay must be small (one frame, well under a millisecond at 125 kbit/s);
-     termination stays as the car has it.
-3. **Not:** sending our frames alongside the ACM's without a gateway. The ACM keeps sending its
-   own, so the display would flicker between the two and the bus would carry duplicate IDs.
+**Chosen: an MS-CAN gateway in the interposer.** (Showing text through the emulated iPod's track
+metadata needs no hardware, so check what the top display shows for the real iPod classic too:
+it may cover the simple cases. Just sending our frames next to the ACM's doesn't work: the ACM
+keeps sending its own, so the display would flicker between the two.)
 
-Start with 1 (free, once the iPod test works); build 2 only if 1 can't show enough.
+```
+car MS-CAN (FDIM, cluster, SYNC, I/O node...) ──┬── relay (NC: straight through) ──┬── ACM
+                                                │                                  │
+                                         TWAI 0 + SN65HVD230            TWAI 1 + SN65HVD230
+                                                └──────── gateway (ESP32-C6) ──────┘
+                                                               │ USB serial
+                                                               Pi
+```
+
+- **Where:** the ACM's MS-CAN pins (C240B 15/16) already pass through the interposer. The
+  gateway splits them there: the ACM alone on one side, the rest of the car on the other.
+- **Board: ESP32-C6-DevKitC-1.** It has **two** built-in CAN (TWAI) controllers, so no SPI CAN
+  chip, and a USB serial port for the Pi link and firmware updates. Two SN65HVD230 boards from
+  the pack (terminators removed; termination below). A separate board from the I/O node, so a
+  gateway fault can't take the touch, switches or buttons with it, and its firmware stays small.
+- **Forwarding:** every frame, both ways, unchanged, as soon as it arrives (one frame of delay,
+  ~1 ms at 125 kbit/s worst case). Error frames and bus-off on one side never spread to the
+  other.
+- **Replacing:** while the Pi says its screens are up (and its heartbeat is alive), the ACM's
+  top-display frames are rewritten with our text and icons on their way to the car side: same
+  IDs, same timing as the ACM's own frames, so the FDIM sees nothing unusual. Everything else
+  is untouched. When the Pi leaves its screens, the ACM's frames pass through again and the
+  display returns to stock on the next frame.
+- **Pi link:** USB serial: text per line/field, icons, priority, a timeout. The gateway owns the
+  frame format (from the logs), so the Pi never builds raw frames.
+- **Fail-safe:** a DPDT relay on CAN-H/CAN-L whose **normally closed** contacts join the two
+  sides straight through. The gateway energises it only after it's up and forwarding cleanly,
+  and drops it on its own watchdog, a Pi or USB fault it can't ride out, or key-off. Unpowered
+  means the bus is exactly stock. (Switching the relay can corrupt one frame in flight; CAN
+  resends it.)
+- **Termination:** splitting the bus moves where the ends are. Before building, with the battery
+  disconnected, measure CAN-H to CAN-L on the car side of C240B 15/16 with the radio unplugged,
+  and on the radio's own pins. Then terminate each half so it reads ~60 Ω like the full bus
+  (a 120 Ω on the gateway side of a half that lost one end).
+- **Power:** from the always-on supply, awake with the ignition like the I/O node. At key-off
+  it drops the relay (bus straight through) and sleeps.
+
+**From the logs first** (build-checklist step 2): the ACM's top-display IDs, the frame format
+(characters per frame, multi-frame text, icon bits), the rate, and what the FDIM sends back, if
+anything. Replay a captured frame on a junkyard FDIM on the bench before the car.
 
 ---
 
@@ -757,4 +779,5 @@ Start with 1 (free, once the iPod test works); build 2 only if 1 can't show enou
 | Does TC358743 capture accept the panel's timing? | In the car, after the converter is chosen | Capture chain |
 | Is the mux switch visible on the panel (design A)? | Test on the real panel | A or B |
 | Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |
-| Does the top display show the iPod's track title? | Real iPod on SYNC | Top display option 1 |
+| Does the top display show the iPod's track title? | Real iPod on SYNC | Simple cases without the gateway |
+| MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |

@@ -6,8 +6,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 
 ## 0. Safety
 - [ ] Disconnect the 12V battery and wait a few minutes before unplugging the radio.
-- [ ] The factory radio is only ever powered in the car, never on the bench. A junkyard cluster
-      (cluster project) may be bench-powered from a regulated 12V supply.
+- [ ] The factory radio is only ever powered in the car, never on the bench. A junkyard cluster or top
+      display may be bench-powered from a regulated 12V supply.
 - [ ] Nothing here touches the hybrid high-voltage system. Never transmit on HS-CAN.
 - [ ] Never tap wiring at the steering wheel or clockspring (airbag circuits).
 - [ ] For long sessions with the ignition on, use a battery maintainer. If using Ready mode to
@@ -116,6 +116,16 @@ Powered (in the car):
 - [ ] Siri / Google Assistant from a held Voice press on any screen, with the automatic switch to
       SYNC/USB so the assistant is heard.
 - [ ] AUX fallback only if SYNC rejects the emulated iPod.
+
+## 8b. Top-display gateway ([plan §12](plan.md#12-top-display))
+- [ ] From the logs: the ACM's top-display IDs, frame format, rate, anything the FDIM sends back.
+- [ ] Battery off: measure MS-CAN termination on the car side and the radio side of C240B 15/16.
+- [ ] ESP32-C6 + two SN65HVD230 (terminators off), forward-only firmware; bench test between two
+      CAN adapters (or the XIAO and the I/O node) for delay and error isolation.
+- [ ] Junkyard FDIM on the bench: replay a captured frame, then our own text.
+- [ ] DPDT relay, NC straight through; termination per half; into the interposer box.
+- [ ] In the car: forward-only first (everything as stock), then replacement while the Pi's
+      screens are up; check the display returns to stock on leaving and on a Pi crash.
 
 ## 9. Console USB router ([plan §9](plan.md#9-console-usb-router))
 - [ ] Bench-test Mux C with the Kenwood: Stock, Pi hub and Carlinkit paths.

@@ -36,8 +36,9 @@ already delivers steady audio over USB), a Menu key for phone ↔ own screens, a
 - **The Pi as a Bluetooth hands-free phone to SYNC**, just for calls (SYNC then interrupts any
   source and uses its own mic). Hard to do on Linux. Not needed if automatic source switching
   works.
-- **CAN transmit to select the source:** against the receive-only rule. The interposer's
-  synthetic Media press does it instead.
+- **CAN transmit to select the source:** possible now that MS-CAN transmit is allowed, but
+  needs the ACM's source-select message decoded. The interposer's synthetic Media press does it
+  with known hardware; revisit if the Media press turns out slow or unreliable.
 
 ## Steering-wheel buttons
 

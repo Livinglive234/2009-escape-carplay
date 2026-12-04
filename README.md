@@ -27,6 +27,7 @@ Inputs
   touch panel --> touch switch --> factory controller (default) | I/O node -> Pi (USB HID)
   steering wheel --> interposer --> I/O node (pass / swallow / synthesize) --> ACM
   MS-CAN (listen-only) --> I/O node: ignition, active source, button messages
+  ACM MS-CAN --> gateway (in the interposer) --> car: our text on the top display
   console USB port --> USB router --> SYNC (default) | Pi hub | Carlinkit (wired phone)
 
 Cluster (separate project)
@@ -57,8 +58,11 @@ Cluster (separate project)
   bypass to stock.
 - **Console USB port:** a router sends it to SYNC (default), the Pi, or the Carlinkit for wired
   CarPlay.
-- **CAN:** receive-only, in hardware. The one exception is the separate cluster project: a XIAO
-  ESP32S3 node sends a single custom ID on MS-CAN, rate-limited, with a hardware TX cut-off.
+- **Top display** (clock/compass/climate): an MS-CAN gateway in the interposer sits between the
+  ACM and the car and swaps our text into the ACM's top-display frames while the Pi's screens
+  are up; a relay joins the bus straight through when it's off.
+- **CAN:** MS-CAN transmit where a feature needs it (the gateway; the cluster project's XIAO
+  ESP32S3 node, one custom ID), each with a hardware fallback to stock. Nothing on HS-CAN.
 - **Fail-safe everywhere:** every switch defaults to stock when unpowered, and a heartbeat
   watchdog returns them to stock if the Pi stops.
 - The car currently has a Kenwood DMX957XR on an iDatalink Maestro (FO1). Keep it working until

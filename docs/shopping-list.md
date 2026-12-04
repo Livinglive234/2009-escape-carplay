@@ -4,7 +4,7 @@ Parts and tools in the order they are needed (see [build-checklist.md](build-che
 rough; check current ones. **Wishlist** = good gift items. **Buy** = cheap, get it now.
 
 Already owned:
-- **12V bench supply** (fixed voltage): bench power for the ESP32s, a junkyard cluster, and
+- **12V bench supply** (fixed voltage): bench power for the ESP32s, a junkyard cluster and top display, and
   later the buck converter tests.
 - **Simpson 260:** 12V feeds, fuses, continuity and the steering-wheel ladder voltages. See the
   notes at the end.
@@ -68,7 +68,10 @@ do that outdoors, never in a closed garage.
 | Factory 24-pin + 16-pin radio plug pigtail (junkyard or eBay; match your radio's connectors) | $10–30 | Buy |
 | Second aftermarket Ford radio harness to cut up (or reuse the Kenwood one after the swap) | $15–30 | Buy |
 | Butt splices, heat shrink, twisted pair wire, labels | $15 | Buy |
-| SN65HVD230 CAN transceiver boards (pack; remove their 120 Ω terminators): the I/O node's MS-CAN link, and later the cluster node | $8 | Buy |
+| SN65HVD230 CAN transceiver boards (pack of 5+; remove their 120 Ω terminators): the I/O node, the gateway (2) and the cluster node | $8 | Buy |
+| ESP32-C6-DevKitC-1 (two CAN controllers): top-display gateway, [plan §12](plan.md#12-top-display) | $10 | Buy |
+| DPDT signal relay (gateway bypass), 120 Ω resistors | $5 | Buy |
+| Junkyard top display (FDIM or whatever module the FORScan list shows), with its plug: bench tests | $10–30 | Buy |
 | Intercept board: ~12 AQY212 optoMOS, an MCP23017 I/O expander, 1% resistors, a 4PDT relay (or 2 × DPDT), perfboard, small box | $25–40 | Buy |
 
 ## Phase 3: after the radio teardown (needed, can't be chosen yet)

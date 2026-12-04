@@ -103,7 +103,7 @@ instead of APIM audio. Pin 13 not used.
 - **No video pins** on any of these connectors, and no camera input: the
   panel's video is internal to the ACM.
 - **MS-CAN** is on C240B 15/16 (also OBD pins 3/11). Tapped through the
-  interposer harness (the OBDLink EX at the OBD port for early logging), listen-only, for
+  interposer harness (the OBDLink EX at the OBD port for early logging) for
   ignition, the active source and the button messages the ACM sends to SYNC.
 - **Steering-wheel buttons are analog, not CAN.** A resistor ladder (nominal
   51.1, 68.1, 90.9, 124, 174, 604 Ω steps) read by the ACM on C240A 18/19
