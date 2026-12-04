@@ -1,7 +1,7 @@
 import unittest
 
 from glue import state
-from glue.obd import PIDS, parse
+from glue.obd import FOREIGN_PAUSE, PIDS, ObdCan, parse, parse_frame, request_frame
 from glue.vehicle import Vehicle
 
 P = {p.name: p for p in PIDS}
@@ -15,6 +15,21 @@ class Obd(unittest.TestCase):
         self.assertEqual(parse(P["coolant_c"], "41055A"), 50.0)
         self.assertIsNone(parse(P["rpm"], "NO DATA"))
         self.assertIsNone(parse(P["rpm"], "410C1A"))           # short
+
+
+class ObdCanFrames(unittest.TestCase):
+    def test_request_and_reply(self):
+        self.assertEqual(request_frame(P["rpm"])[:3], bytes([0x02, 0x01, 0x0C]))
+        self.assertEqual(parse_frame(P["rpm"], bytes([4, 0x41, 0x0C, 0x1A, 0xF8, 0, 0, 0])), 1726.0)
+        self.assertIsNone(parse_frame(P["rpm"], bytes([3, 0x41, 0x0D, 0x32, 0, 0, 0, 0])))
+        self.assertIsNone(parse_frame(P["rpm"], bytes([3, 0x7F, 0x01, 0x12, 0, 0, 0, 0])))
+
+    def test_another_tester_pauses_polling(self):
+        o = ObdCan("can0", lambda v: None, lambda: True)
+        o.seen(0x7E8, 10.0, ours=False)               # a reply: not a tester
+        self.assertEqual(o.quiet_until, 0.0)
+        o.seen(0x7DF, 10.0, ours=False)               # a scan tool's request
+        self.assertEqual(o.quiet_until, 10.0 + FOREIGN_PAUSE)
 
 
 class VehicleUpdates(unittest.TestCase):

@@ -102,6 +102,15 @@ These depend on the panel interface ([plan §5](plan.md#5-video)). Don't buy the
 
 ---
 
+## OBD gauges
+
+- USB-CAN adapter with candleLight / gs_usb firmware (CANable 2.0 or similar), for the PCM
+  gauges on HS-CAN through the back of the OBD port
+- OBD-II port back-probe pins or crimp terminals for the J1962 connector (pins 4, 5, 6, 14),
+  twisted pair to the adapter
+
+---
+
 ## Not strictly needed
 
 **Oscilloscope.** A logic analyzer only sees 0s and 1s. A scope shows real voltages over time,

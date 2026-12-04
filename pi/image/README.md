@@ -39,6 +39,7 @@ Building the native parts under emulation is slow (an hour or more); building on
 | `/etc/udev/rules.d/` | `/dev/io-node`, `/dev/can-gw`, `/dev/iap0`, USB stick mount |
 | `/etc/tmpfiles.d/escapi.conf` | `/run/glue`, `/run/fastcarplay`, `/data/glue`, `/data/logs` |
 | `/boot/firmware/config.txt` | the fragment in `pi/system/config.txt.fragment` |
+| `/etc/systemd/network/` | `can0` (USB-CAN on the OBD port) at 500 kbit/s |
 | `/data` | the writable partition `ESCAPI-DATA` (phones, settings, logs) |
 
 Start-up: tty1 autologin → `labwc` → its autostart starts `escapi-session.target` → glue, the

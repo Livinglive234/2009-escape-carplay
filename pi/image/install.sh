@@ -45,6 +45,12 @@ inst "$SYS/labwc/rc.xml" "/home/$USER_NAME/.config/labwc/rc.xml"
 inst "$SYS/labwc/autostart" "/home/$USER_NAME/.config/labwc/autostart" 755
 inst "$SYS/wireplumber/51-escapi.conf" \
      "/home/$USER_NAME/.config/wireplumber/wireplumber.conf.d/51-escapi.conf"
+inst "$SYS/network/80-escapi-can0.network" /etc/systemd/network/80-escapi-can0.network
+if [ -d "$ROOT/etc/systemd/system" ]; then        # systemd-networkd brings can0 up at boot
+    mkdir -p "$ROOT/etc/systemd/system/multi-user.target.wants"
+    ln -sf /lib/systemd/system/systemd-networkd.service \
+        "$ROOT/etc/systemd/system/multi-user.target.wants/systemd-networkd.service"
+fi
 for r in "$SYS"/udev/*.rules; do
     inst "$r" "/etc/udev/rules.d/$(basename "$r")"
 done

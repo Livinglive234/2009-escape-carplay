@@ -25,7 +25,7 @@ from .phones import PhonePolicy, PhoneStore
 from .store import load_json, save_json
 from .volume import Volume
 from . import candecode
-from .obd import ObdPoller
+from .obd import ObdCan, ObdPoller
 from .vehicle import Vehicle
 from .sources import SourceSelector
 
@@ -42,7 +42,8 @@ DEFAULTS = {
     "phone_store": "/data/glue/phones.json",
     "settings_store": "/data/glue/settings.json",
     "volume_store": "/data/glue/volume.json",
-    "obd_port": None,                     # e.g. /dev/obd (OBDLink); None = no OBD gauges
+    "obd_can": None,                      # e.g. "can0": USB-CAN at the back of the OBD port
+    "obd_port": None,                     # or an OBDLink serial port (bench); None = off
     "volume_max": 30,                     # the radio's top volume step (check on the car)
     "volume_top_fallback": False,         # show volume changes on the top display instead
     "version": "dev",                     # set by the image build
@@ -102,8 +103,9 @@ class Glue:
         self.io.listeners.append(self._io_msg)
         self.vehicle = Vehicle()
         self._last_car = None
-        self.obd = ObdPoller(cfg["obd_port"], self._obd_values,
-                             enabled=lambda: self.brain.power == state.ON)
+        car_on = lambda: self.brain.power == state.ON
+        self.obd = ObdPoller(cfg["obd_port"], self._obd_values, enabled=car_on)
+        self.obd_can = ObdCan(cfg["obd_can"], self._obd_values, enabled=car_on)
         self._nav_available = None
         self._last_phones = None
 
@@ -272,7 +274,8 @@ class Glue:
             self.shell.send("phones", **snap)
 
     async def run(self) -> None:
-        tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self.obd.run(), self._ticks(),
+        tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self.obd.run(), self.obd_can.run(),
+                 self._ticks(),
                  self._events()]
         await asyncio.gather(*tasks)
 

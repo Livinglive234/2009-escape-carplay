@@ -1,0 +1,8 @@
+# The USB-CAN adapter on HS-CAN at the back of the OBD port (plan §14): 500 kbit/s, up at boot.
+# Brought up by systemd-networkd (enabled by install.sh; NetworkManager ignores CAN interfaces).
+[Match]
+Name=can0
+
+[CAN]
+BitRate=500K
+RestartSec=100ms

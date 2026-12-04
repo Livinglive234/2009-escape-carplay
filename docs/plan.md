@@ -874,15 +874,21 @@ anything. First test in the car: replay one captured frame and see the display c
 - **Listen first:** doors, liftgate, locks, vehicle speed, lights and RAP state are broadcast on
   **MS-CAN**, which the I/O node already reads at the radio connector. Decoded in glue from the
   node's `can` frames.
-- **Ask like the Maestro does:** the iDatalink Maestro FO1 shows TPMS pressures and gauges from
-  the radio connector alone, so it gets them on MS-CAN, by diagnostic requests to the modules.
-  **Log the Maestro's requests** (Kenwood still installed, I/O node or OBDLink in monitor mode)
-  while its gauge and TPMS screens are up, then send the same requests from the I/O node at the
-  same rate. That keeps everything on MS-CAN.
-- **Powertrain-only values** (hybrid battery detail, engine data the Maestro doesn't show): OBD
-  queries at the **OBD port only**, through a dedicated adapter (OBDLink, ELM327 protocol),
-  rate-limited. Standard OBD-II PIDs plus Ford mode 22 where needed. This is the one exception to
-  "nothing on HS-CAN": diagnostic requests through the diagnostic port, as any scan gauge does.
+- **Like the Maestro, MS-CAN for body data:** the iDatalink Maestro FO1 reads **TPMS, open doors
+  and battery voltage from MS-CAN** at the radio connector. **Log its requests** (Kenwood and
+  Maestro still installed, I/O node or OBDLink in monitor mode) while its TPMS and gauge screens
+  are up and doors are opened, then send the same requests from the I/O node at the same rate.
+- **Like the Maestro, the OBD port for PCM gauges:** the Maestro has its own OBD connection for
+  the engine gauges. Ours: **wires pushed into the back of the OBD port** (pins 6 CAN-H, 14 CAN-L,
+  4/5 ground; no cut wires, the port still takes a scan tool) to a small **USB-CAN adapter**
+  (CANable / candleLight, Linux SocketCAN) on the Pi. Glue sends standard OBD-II requests to the
+  PCM (0x7E0, replies on 0x7E8), rate-limited, plus Ford mode 22 where needed (hybrid battery
+  detail). This is the one exception to "nothing on HS-CAN": diagnostic requests through the
+  diagnostic connector, as any scan gauge does.
+  - **Shares the port:** if glue sees diagnostic requests it didn't send (a scan tool or FORScan
+    plugged in), it stops polling for 30 s, so two testers never talk over each other.
+  - **Fallback:** the adapter is powered from the Pi's USB, so with the Pi off it's unpowered
+    and passive. An OBDLink (ELM327) in the port works too (`obd_port`), for the bench.
 - **TPMS must be readable for this to be worth it:** confirm with the Maestro log, or FORScan's
   TPMS module readout, before building the TPMS view on real data.
 

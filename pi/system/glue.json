@@ -7,6 +7,8 @@
   "ipod_socket": "/run/glue/ipod.sock",
   "phone_store": "/data/glue/phones.json",
   "settings_store": "/data/glue/settings.json",
+  "volume_store": "/data/glue/volume.json",
+  "obd_can": "can0",
   "focus_command": ["wlrctl", "toplevel", "focus"],
   "poweroff_command": ["sudo", "/usr/bin/systemctl", "poweroff"]
 }
