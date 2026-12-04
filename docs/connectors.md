@@ -16,8 +16,6 @@ the face view of each connector.
   Control Interface Module, C2402, 4-pin) appear in the manual's diagrams
   inside a "Without Navigation" group, so they most likely belong to the
   non-nav radios. Listed below for reference; probably not on this car.
-  Correction: an earlier version of this file called them part of the nav
-  system.
 
 Neither the FDIM nor FCIM connector carries any video pins, and none of the ACM
 connectors do either.
@@ -100,25 +98,24 @@ instead of APIM audio. Pin 13 not used.
 
 ## What this means for the build
 
-- **MS-CAN** is on C240B pins 15/16 (also OBD pins 3/11): tapped through the
-  interposer harness (or an OBD splitter for early logging), listen-only, for
-  ignition, active source and the button messages the ACM sends to SYNC.
-- **SYNC audio** reaches the ACM as analog differential pairs (C240B 1/2, 9/10).
-- **An AUX jack** is wired to the ACM (C240B 3, 6, 7, 8, probably 14). This is
-  now the **fallback** audio input; the plan feeds the Pi's audio in through
-  SYNC's USB port as an emulated iPod (see [plan.md](plan.md), Part 3).
-- **Steering-wheel buttons are analog, not CAN.** The wiring diagram shows a
-  resistor ladder: each button puts a different resistance on the line
-  (nominal 51.1, 68.1, 90.9, 124, 174, 604 ohm steps) read by the ACM on C240A
-  18/19 (SWC1) and 16/17 (SWC2, SYNC cars). Buttons on the SYNC wheel: Vol-,
-  Vol+, Seek+, Seek-, Media/Voice, Send/End. To read them from the Pi, tap
-  those lines with an ADC and decode the ladder; no CAN needed. (Which pin pair
-  carries which buttons is not clear from the diagram; measure on the car.)
-  The Maestro FO1 guide shows SWI 2 (Blue/Orange, the SYNC buttons) idling at
-  about 5 V to ground and dropping on a press.
-- **No video pins** on any of these connectors.
-- **Plan for buttons:** a plug-in interposer harness between C240A and the ACM
-  puts the ESP32 in series with both ladders, so it can pass presses through,
-  swallow them (for CarPlay) or synthesize them (Media for source switching),
-  with a relay bypass to stock. The same interposer provides battery, ignition
-  sense, ground and MS-CAN. See [plan.md](plan.md), Part 10.
+- **No video pins** on any of these connectors, and no camera input: the
+  panel's video is internal to the ACM.
+- **MS-CAN** is on C240B 15/16 (also OBD pins 3/11). Tapped through the
+  interposer harness (an OBD splitter for early logging), listen-only, for
+  ignition, the active source and the button messages the ACM sends to SYNC.
+- **Steering-wheel buttons are analog, not CAN.** A resistor ladder (nominal
+  51.1, 68.1, 90.9, 124, 174, 604 Ω steps) read by the ACM on C240A 18/19
+  (SWC1) and 16/17 (SWC2, SYNC cars). Buttons on the SYNC wheel: Vol−, Vol+,
+  Seek+, Seek−, Media/Voice, Send/End. Which pair carries which buttons isn't
+  clear from the diagram: measure on the car. SWI 2 (Blue/Orange) idles at
+  about 5V to ground and drops on a press (Maestro FO1 guide). The interposer
+  harness puts the I/O node in series with both pairs
+  ([plan §8](plan.md#8-steering-wheel-buttons-and-the-interposer-harness)).
+- **Power for the added system** comes through the interposer: battery on
+  C240A 1, ignition sense on C240A 15 (sense only: it's a 5 A circuit), ground
+  on C240A 13.
+- **SYNC audio** reaches the ACM as analog differential pairs (C240B 1/2,
+  9/10). The plan feeds the Pi's audio into SYNC over its USB port as an
+  emulated iPod ([plan §7](plan.md#7-audio)).
+- **The AUX jack** is wired to the ACM (C240B 3, 6, 7, 8, probably 14): the
+  fallback audio input.

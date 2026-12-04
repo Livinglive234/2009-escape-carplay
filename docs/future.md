@@ -15,7 +15,7 @@ camera goes through the Pi.
   home. No steering-wheel mapping and no reverse trigger.
 - **Limit:** only available once the Pi has booted. The mirror covers the rest.
 
-**Keep free in the current build:** one USB port on the powered hub.
+**Keep free in the current build:** one port on the powered hub.
 
 ## Ham radio: programming channels on the fly
 
@@ -49,8 +49,7 @@ popular mobiles have limited or no CAT control.
 - Keep transmit on the rig's own mic and PTT at first.
 
 **Hardware impact:**
-- **USB:** GPS plus the rig interface means a **powered USB hub** (the Pi's 4 ports are
-  already used).
+- **USB:** the GPS and the rig interface go on the powered hub (two more ports).
 - **Load:** Hamlib, Direwolf and a UI page are light; the Pi 5 4 GB is still fine.
 - **Power:** feed the rig from the 12V battery with its own fused leads, not through the radio
   harness or the Pi's buck converter.

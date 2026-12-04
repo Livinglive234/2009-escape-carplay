@@ -1,98 +1,109 @@
 # Build checklist
 
-Staged plan. Details for each step are in [plan.md](plan.md); parts are in
-[shopping-list.md](shopping-list.md).
+The build in order. Each step links to the design in [plan.md](plan.md); parts are in
+[shopping-list.md](shopping-list.md). Steps 1–3 can all happen with the Kenwood still
+installed (except the SYNC iPod test, which needs SYNC audio reaching the speakers).
 
 ## 0. Safety
 - [ ] Disconnect the 12V battery and wait a few minutes before unplugging the radio.
 - [ ] Bench-power the radio or cluster from a regulated 12V supply, never from the car.
-- [ ] Nothing here touches the hybrid high-voltage system. Avoid transmitting on HS-CAN.
+- [ ] Nothing here touches the hybrid high-voltage system. Never transmit on HS-CAN.
+- [ ] Never tap wiring at the steering wheel or clockspring (airbag circuits).
 - [ ] For long sessions with the ignition on, use a battery maintainer. If using Ready mode to
       charge the 12V battery instead, the engine may start by itself: outdoors only.
-- [ ] Never tap wiring at the steering wheel or clockspring (airbag circuits).
 
-## 1. Bench: CarPlay on the Pi
-- [ ] Pi 5 (4 GB), Active Cooler, high-endurance microSD, 7" HDMI test screen.
-- [ ] Build and install FastCarPlay; set up the dongle's udev rule and `settings.txt`.
-- [ ] USB mic for Siri and calls.
-- [ ] Confirm wireless and wired CarPlay / Android Auto: video, audio, touch and mic.
-- [ ] Test the `on-connect-script` / `on-disconnect-script` hooks and the key pipe.
-- [ ] Run PipeWire; confirm navigation prompts play over music.
-- [ ] Protocol dump (`log-level = 6`): document the paired-list message format.
-- [x] Find the commands for "connect to this phone" and "forget this phone" (AutoKit: type 17,
-      type-18 list rewrite; plan Part 11).
-- [ ] Confirm type 17, the type-18 rewrite and command 1013 on the CPC200-CCPA.
-- [x] FastCarPlay control socket (fork, `escape` branch).
-- [ ] Test the control socket on the dongle; Phones page with priority order, autoconnect per phone,
-      switch, forget and pair. Test with two phones.
+## 1. CarPlay on the bench ([plan §3](plan.md#3-raspberry-pi-and-software), [§10](plan.md#10-phone-management))
+- [ ] Pi 5 (4 GB), Active Cooler, high-endurance microSD, 7" HDMI test screen, USB mic.
+- [ ] Build FastCarPlay from the fork's `escape` branch; udev rule for the dongle; PipeWire.
+- [ ] Update the dongle firmware once, record the version (message type 204), then freeze it.
+- [ ] Confirm the dongle is found automatically and links cleanly (the two USB fixes).
+- [ ] Wireless and wired CarPlay / Android Auto: video, audio, touch, mic, nav prompts over
+      music.
+- [ ] `on-connect-script` / `on-disconnect-script` and the key pipe.
+- [ ] Protocol dump (`log-level = 6`, `decoder.py`) with two phones paired: paired-list format.
+- [ ] Control socket with two phones: `list`, `inrange`, `connect` (does it need `disconnect`
+      first?), `forget` (still gone after a power cycle?), `pair`.
+- [ ] Find which dongle port takes a wired phone.
+- [x] Find the dongle messages for connecting a specific phone and forgetting one (AutoKit).
+- [x] Control socket written (fork, `escape` branch).
+- [ ] Pi 5 example `settings.txt` and a systemd service on the fork.
+- [ ] Glue service: autoconnect order. Phones page: priority, autoconnect per phone, switch,
+      forget, pair.
 
-## 2. MS-CAN logging (possible now, with the Kenwood installed)
-- [ ] XIAO ESP32S3 + SN65HVD230 (termination resistor removed) as a sniffer, on an OBD
-      splitter (MS-CAN on pins 3/11), feeding SavvyCAN.
-- [ ] Log ignition and key states.
-- [ ] After the factory radio is back: find the active-source message, and log every
-      steering-wheel button in FM, SYNC/USB and during a SYNC call.
-- [ ] Try a short press of Media/Voice: does it cycle sources?
+## 2. MS-CAN logging ([plan §11](plan.md#11-cluster-messages))
+- [ ] XIAO ESP32S3 + SN65HVD230 (termination resistor removed) as a GVRET sniffer on an OBD
+      splitter (MS-CAN on pins 3/11), into SavvyCAN.
+- [ ] Log ignition and key states, and every ID over long drives (for the cluster ID later).
+- [ ] With the factory radio in: find the active-source message; log every wheel button in FM,
+      SYNC/USB and during a SYNC call.
+- [ ] Does a short press of Media cycle sources?
 
-## 3. SYNC iPod test
-- [ ] Build ipod-gadget and its client on the Pi 5 (USB-C power/data splitter), or on a Pi Zero
-      2 W as a known-good rig.
-- [ ] Factory radio installed (or SYNC audio otherwise audible); connect to the SYNC USB cable.
-- [ ] Test tone, then music, then Seek and play/pause from the wheel. Save the iAP trace.
+## 3. SYNC iPod test ([plan §7](plan.md#7-audio))
+- [ ] Build ipod-gadget and its client on the Pi 5 (USB-C power/data splitter), or a Pi Zero 2 W.
+- [ ] SYNC audio audible (factory radio in); connect to the SYNC USB cable.
+- [ ] Test tone, music, then Seek and play/pause from the wheel. Save the iAP trace either way.
+- [ ] If SYNC refuses it: try a fake one-track library; otherwise plan the AUX fallback.
 
-## 4. Teardown of the factory radio
+## 4. Radio teardown ([plan §5](plan.md#5-video), [§6](plan.md#6-touch))
+- [x] Radio part number: 9L8T-18K931-BC / NA6W-4202BF.
 - [ ] Photograph the unit, rear connectors, every board and every ribbon cable.
-- [x] Record the radio part number (9L8T-18K931-BC / NA6W-4202BF).
-- [ ] Record the LCD panel part number; find its datasheet (resolution, interface, pinout).
-- [ ] Identify the path main board -> panel (direct, or via a driver/timing board).
-- [ ] Identify the touch lines and connector; measure the touch drive voltage.
-- [ ] Capture the touch controller's drive phases (scope, or logic analyzer).
-- [ ] Note free space, 3.3V/5V rails, and heat limits near the disc drive.
-- [ ] Photograph every SYNC screen, day and night, to style the CarPlay icon and pick a dead
-      spot for it.
+- [ ] LCD panel part number and datasheet: interface, resolution, timing, colour depth.
+- [ ] Path from the main board to the panel (direct, or through a driver board).
+- [ ] Touch lines and connector; touch type; drive voltage.
+- [ ] Factory touch controller's drive phases (logic analyzer, ideally a scope).
+- [ ] Free space, 3.3V/5V rails (for powering the mux and touch switch from the radio side),
+      heat near the disc drive.
+- [ ] Photograph every SYNC screen, day and night: icon style and a dead spot for it.
 
-## 5. Interposer harness
+## 5. Interposer harness ([plan §8](plan.md#8-steering-wheel-buttons-and-the-interposer-harness))
 - [ ] Factory radio pigtail (female) + aftermarket Ford harness (male), joined pin-for-pin.
 - [ ] Continuity-check every pin before plugging in.
 - [ ] Pass-through test: radio, SYNC and buttons work exactly as stock.
-- [ ] Use the breakouts: power, ignition sense, MS-CAN, passive button readings (SWI 2 idles at
-      ~5V to ground; divide down for the ESP32).
-- [ ] Measure wheel-side SWC− to chassis, and each button's resistance.
-- [ ] Intercept board: optoMOS + resistor per button, idle resistance, relay bypass to stock.
+- [ ] Radio unplugged: wheel-side SWC− to chassis; each button's resistance on both pairs.
+- [ ] Passive readings from the breakouts (SWI 2 idles at ~5V to ground: divide down).
+- [ ] Intercept board: wheel-side ADC inputs, optoMOS + resistor per button through an
+      MCP23017, idle resistance, bypass relay to stock.
+- [ ] Test pass-through mode, swallowing, and a synthetic Media press.
 
-## 6. Video path
-- [ ] Choose the capture chain for the panel interface (to HDMI, then the TC358743 CSI bridge).
-- [ ] Split the factory video so both the mux and the capture chain get a clean copy.
-- [ ] Pi output at the panel's exact native timing (scaler, or DPI direct for parallel RGB).
-- [ ] Mux powered from the radio side, default factory; switch during vertical blanking.
+## 6. Video ([plan §5](plan.md#5-video))
+- [ ] Choose the converter to HDMI and the split for the panel interface.
+- [ ] TC358743 capture on the Pi 5: check it accepts the panel's timing.
+- [ ] Pi output at the panel's exact native timing (DPI direct, or HDMI → converter).
+- [ ] Mux powered from the radio side, default radio direct; switch during vertical blanking.
 - [ ] SYNC screen detection (template match, day and night), per-frame gating of the icon.
-- [ ] Decide between switching only on SYNC screens and keeping the Pi in the path.
+- [ ] Design A on the real panel; switch to B if the mux switching flickers.
 
-## 7. Touch
-- [ ] Touch switch (analog switch or relays), default factory.
-- [ ] ESP32-S3 as a USB HID resistive touchscreen in Pi mode.
-- [ ] Passive touch reading in factory mode, for the CarPlay icon's zone.
+## 7. Touch ([plan §6](plan.md#6-touch))
+- [ ] Develop on a spare 4-wire resistive panel first.
+- [ ] Touch switch, default factory, powered from the radio side.
+- [ ] I/O node as a USB HID resistive touchscreen in Pi mode.
+- [ ] Passive reading in factory mode; taps on the CarPlay icon enter CarPlay.
 
-## 8. Audio integration
-- [ ] FastCarPlay audio to the `iPodUSB` device; SYNC Seek/play-pause into its key pipe.
-- [ ] Automatic switch to SYNC/USB (synthetic Media press, using the active-source message).
+## 8. Audio integration ([plan §7](plan.md#7-audio))
+- [ ] FastCarPlay audio through PipeWire to `iPodUSB`; SYNC Seek and play/pause into the key
+      pipe.
+- [ ] Automatic switch to SYNC/USB on CarPlay start and on a call (synthetic Media press until
+      the active-source message shows SYNC).
+- [ ] Siri from the wheel: swallow Voice in CarPlay mode.
 - [ ] AUX fallback only if SYNC rejects the emulated iPod.
 
-## 9. Console USB router
-- [ ] Bench-test Mux C with the Kenwood: stock, Pi hub and Carlinkit paths.
-- [ ] Phone detection -> Carlinkit; switch back on disconnect (with a timeout fallback).
-- [ ] Separate VBUS switching; ESD protection on the console side.
+## 9. Console USB router ([plan §9](plan.md#9-console-usb-router))
+- [ ] Bench-test Mux C with the Kenwood: Stock, Pi hub and Carlinkit paths.
+- [ ] Phone detection → Carlinkit; back to the Pi hub on unplug, with the timeout fallback.
+- [ ] Mux S (SYNC ↔ console or Pi), separate VBUS switching, ESD protection.
 
-## 10. Power and install
-- [ ] Always-on low-quiescent regulator for the ESP32-S3, from battery (C240A 1), fused.
-- [ ] 12V -> 5V 5A buck converter with enable, on its own fused feed; Pi powered via GPIO 5V.
-- [ ] Ignition sense via optocoupler (C240A 15); clean Pi shutdown on key-off.
-- [ ] Heartbeat watchdog: all switches back to stock if the Pi stops.
-- [ ] Powered USB hub, enclosure, active cooling, mounting and strain relief.
+## 10. Power and install ([plan §12](plan.md#12-power-and-install))
+- [ ] Always-on low-quiescent regulator for the I/O node from C240A 1, fused.
+- [ ] 12V→5V 5A buck converter with enable, own fused feed and heavy ground; Pi on GPIO 5V,
+      `usb_max_current_enable=1`.
+- [ ] Ignition sense (C240A 15, optocoupler); power-button start; clean shutdown and cut-off.
+- [ ] Heartbeat watchdog: every switch back to stock if the Pi stops.
+- [ ] Powered USB hub, enclosure, cooling, mounting, strain relief. Check temperatures in
+      summer before closing the dash.
 
-## 11. Cluster messages (separate project)
-- [ ] Find which bus the cluster listens on (diagram set 14); prefer MS-CAN.
-- [ ] Log all IDs over long drives; pick an unused, low-priority ID.
-- [ ] Junkyard cluster on the bench; back up flash and EEPROM before any changes.
-- [ ] Dedicated transmit node (XIAO ESP32S3): one ID, rate-limited, hardware TX cut-off.
+## 11. Cluster messages (separate project, [plan §11](plan.md#11-cluster-messages))
+- [ ] Which bus the cluster listens on (diagram set 14); prefer MS-CAN.
+- [ ] Pick an unused, low-priority ID from the long-drive logs.
+- [ ] Junkyard cluster on the bench; back up flash and EEPROM before any change.
+- [ ] Cluster node (XIAO ESP32S3): one ID, rate-limited, hardware TX cut-off.
 - [ ] Cluster firmware: own warnings always override; text times out without refresh.
