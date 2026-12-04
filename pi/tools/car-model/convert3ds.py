@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn a .3ds car model into EscaPi's part file for the Car page (plan §14).
 
-    python3 -I convert3ds.py "Ford Escape Hybrid 2008.3ds" escape.carparts
+    python3 -I convert3ds.py "Ford Escape Hybrid 2008.3ds" escape.carparts [outlines.json]
 
 Cuts the one merged mesh into parts the shell animates: body, door_fl/fr/rl/rr, liftgate, hood,
 tyre_fl/fr/rl/rr, each with its hinge (pivot) and split by material. The REGIONS below are tuned
@@ -202,7 +202,18 @@ def slice_doors(corners):
     return out
 
 
-def main(src, dst):
+def load_outlines(path):
+    """Door outlines saved by outline_editor.html: {"front": [[y, z], ...], "rear": [...]}."""
+    import json
+    global FRONT_DOOR, REAR_DOOR
+    data = json.load(open(path))
+    FRONT_DOOR = [tuple(p) for p in data["front"]]
+    REAR_DOOR = [tuple(p) for p in data["rear"]]
+
+
+def main(src, dst, outlines=None):
+    if outlines:
+        load_outlines(outlines)
     verts, faces, face_mat, colors = load_3ds(src)
     ys = [v[1] for v in verts]
     scale = LENGTH_CM / (max(ys) - min(ys))
@@ -294,6 +305,6 @@ def main(src, dst):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)

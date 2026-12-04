@@ -20,3 +20,5 @@ firmware/*/dependencies.lock
 *.3ds
 *.carparts
 *.lwo
+pi/tools/car-model/editor.html
+pi/tools/car-model/outlines.json

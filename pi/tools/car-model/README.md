@@ -16,6 +16,25 @@ scp escape.carparts escapi@<pi>:/data/escapi/car/escape.carparts
 The shell reads `/data/escapi/car/escape.carparts` (`--car FILE` to change). Without it, the Car
 page shows a stand-in car built from boxes.
 
-The cut is by region and surface direction (the model is one merged mesh). The numbers at the
-top of `convert3ds.py` are tuned for this model; for another one (a LIDAR scan of the car, say),
-adjust them and check the result with the side, top and back previews.
+## Adjusting the door cuts
+
+The model is one merged mesh with no panel gaps, so the doors are cut along outlines traced in
+the side view. To move them, on any computer with Python 3 (Windows included):
+
+```
+python -I outline_editor.py "Ford Escape Hybrid 2008.3ds" editor.html
+```
+
+Open `editor.html` in a browser: drag the points onto the real seams (double-click a line to add
+a point, right-click a point to remove it), then **Save outlines** to download `outlines.json`.
+Then cut with it:
+
+```
+python -I convert3ds.py "Ford Escape Hybrid 2008.3ds" escape.carparts outlines.json
+```
+
+Run the editor again with `outlines.json` as a third argument to keep adjusting from where you
+left off. The editor page contains a picture of the model: keep it off the repo too.
+
+The liftgate and hood are cut by region and surface direction (numbers at the top of
+`convert3ds.py`); for another model (a LIDAR scan of the car, say) adjust those as well.
