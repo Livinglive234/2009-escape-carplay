@@ -42,15 +42,17 @@ def render(verts, faces, face_mat):
     """Left side (+x towards the viewer), front of the car on the left, shaded so panel shapes
     show. Interior left out."""
     s = min(W / (Y1 - Y0), H / (Z1 - Z0))
-    img = bytearray(bytes((24, 24, 28)) * W * H)
+    img = bytearray(bytes((12, 12, 16)) * W * H)
     zb = [-1e18] * (W * H)
     for fi, (a, b, c) in enumerate(faces):
         mat = face_mat[fi]
         if mat in ("Interieur", "Siege"):
             continue
         n = cv.norm(cv.cross(cv.sub(verts[b], verts[a]), cv.sub(verts[c], verts[a])))
-        shade = max(0.18, min(1.0, 0.25 + 0.75 * abs(n[0]) + 0.25 * n[2]))
-        base = (95, 120, 165) if mat.startswith("Vitre") else (205, 205, 215)
+        # Dark body with strong shading, so panel shapes and creases stand out under the bright
+        # outlines; glass a deeper blue.
+        shade = max(0.12, min(1.0, 0.15 + 0.85 * abs(n[0]) ** 1.5 + 0.2 * n[2]))
+        base = (40, 60, 105) if mat.startswith("Vitre") else (150, 155, 170)
         col = bytes(int(ch * shade) for ch in base)
         P = [((verts[i][1] - Y0) * s, (Z1 - verts[i][2]) * s, verts[i][0]) for i in (a, b, c)]
         (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = P
@@ -78,7 +80,8 @@ PAGE = r"""<!doctype html><meta charset="utf-8"><title>Door outlines</title>
  #bar{padding:8px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
  button{background:#2c3550;color:#fff;border:1px solid #556;padding:6px 12px;border-radius:4px;cursor:pointer}
  #wrap{position:relative;width:__W__px;height:__H__px}
- svg{position:absolute;left:0;top:0}
+ svg{position:absolute;left:0;top:0;touch-action:none;user-select:none}
+ img{user-select:none;-webkit-user-drag:none}
  .pt{cursor:grab} .lbl{font:12px monospace;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
 </style>
 <div id="bar">
@@ -94,7 +97,8 @@ PAGE = r"""<!doctype html><meta charset="utf-8"><title>Door outlines</title>
 const S=__S__, Y0=__Y0__, Z1=__Z1__;
 const start=__OUTLINES__;
 let doors=JSON.parse(JSON.stringify(start));
-const colors={front:"#ff5050",rear:"#40d060"};
+const colors={front:"#00d4ff",rear:"#ffb020"};
+let drag=null;   // {name, i} while a point is being dragged
 const svg=document.getElementById("svg"), NS="http://www.w3.org/2000/svg";
 const toPx=([y,z])=>[(y-Y0)*S,(Z1-z)*S], toModel=(x,py)=>[+(x/S+Y0).toFixed(3),+(Z1-py/S).toFixed(3)];
 function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e}
@@ -102,21 +106,25 @@ function draw(){
  svg.innerHTML="";
  for(const name of ["front","rear"]){
   const pts=doors[name], px=pts.map(toPx), c=colors[name];
-  svg.append(el("polygon",{points:px.map(p=>p.join(",")).join(" "),fill:document.getElementById("fill").checked?c+"40":"none",stroke:c,"stroke-width":2}));
+  svg.append(el("polygon",{points:px.map(p=>p.join(",")).join(" "),fill:document.getElementById("fill").checked?c+"30":"none",stroke:c,"stroke-width":3}));
   px.forEach((p,i)=>{const q=px[(i+1)%px.length];
    const ln=el("line",{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:"transparent","stroke-width":12});
    ln.ondblclick=e=>{const r=svg.getBoundingClientRect();pts.splice(i+1,0,toModel(e.clientX-r.left,e.clientY-r.top));draw()};
    svg.append(ln)});
   px.forEach((p,i)=>{
-   const dot=el("circle",{cx:p[0],cy:p[1],r:7,fill:c,stroke:"#fff","stroke-width":2,class:"pt"});
-   dot.onpointerdown=e=>{dot.setPointerCapture(e.pointerId);dot.onpointermove=m=>{const r=svg.getBoundingClientRect();pts[i]=toModel(m.clientX-r.left,m.clientY-r.top);draw2(name,i)};dot.onpointerup=()=>{dot.onpointermove=null;draw()}};
+   const dot=el("circle",{cx:p[0],cy:p[1],r:8,fill:c,stroke:"#000","stroke-width":2,class:"pt"});
+   dot.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();drag={name,i};svg.setPointerCapture(e.pointerId)};
    dot.oncontextmenu=e=>{e.preventDefault();if(pts.length>3){pts.splice(i,1);draw()}};
    svg.append(dot);
    const t=el("text",{x:p[0]+9,y:p[1]-9,class:"lbl"});t.textContent=pts[i][0].toFixed(2)+", "+pts[i][1].toFixed(2);svg.append(t)});
  }
 }
-let pending=null;function draw2(){if(!pending)pending=requestAnimationFrame(()=>{pending=null;draw()})}
-svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),m=toModel(e.clientX-r.left,e.clientY-r.top);document.getElementById("pos").textContent="y "+m[0].toFixed(2)+"  z "+m[1].toFixed(2)};
+// The drag lives on the svg, which is never redrawn, so redrawing the points can't end it.
+let pending=null;function redraw(){if(!pending)pending=requestAnimationFrame(()=>{pending=null;draw()})}
+svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),m=toModel(e.clientX-r.left,e.clientY-r.top);
+ document.getElementById("pos").textContent="y "+m[0].toFixed(2)+"  z "+m[1].toFixed(2);
+ if(drag){doors[drag.name][drag.i]=m;redraw()}};
+svg.onpointerup=svg.onpointercancel=e=>{if(drag){drag=null;svg.releasePointerCapture(e.pointerId);draw()}};
 document.getElementById("fill").onchange=draw;
 document.getElementById("reset").onclick=()=>{doors=JSON.parse(JSON.stringify(start));draw()};
 document.getElementById("save").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(doors,null,1)],{type:"application/json"}));a.download="outlines.json";a.click()};
