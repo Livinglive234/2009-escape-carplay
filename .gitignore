@@ -6,3 +6,12 @@ __pycache__/
 
 # Apple CarPlay / Android Auto logo files (trademarks; keep local only, see pi/shell/qml/SystemLogo.qml)
 logos/
+
+# Build outputs
+firmware/*/test/test_logic
+firmware/*/test/*.dSYM/
+firmware/*/build/
+firmware/*/managed_components/
+firmware/*/sdkconfig
+firmware/*/sdkconfig.old
+firmware/*/dependencies.lock
