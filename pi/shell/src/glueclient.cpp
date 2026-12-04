@@ -78,6 +78,9 @@ void GlueClient::onLine(const QByteArray &line)
     } else if (t == "phones") {
         m_phones = msg.value("phones").toArray().toVariantList();
         m_connecting = msg.value("connecting").toString();
+        const QString kind = msg.value("kind").toString();
+        m_projection = kind == "android-auto" ? QStringLiteral("Android Auto")
+                     : kind == "carplay"      ? QStringLiteral("Apple CarPlay") : QString();
         m_connectedPhone = msg.value("connected").toString();
         m_dongle = msg.value("dongle").toBool();
         emit phonesChanged();

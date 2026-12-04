@@ -6,7 +6,7 @@ Rectangle {
     color: "black"
     Text {
         anchors.centerIn: parent
-        text: "CarPlay (FastCarPlay window)"
+        text: (glue.projection !== "" ? glue.projection : "Phone") + " (FastCarPlay window)"
         color: "#666"
         font.pixelSize: 18
     }

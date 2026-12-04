@@ -42,6 +42,8 @@ class PhonePolicy:
     dongle: bool = False
     connected: Optional[str] = None                 # name, as the dongle reports it
     connected_wired: bool = False
+    connected_kind: str = ""                       # carplay | android-auto
+    held: bool = False                              # user pressed Disconnect: no autoconnect
     trying: list = field(default_factory=list)      # addresses left to try, in order
     attempt: Optional[str] = None                   # address being connected
     deadline: Optional[float] = None
@@ -69,6 +71,7 @@ class PhonePolicy:
             "dongle": self.dongle,
             "connected": self.connected,
             "wired": self.connected_wired,
+            "kind": self.connected_kind if self.connected is not None else "",
             "connecting": self.attempt if self.connected is None else None,
             "phones": [{"address": p.address, "name": p.name, "autoconnect": p.autoconnect,
                         "inrange": p.address in self.inrange,
@@ -136,6 +139,7 @@ class PhonePolicy:
             if self.connected_address() == address:
                 return out
             self.user_choice = address
+            self.held = False
             self.trying = []
             self._connect(address, now, out)
         elif action == "forget" and address:
@@ -153,12 +157,14 @@ class PhonePolicy:
             self.changed = True
         elif action == "disconnect":
             self.trying, self.attempt, self.deadline = [], None, None
+            self.held = True             # stay disconnected until the user connects or searches
             out.append(("disconnect", {}))
         elif action == "pair":
             out.append(("pair", {}))
         elif action == "inrange":
             out.append(("inrange", {}))            # refresh the page's in-range marks
         elif action == "search":
+            self.held = False
             self._search(now, out)
         else:
             log.warning("unknown phone action %s", msg)
@@ -184,7 +190,7 @@ class PhonePolicy:
             self.changed = True
 
     def _search(self, now: float, out: list) -> None:
-        if not self.dongle or self.connected is not None:
+        if not self.dongle or self.connected is not None or self.held:
             return
         self.waiting_inrange = True
         self.deadline = now + INRANGE_TIMEOUT
@@ -213,6 +219,11 @@ class PhonePolicy:
         first = self.connected is None
         self.connected = msg.get("name") or self.connected or ""
         self.connected_wired = msg.get("wifi", 1) == 0
+        if msg.get("method"):
+            self.connected_kind = ("android-auto" if "android" in str(msg["method"]).lower()
+                                   else "carplay")
+        elif first:
+            self.connected_kind = "carplay"
         if not first:
             return
         self.deadline = None
@@ -241,6 +252,7 @@ class PhonePolicy:
     def _lost(self) -> None:
         self.connected = None
         self.connected_wired = False
+        self.connected_kind = ""
         self.attempt = self.deadline = None
         self.trying = []
         self.waiting_inrange = False

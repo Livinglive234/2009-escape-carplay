@@ -110,6 +110,21 @@ class Policy(unittest.TestCase):
         self.assertEqual([x.address for x in p.phones], [C, A])
 
 
+class Kind(unittest.TestCase):
+    def test_kind_and_manual_disconnect_holds(self):
+        p = policy((A, "Pixel", True))
+        online(p, [A])
+        p.on_event({"event": "status", "phone": True, "name": "Pixel"}, 1)
+        self.assertEqual(p.snapshot()["kind"], "carplay")      # until the method arrives
+        p.on_event({"event": "status", "phone": True, "name": "Pixel",
+                    "method": "AndroidAuto"}, 1)
+        self.assertEqual(p.snapshot()["kind"], "android-auto")
+        p.on_action({"action": "disconnect"}, 2)
+        self.assertEqual(p.on_event({"event": "phone", "connected": False}, 3), [])
+        self.assertEqual(p.snapshot()["kind"], "")
+        self.assertEqual(p.on_action({"action": "search"}, 4), [("inrange", {})])
+
+
 class Store(unittest.TestCase):
     def test_round_trip_and_bad_file(self):
         with tempfile.TemporaryDirectory() as d:

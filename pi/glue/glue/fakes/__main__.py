@@ -18,7 +18,7 @@ SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
 I/O node:     ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
-FastCarPlay:  phone <name> [wired]   phone off   call|nav|siri start|stop   dongle off
+FastCarPlay:  phone <name> [wired]   phone off (leaves range)   call|nav|siri start|stop   dongle off
 other:        state   help   quit"""
 
 
@@ -28,6 +28,7 @@ class Fakes:
         self.io_clients: list[asyncio.StreamWriter] = []
         self.fcp_clients: list[asyncio.StreamWriter] = []
         self.source = "fm"
+        self.away: set = set()                 # paired phones out of range
         self.phone: dict | None = None
         self.paired = [{"address": "AA:BB:CC:DD:EE:01", "name": "iPhone"},
                        {"address": "AA:BB:CC:DD:EE:02", "name": "Pixel"}]
@@ -109,7 +110,8 @@ class Fakes:
         cmd, addr = msg.get("cmd"), msg.get("address")
         fcp = lambda **m: self._send(self.fcp_clients, m)
         if cmd == "inrange":
-            fcp(event="inrange", addresses=[p["address"] for p in self.paired])
+            fcp(event="inrange", addresses=[p["address"] for p in self.paired
+                                            if p["address"] not in self.away])
         elif cmd == "list":
             fcp(event="paired", phones=self.paired)
         elif cmd == "connect":
@@ -170,9 +172,13 @@ class Fakes:
             case ["keyoff"]:
                 io(t="shutdown")
             case ["phone", "off"]:
+                if self.phone:                      # the phone left: out of range until it's back
+                    self.away |= {p["address"] for p in self.paired
+                                  if p["name"] == self.phone["name"]}
                 self.phone = None
                 fcp(event="phone", connected=False)
             case ["phone", name, *rest]:
+                self.away -= {p["address"] for p in self.paired if p["name"] == name}
                 self.phone = {"name": name, "wifi": 0 if rest == ["wired"] else 1}
                 fcp(**self._status())
             case ["dongle", "off"]:

@@ -15,6 +15,8 @@ class GlueClient : public QObject
     // Each phone: {address, name, autoconnect, inrange, connected}, highest priority first
     Q_PROPERTY(QVariantList phones READ phones NOTIFY phonesChanged)
     Q_PROPERTY(QString connecting READ connecting NOTIFY phonesChanged)
+    // "Apple CarPlay" or "Android Auto" for the connected phone, else empty
+    Q_PROPERTY(QString projection READ projection NOTIFY phonesChanged)
     Q_PROPERTY(QString connectedPhone READ connectedPhone NOTIFY phonesChanged)
     Q_PROPERTY(bool dongle READ dongle NOTIFY phonesChanged)
 
@@ -26,6 +28,7 @@ public:
     bool overlay() const { return m_overlay; }
     QVariantList phones() const { return m_phones; }
     QString connecting() const { return m_connecting; }
+    QString projection() const { return m_projection; }
     QString connectedPhone() const { return m_connectedPhone; }
     bool dongle() const { return m_dongle; }
 
@@ -61,6 +64,7 @@ private:
     bool m_overlay = false;
     QVariantList m_phones;
     QString m_connecting;
+    QString m_projection;
     QString m_connectedPhone;
     bool m_dongle = false;
 };

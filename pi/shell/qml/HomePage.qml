@@ -31,7 +31,7 @@ Rectangle {
 
             FordButton {
                 Layout.fillWidth: true; Layout.fillHeight: true
-                text: "CarPlay"
+                text: glue.projection !== "" ? glue.projection : "Apple CarPlay / Android Auto"
                 enabled: glue.connectedPhone !== ""
                 onClicked: glue.button("carplay")
             }

@@ -19,7 +19,7 @@ Rectangle {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            text: "iPhone: Settings > General > CarPlay > Available Cars.\n"
+            text: "iPhone (Apple CarPlay): Settings > General > CarPlay > Available Cars.\n"
                   + "Android: Bluetooth settings, then accept Android Auto on the phone."
             color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.fontSize
         }
