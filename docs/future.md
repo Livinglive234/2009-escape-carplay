@@ -5,27 +5,29 @@ each of them; nothing here needs to be bought or wired yet.
 
 ## Rear camera on the screen
 
-An always-on rear camera (already in the car) shown on the integrated screen.
+The car has an always-on rear camera that currently feeds a mirror display. The goal is to
+switch to it on the integrated screen **at any time**, not only in reverse. The factory nav
+radio has no camera input, so the camera goes through the Pi.
 
-**Check first, during the radio teardown:** whether the factory nav radio has a camera video
-input. Some Ford nav radios of this era do. If it has one, the radio shows the camera itself,
-the video mux just passes the factory picture through (plan Part 2, "Reverse"), and nothing
-else is needed.
+- **Keep the mirror working:** split the camera's video so both the mirror and the Pi get it.
+  For standard composite (analog NTSC) video, use a small powered video distribution amplifier
+  (1 in, 2 out), not a passive Y-cable, so neither picture gets dim or ghosted.
+- **Video into the Pi:** a USB analog capture stick is the simplest input. The Pi 5's second
+  camera connector is the other option (the first is used by the factory-video capture board).
+  Confirm the camera's output type first (composite, or AHD, which needs a different capture
+  device).
+- **Showing it:** a full-screen camera page in your own UI, on top of whatever is showing
+  (CarPlay, your pages, or factory video), and back to where you were on the same key.
+- **Keying to it:** a steering-wheel button through the interposer (for example a long press,
+  so the normal press still works), a tap on the CarPlay icon screen, or a key on the ESP32.
+  Showing it automatically in reverse is optional, since the mirror already covers that.
+- **From factory screens:** the video mux has to switch to the Pi to show the camera. That
+  works the same way as entering CarPlay.
+- **Limit:** the Pi takes several seconds to boot, so the camera isn't available right after
+  key-on. The mirror covers that time.
 
-**Otherwise, through the Pi:**
-- **Video in:** if the camera puts out standard composite (analog NTSC) video, a USB analog
-  capture stick is the simplest input. The Pi 5's second camera connector is the other option
-  (the first is used by the factory-video capture board).
-- **Showing it:** a camera page in your own UI, full screen. Pick when it shows: on demand
-  from a button, automatically in reverse, or both.
-- **Reverse trigger:** the ESP32 already has an input reserved for reverse sense (optocoupler
-  on the reverse wire, to confirm on the factory harness), or the reverse state from MS-CAN.
-- **Limit:** the Pi takes several seconds to boot, so the camera through the Pi isn't there
-  right after key-on. A camera input on the factory radio, or a direct path through the video
-  mux, avoids that.
-
-**Keep free in the current build:** the Pi 5's second camera connector or one USB port (on
-the powered hub), and the ESP32's reverse-sense input.
+**Keep free in the current build:** one USB port on the powered hub (or the Pi 5's second
+camera connector), and a spare steering-wheel button or long-press in the interposer mapping.
 
 ## Ham radio: programming channels on the fly
 
