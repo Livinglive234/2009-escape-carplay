@@ -121,16 +121,15 @@ All low-frequency, so a **cheap handheld or USB scope (~$60–100, FNIRSI class)
 The project works without one, but the touch reading involves more guesswork.
 
 Also nice, not needed: 3D printer, thermal camera, microscope, hot air station, a quality
-multimeter, and a **spare factory radio** (the most valuable of these: the teardown can happen
-without taking yours out of service).
+multimeter. No spare factory radio needed: the factory radio is out of the car (the Kenwood is
+in), so the teardown can use it on the bench.
 
 ## Suggested wishlist (priority order)
 
 1. **Pi 5 4 GB kit** (cooler, 27 W supply, microSD): ~$90–120
 2. **Carlinkit CPC200-CCPA**, if not already owned: ~$80–130
 3. **Battery maintainer**: ~$40–70
-4. **Spare factory radio** (9L8T-18K931 or a matching 8L8T): ~$50–200
-5. **Oscilloscope**: handheld/USB (~$60–100) covers this project; a bench scope (Rigol DHO800 /
+4. **Oscilloscope**: handheld/USB (~$60–100) covers this project; a bench scope (Rigol DHO800 /
    Siglent class, ~$400–600) if someone's feeling generous
 
 Buy Phase 2 and the cheap tools now: all under ~$200, and CAN logging can start with the
