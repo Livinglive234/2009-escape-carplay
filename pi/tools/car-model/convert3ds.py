@@ -156,6 +156,12 @@ SIDE_NX = 0.3              # and face at least this much sideways
 LIFTGATE = [(-2.1, -1.0), (2.1, -1.0), (2.3, 0.4), (2.1, 1.6), (1.7, 1.95), (-1.7, 1.95),
             (-2.1, 1.6), (-2.3, 0.4)]
 LIFTGATE_FROM_Y = 4.8
+# Where the liftgate and hood wrap round the sides: outlines in the side view, (y, z) as the doors.
+# Side-facing faces are cut by these; the hood's front lip (facing forward) by HOOD_SIDE too.
+LIFTGATE_SIDE = [(5.45, 1.95), (6.65, 1.95), (6.65, -1.05), (5.8, -1.05), (5.6, 0.4)]
+HOOD_SIDE = [(-6.65, 0.35), (-4.5, 0.5), (-2.45, 0.62), (-2.45, 0.25), (-4.5, 0.05),
+             (-6.65, -0.3)]
+HOOD_LIP_Y = -5.2          # forward-facing faces ahead of this can be the hood's lip
 LIFTGATE_NY = 0.2
 # Hood outline seen from above, (x, y): y towards the front is negative. Faces ahead of
 # HOOD_TO_Y, below HOOD_MAX_Z (the antenna rises above), that point up are sliced along it.
@@ -239,12 +245,14 @@ def slice_by(corners, polys, axes):
 def load_outlines(path):
     """Door outlines saved by outline_editor.html: {"front": [[y, z], ...], "rear": [...]}."""
     import json
-    global FRONT_DOOR, REAR_DOOR, LIFTGATE, HOOD
+    global FRONT_DOOR, REAR_DOOR, LIFTGATE, HOOD, LIFTGATE_SIDE, HOOD_SIDE
     data = json.load(open(path))
     FRONT_DOOR = [tuple(p) for p in data.get("front", FRONT_DOOR)]
     REAR_DOOR = [tuple(p) for p in data.get("rear", REAR_DOOR)]
     LIFTGATE = [tuple(p) for p in data.get("liftgate", LIFTGATE)]
     HOOD = [tuple(p) for p in data.get("hood", HOOD)]
+    LIFTGATE_SIDE = [tuple(p) for p in data.get("liftgate_side", LIFTGATE_SIDE)]
+    HOOD_SIDE = [tuple(p) for p in data.get("hood_side", HOOD_SIDE)]
 
 
 def main(src, dst, outlines=None):
@@ -290,8 +298,11 @@ def main(src, dst, outlines=None):
         nx, ny, nz = fn[fi]
         if (mat in PART_MATS and mat != "Miroir" and abs(centre[0]) > SIDE_X
                 and abs(nx) > SIDE_NX):
-            for which, tri in slice_by(corners, {"f": FRONT_DOOR, "r": REAR_DOOR}, (1, 2)):
-                emit("door_" + which + door_side if which else rest, mat, tri)
+            # side-facing: the doors, and where the liftgate and hood wrap round the sides
+            polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR,
+                     "liftgate": LIFTGATE_SIDE, "hood": HOOD_SIDE}
+            for which, tri in slice_by(corners, polys, (1, 2)):
+                emit(which or rest, mat, tri)
         elif centre[1] > LIFTGATE_FROM_Y and ny > LIFTGATE_NY and not mat.startswith("Feux"):
             # everything on the liftgate goes with it (glass, badges, plate), not the lamps
             for which, tri in slice_by(corners, {"liftgate": LIFTGATE}, (0, 2)):
@@ -299,6 +310,10 @@ def main(src, dst, outlines=None):
         elif (mat in PART_MATS and centre[1] < HOOD_TO_Y and centre[2] < HOOD_MAX_Z
                 and nz > HOOD_NZ):
             for which, tri in slice_by(corners, {"hood": HOOD}, (0, 1)):
+                emit(which or rest, mat, tri)
+        elif mat in PART_MATS and centre[1] < HOOD_LIP_Y and ny < -0.2:
+            # the hood's front lip faces forward: cut by its side outline
+            for which, tri in slice_by(corners, {"hood": HOOD_SIDE}, (1, 2)):
                 emit(which or rest, mat, tri)
         else:
             emit(rest, mat, corners)

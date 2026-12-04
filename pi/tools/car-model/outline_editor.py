@@ -4,7 +4,8 @@
     python -I outline_editor.py "Ford Escape Hybrid 2008.3ds" editor.html [outlines.json]
                                 [--paint "#rrggbb"]
 
-Three views of the painted model: Side (front and rear doors), Back (liftgate), Top (hood). Drag
+Three views of the painted model: Side (doors, plus where the liftgate and hood wrap round the
+sides), Back (liftgate), Top (hood). Drag
 the points onto the real seams, double-click a line to add a point, right-click a point to
 remove it, then "Save outlines" downloads outlines.json with all four outlines. Cut with it:
 
@@ -32,8 +33,9 @@ W, H = 1500, 680
 # viewer. Outline points are stored as (a, b) model coordinates: a = sign_u * u, b = sign_v * v.
 VIEWS = {
     # side, from the car's left: front on the left of the screen
-    "side": {"u": (1, 1), "v": (2, 1), "depth": (0, 1), "parts": ["front", "rear"],
-             "title": "Side: doors"},
+    "side": {"u": (1, 1), "v": (2, 1), "depth": (0, 1),
+             "parts": ["front", "rear", "liftgate_side", "hood_side"],
+             "title": "Side: doors, liftgate & hood sides"},
     # back, from behind: the car's left (+x) on the left of the screen
     "back": {"u": (0, -1), "v": (2, 1), "depth": (1, 1), "parts": ["liftgate"],
              "title": "Back: liftgate"},
@@ -115,7 +117,8 @@ PAGE = r"""<!doctype html><meta charset="utf-8"><title>Car part outlines</title>
 <script>
 const VIEWS=__VIEWS__, start=__OUTLINES__;
 let outlines=JSON.parse(JSON.stringify(start)), view="side", drag=null;
-const colors={front:"#ff3fb4",rear:"#ffb020",liftgate:"#3fe0ff",hood:"#a0ff3f"};
+const colors={front:"#ff3fb4",rear:"#ffb020",liftgate:"#3fe0ff",hood:"#a0ff3f",
+ liftgate_side:"#3fe0ff",hood_side:"#a0ff3f"};
 const svg=document.getElementById("svg"), NS="http://www.w3.org/2000/svg";
 const V=()=>VIEWS[view];
 const toPx=([a,b])=>{const v=V();return[(a*v.su-v.U0)*v.S,(v.V1-b*v.sv)*v.S]};
@@ -162,7 +165,7 @@ def main(src, dst, outlines=None):
     verts, faces, face_mat, _ = cv.load_3ds(src)
     views = {name: render(verts, faces, face_mat, v) for name, v in VIEWS.items()}
     current = {"front": cv.FRONT_DOOR, "rear": cv.REAR_DOOR, "liftgate": cv.LIFTGATE,
-               "hood": cv.HOOD}
+               "hood": cv.HOOD, "liftgate_side": cv.LIFTGATE_SIDE, "hood_side": cv.HOOD_SIDE}
     page = (PAGE.replace("__W__", str(W)).replace("__H__", str(H))
             .replace("__VIEWS__", json.dumps(views))
             .replace("__OUTLINES__", json.dumps({k: [list(p) for p in v] for k, v in current.items()})))
