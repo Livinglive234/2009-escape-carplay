@@ -18,7 +18,7 @@ SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
 I/O node:     ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
-FastCarPlay:  phone <name> [wired]   phone off (leaves range)   call|nav|siri start|stop   dongle off
+FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri start|stop   dongle off
 other:        state   help   quit"""
 
 
@@ -31,7 +31,7 @@ class Fakes:
         self.away: set = set()                 # paired phones out of range
         self.phone: dict | None = None
         self.paired = [{"address": "AA:BB:CC:DD:EE:01", "name": "iPhone"},
-                       {"address": "AA:BB:CC:DD:EE:02", "name": "Pixel"}]
+                       {"address": "AA:BB:CC:DD:EE:02", "name": "Pixel", "method": "AndroidAuto"}]
         self.mux = self.touch = self.usb = "?"
         self.hb = 0
 
@@ -39,7 +39,7 @@ class Fakes:
 
     async def serve(self) -> None:
         os.makedirs(self.dir, exist_ok=True)
-        for name in ("io-node.sock", "fastcarplay.sock", "keys"):
+        for name in ("io-node.sock", "fastcarplay.sock", "gateway.sock", "keys"):
             try:
                 os.unlink(os.path.join(self.dir, name))
             except FileNotFoundError:
@@ -47,9 +47,11 @@ class Fakes:
         io = await asyncio.start_unix_server(self._io_client, os.path.join(self.dir, "io-node.sock"))
         fcp = await asyncio.start_unix_server(self._fcp_client,
                                               os.path.join(self.dir, "fastcarplay.sock"))
+        gw = await asyncio.start_unix_server(self._gateway_client,
+                                             os.path.join(self.dir, "gateway.sock"))
         os.mkfifo(os.path.join(self.dir, "keys"))
         print(f"fakes listening in {self.dir}\n{HELP}")
-        async with io, fcp:
+        async with io, fcp, gw:
             await asyncio.gather(self._keys(), self._stdin())
 
     async def _io_client(self, r, w) -> None:
@@ -75,6 +77,11 @@ class Fakes:
                 self._fastcarplay_cmd(msg)
         finally:
             self.fcp_clients.remove(w)
+
+    async def _gateway_client(self, r, w) -> None:
+        # Stand-in for the CAN gateway: accepts glue's connection and prints what it sends.
+        while line := await r.readline():
+            print(f"[gateway] <- {line.decode().strip()}")
 
     async def _keys(self) -> None:
         path = os.path.join(self.dir, "keys")
@@ -119,7 +126,8 @@ class Fakes:
             if match:
                 if self.phone:
                     fcp(event="phone", connected=False)      # the dongle drops the current one
-                self.phone = {"name": match[0]["name"], "wifi": 1}
+                self.phone = {"name": match[0]["name"], "wifi": 1,
+                              "method": match[0].get("method", "CarPlay")}
                 fcp(**self._status())
         elif cmd == "disconnect":
             self.phone = None
@@ -177,9 +185,10 @@ class Fakes:
                                   if p["name"] == self.phone["name"]}
                 self.phone = None
                 fcp(event="phone", connected=False)
-            case ["phone", name, *rest]:
+            case ["phone", name, *rest] if set(rest) <= {"wired", "aa"}:
                 self.away -= {p["address"] for p in self.paired if p["name"] == name}
-                self.phone = {"name": name, "wifi": 0 if rest == ["wired"] else 1}
+                self.phone = {"name": name, "wifi": 0 if "wired" in rest else 1,
+                              "method": "AndroidAuto" if "aa" in rest else "CarPlay"}
                 fcp(**self._status())
             case ["dongle", "off"]:
                 self.phone = None
@@ -194,7 +203,7 @@ class Fakes:
         if not self.phone:
             return {"event": "status", "dongle": True, "phone": False}
         return {"event": "status", "dongle": True, "phone": True, "name": self.phone["name"],
-                "method": "CarPlay", "wifi": self.phone["wifi"]}
+                "method": self.phone["method"], "wifi": self.phone["wifi"]}
 
     @staticmethod
     def _send(clients, msg: dict) -> None:
