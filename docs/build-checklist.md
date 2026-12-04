@@ -19,6 +19,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] Build FastCarPlay from the fork's `main` branch; udev rule for the dongle; PipeWire.
 - [ ] Update the dongle firmware once, record the version (message type 204), then freeze it.
 - [ ] Confirm the dongle is found automatically and links cleanly (the two USB fixes).
+- [ ] Decoder: startup log shows `threads 1 (slice/none)`; compare latency with
+      `decode-slice-threads = false`.
 - [ ] Wireless and wired CarPlay / Android Auto: video, audio, touch, mic, nav prompts over
       music.
 - [ ] `on-connect-script` / `on-disconnect-script` and the key pipe.
@@ -119,9 +121,12 @@ Powered (in the car):
 
 ## 10. Power and install ([plan §12](plan.md#12-power-and-install))
 - [ ] Always-on low-quiescent regulator for the I/O node from C240A 1, fused.
-- [ ] 12V→5V 5A buck converter with enable, fed from C240A 1 via the interposer with a ~5 A inline fuse, heavy ground under a radio mounting bolt; Pi on GPIO 5V,
-      `usb_max_current_enable=1`.
-- [ ] Ignition sense (C240A 15, optocoupler); power-button start; clean shutdown and cut-off.
+- [ ] 12V→5V 5A buck converter with enable, fed from C240A 1 through the interposer with a ~5 A
+      inline fuse; heavy ground under a radio mounting bolt; Pi on GPIO 5V,
+      `usb_max_current_enable=1`, EEPROM `POWER_OFF_ON_HALT=1`.
+- [ ] Ignition sense (C240A 15, optocoupler); start on power; shutdown after the key-off wait,
+      halt signal (`gpio-poweroff`) then cut-off, ~60 s backup timeout, low-battery early
+      shutdown.
 - [ ] Heartbeat watchdog: every switch back to stock if the Pi stops.
 - [ ] Powered USB hub, enclosure, cooling, mounting, strain relief. Check temperatures in
       summer before closing the dash.

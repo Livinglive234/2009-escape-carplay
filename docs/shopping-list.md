@@ -117,12 +117,12 @@ which helps with:
 - **CAN levels:** checking taps and transceivers don't distort the bus.
 - **12V transients** and the ladder voltage on a press.
 
-All low-frequency, so a **cheap handheld or USB scope (~$60–100, FNIRSI class)** covers them.
+All low-frequency, so a cheap scope covers them (the FNIRSI 1014D on the wishlist).
 The project works without one, but the touch reading involves more guesswork.
 
 Also nice, not needed: 3D printer, thermal camera, microscope, hot air station, a quality
-multimeter. No spare factory radio needed: the factory radio is out of the car (the Kenwood is
-in), so the teardown can use it on the bench.
+multimeter. No spare factory radio needed: it's out of the car (the Kenwood is in), so the
+unpowered teardown happens on the bench; powered measurements happen in the car.
 
 ## Suggested wishlist (priority order)
 

@@ -10,7 +10,7 @@ re-researched. The chosen design is in [plan.md](plan.md).
 | [react-carplay](https://github.com/rhysmorgan134/react-carplay) / node-carplay | Electron: heavy, slow to start. Was the original plan |
 | [carlinkit-cxx](https://github.com/jwinarske/carlinkit-cxx) | Most efficient video path (~15–20% CPU at 1280×800 on a Pi 5), but its fast mode takes over the whole display, it's very new (June 2026), and no USB encryption support was found. Worth watching |
 | DiPlay, or a port of it | Relies on an accessory identity extracted from third-party firmware |
-| [mbt28/FastCarPlay](https://github.com/mbt28/FastCarPlay) (now LEHU) | Dropped the dongle and talks to phones natively; CarPlay that way needs a genuine Apple MFi authentication chip. Built for an F1C200s board. Two of its USB fixes are on our branch |
+| [mbt28/FastCarPlay](https://github.com/mbt28/FastCarPlay) (now LEHU) | Dropped the dongle and talks to phones natively; CarPlay that way needs a genuine Apple MFi authentication chip. Built for an F1C200s board. Two of its USB fixes are on our fork |
 
 Ideas from mbt28 that were looked at and **not** taken: a music jitter buffer (the dongle
 already delivers steady audio over USB), a Menu key for phone ↔ own screens, and a camera key.

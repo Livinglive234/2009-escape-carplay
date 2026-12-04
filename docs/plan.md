@@ -42,27 +42,7 @@ Contents:
 
 ## 2. Overview
 
-```
-iPhone/Android --wireless or wired--> Carlinkit CPC200-CCPA --USB--> Raspberry Pi 5
-
-Video
-  factory radio video --+------------------------------> [ VIDEO MUX ] --> integrated panel
-                        |                                     ^  (default: factory direct)
-                        +--> to HDMI --> CSI capture --> Pi --+
-                                         (factory frame + CarPlay icon on SYNC screens,
-                                          CarPlay, own pages)
-Audio
-  Pi --USB-C (emulated iPod)--> SYNC (APIM) --> ACM --> speakers   (radio on SYNC/USB source)
-
-Inputs
-  touch panel --> touch switch --> factory controller (default) | I/O node -> Pi (USB HID)
-  steering wheel --> interposer --> I/O node (pass / swallow / synthesize) --> ACM
-  MS-CAN (listen-only) --> I/O node: ignition, active source, button messages
-  console USB port --> USB router --> SYNC (default) | Pi hub | Carlinkit (wired phone)
-
-Cluster (separate project)
-  Pi --> cluster node --> MS-CAN custom ID --> patched cluster firmware
-```
+The block diagram is in the [README](../README.md#architecture).
 
 The Pi is a second head unit. The panel shows either the factory picture or the Pi's output;
 the Pi switches between its own pages (CarPlay, your screens, settings) internally. On SYNC
@@ -79,9 +59,8 @@ icon brings up CarPlay.
   own UI, the SYNC link, logging and later projects.
 - **H.264.** The Pi 5 has no hardware H.264 decoder (only HEVC), but software-decodes
   CarPlay's stream at a small panel's resolution easily.
-- **Power button and low-power off.** The Pi 5 has a power-button header and can halt into a
-  very low-draw state (`POWER_OFF_ON_HALT=1` in the EEPROM config). The I/O node "presses" the
-  button to wake it.
+- **Power button and low-power halt**, used by the I/O node's power control (see
+  [Power and install](#12-power-and-install)).
 - **USB device mode on USB-C**, needed for the emulated iPod (see [Audio](#7-audio)).
 - **Built-in RTC** (battery connector), **NVMe over PCIe** (boot from an SSD instead of SD), and
   **DPI output** from GPIO if the panel turns out to be parallel RGB.
@@ -125,14 +104,19 @@ libusb, GPL-3.0).
   (1–255) mapped to CarPlay keys.
 - Mic support (Siri, calls). Navigation prompts over music need **PipeWire** (or PulseAudio);
   plain ALSA drops the second channel.
-- Set `width` / `height` to the panel's native resolution once it's known.
+- Set `width` / `height` to the panel's native resolution once it's known (no scaling), and
+  keep `source-fps = 60`.
 - Multi-touch isn't supported, which doesn't matter: a 4-wire resistive panel only senses one
   point. Maps' pinch-zoom is replaced by its +/− buttons.
 
-Changes on our branch:
+Changes on our fork:
 - Don't re-set the dongle's USB configuration when it's already active, and find the dongle
   automatically by vendor and known product IDs (both from mbt28/FastCarPlay).
 - A **control socket** for phone management (see [Phone management](#10-phone-management)).
+- **Lower-latency software decode** (the Pi 5 has no H.264 hardware): low-delay and fast flags,
+  and slice threading with one thread by default (`decode-threads`, `decode-slice-threads`), so
+  the decoder holds back no frames. Untested on a Pi; the startup log should read
+  `threads 1 (slice/none)`.
 
 Still to add: a Pi 5 example `settings.txt` and a systemd service.
 
@@ -678,18 +662,19 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
   always-on power LED.
 - **Main supply for the Pi:** an automotive 12V→5V 5A buck converter **with an enable pin**,
   fed from C240A 1 (the radio's 20 A battery circuit, F39) through the interposer, with its own
-  ~5 A inline fuse on the branch (roughly 2.5 A at 12V), never from the ignition pin. Fallback:
-  a separate fused feed from the battery if sharing with the radio causes whine or brownouts.
+  ~5 A inline fuse on the branch (roughly 2.5 A at 12V), never from the ignition pin. Feeds the
+  Pi through GPIO 5V with `usb_max_current_enable=1`. Fallback: a separate fused feed from the
+  battery if sharing with the radio causes whine or brownouts.
 - **Ground:** C240A 13 plus a short, heavy lead (ring terminal) under one of the radio's mounting
   bolts. There's no ground strap: the radio's case grounds through the metal bracket it bolts
   to, so that bolt is its chassis ground point. Check for bare metal under the terminal (no
-  paint) and continuity from the bolt to C240A 13 on the harness side, radio unplugged. Everything (Pi, hub, buck converter, video boards) grounds at
-  that one point: the video goes into the radio, so a single ground reference avoids loops and
-  noise on the picture and audio.
-  Feeds the Pi through GPIO 5V with `usb_max_current_enable=1`.
+  paint) and continuity from the bolt to C240A 13 on the harness side, radio unplugged.
+  Everything (Pi, hub, buck converter, video boards) grounds at that one point: the video goes
+  into the radio, so a single ground reference avoids loops and noise on the picture and audio.
 - **Ignition sense:** C240A 15 through an optocoupler.
-- **Start-up:** ignition on → I/O node enables the buck converter and presses the Pi's power
-  button.
+- **Start-up:** ignition on → the I/O node enables the buck converter and the Pi boots on power.
+  If the Pi is still up (key back on during the wait), nothing happens; if it has halted but
+  not yet been cut, the I/O node presses its power button.
 - **Shut-down:** ignition off → the I/O node waits a few minutes (a fuel stop: key back on and
   CarPlay is already up, no 15–30 s boot) → it tells the Pi to shut down → the Pi shuts down
   cleanly and halts → the I/O node sees it gone and cuts the buck converter, then deep-sleeps
