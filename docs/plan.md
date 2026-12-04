@@ -712,7 +712,7 @@ car MS-CAN (FDIM, cluster, SYNC, I/O node...) ──┬── relay (NC: straigh
 
 **From the logs first** (build-checklist step 2): the ACM's top-display IDs, the frame format
 (characters per frame, multi-frame text, icon bits), the rate, and what the FDIM sends back, if
-anything. Replay a captured frame on a junkyard FDIM on the bench before the car.
+anything. First test in the car: replay one captured frame and see the display change.
 
 ---
 
