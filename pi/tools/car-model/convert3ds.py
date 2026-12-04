@@ -152,7 +152,7 @@ REAR_DOOR = [(0.841, 1.778), (2.534, 1.794), (2.687, 1.725), (2.864, 1.502), (3.
 SIDE_X = 1.5               # door skin and glass are outboard of this
 SIDE_NX = 0.3              # and face at least this much sideways
 # Liftgate outline seen from behind, (x, z): x is the car's left (+) / right (-). Faces behind
-# LIFTGATE_FROM_Y that point rearwards are sliced along it.
+# LIFTGATE_FROM_Y that point rearwards are sliced along it (badges, plate and glass included).
 LIFTGATE = [(-2.1, -1.0), (2.1, -1.0), (2.3, 0.4), (2.1, 1.6), (1.7, 1.95), (-1.7, 1.95),
             (-2.1, 1.6), (-2.3, 0.4)]
 LIFTGATE_FROM_Y = 4.8
@@ -162,13 +162,20 @@ LIFTGATE_SIDE = [(5.45, 1.95), (6.65, 1.95), (6.65, -1.05), (5.8, -1.05), (5.6, 
 HOOD_SIDE = [(-6.65, 0.35), (-4.5, 0.5), (-2.45, 0.62), (-2.45, 0.25), (-4.5, 0.05),
              (-6.65, -0.3)]
 HOOD_LIP_Y = -5.2          # forward-facing faces ahead of this can be the hood's lip
-LIFTGATE_NY = 0.2
-# Hood outline seen from above, (x, y): y towards the front is negative. Faces ahead of
-# HOOD_TO_Y, below HOOD_MAX_Z (the antenna rises above), that point up are sliced along it.
+# Hood outline seen from above, (x, y): y towards the front is negative. Upward faces in
+# TOP_Z["hood"] are sliced along it.
 HOOD = [(-2.2, -6.25), (2.2, -6.25), (2.45, -4.5), (2.45, -2.45), (-2.45, -2.45), (-2.45, -4.5)]
-HOOD_TO_Y = -1.8
-HOOD_MAX_Z = 0.65
-HOOD_NZ = 0.4
+# Seen from above, (x, y): the parts' top surfaces. The car's left is +x.
+LIFTGATE_TOP = [(-2.2, 5.85), (2.2, 5.85), (2.35, 6.65), (-2.35, 6.65)]
+DOOR_TOPS = {
+    "door_fl": [(1.95, -2.4), (2.75, -2.4), (2.75, 0.75), (1.95, 0.75)],
+    "door_fr": [(-1.95, -2.4), (-2.75, -2.4), (-2.75, 0.75), (-1.95, 0.75)],
+    "door_rl": [(1.95, 0.8), (2.75, 0.8), (2.75, 3.4), (1.95, 3.4)],
+    "door_rr": [(-1.95, 0.8), (-2.75, 0.8), (-2.75, 3.4), (-1.95, 3.4)],
+}
+# Height bands for the top view (z, model units): a top outline only takes faces in its band, so
+# the roof above a door top, or the antenna above the hood, stays on the body.
+TOP_Z = {"hood": (-1.0, 0.65), "liftgate": (-0.9, 2.3), "door": (-2.3, 1.9)}
 PART_MATS = {"Body", "Vitre", "Vitre_ar", "Vitre_noir", "Chrome", "Partie_noir", "Plastique_noir",
              "Body_Text_noir", "Miroir"}
 
@@ -245,7 +252,7 @@ def slice_by(corners, polys, axes):
 def load_outlines(path):
     """Door outlines saved by outline_editor.html: {"front": [[y, z], ...], "rear": [...]}."""
     import json
-    global FRONT_DOOR, REAR_DOOR, LIFTGATE, HOOD, LIFTGATE_SIDE, HOOD_SIDE
+    global FRONT_DOOR, REAR_DOOR, LIFTGATE, HOOD, LIFTGATE_SIDE, HOOD_SIDE, LIFTGATE_TOP
     data = json.load(open(path))
     FRONT_DOOR = [tuple(p) for p in data.get("front", FRONT_DOOR)]
     REAR_DOOR = [tuple(p) for p in data.get("rear", REAR_DOOR)]
@@ -253,6 +260,10 @@ def load_outlines(path):
     HOOD = [tuple(p) for p in data.get("hood", HOOD)]
     LIFTGATE_SIDE = [tuple(p) for p in data.get("liftgate_side", LIFTGATE_SIDE)]
     HOOD_SIDE = [tuple(p) for p in data.get("hood_side", HOOD_SIDE)]
+    LIFTGATE_TOP = [tuple(p) for p in data.get("liftgate_top", LIFTGATE_TOP)]
+    for door in DOOR_TOPS:
+        if door + "_top" in data:
+            DOOR_TOPS[door] = [tuple(p) for p in data[door + "_top"]]
 
 
 def main(src, dst, outlines=None):
@@ -296,24 +307,36 @@ def main(src, dst, outlines=None):
         door_side = "l" if centre[0] > 0 else "r"        # +x is the car's left
         rest = classify(centre, fn[fi], mat, tyre_of)
         nx, ny, nz = fn[fi]
-        if (mat in PART_MATS and mat != "Miroir" and abs(centre[0]) > SIDE_X
-                and abs(nx) > SIDE_NX):
-            # side-facing: the doors, and where the liftgate and hood wrap round the sides
+        # Each face is cut in the view it faces: sideways -> side outlines, rearwards -> back,
+        # forwards -> side (the hood's lip), upwards -> top. Lamps stay on the body.
+        nx, ny, nz = fn[fi]
+        big = max(abs(nx), abs(ny), abs(nz))
+        movable = mat not in ("Pneu", "Jante", "Interieur", "Siege", "Dessous") and \
+            not mat.startswith("Feux") and not mat.startswith("Phare")
+        if not movable:
+            emit(rest, mat, corners)
+        elif abs(nx) == big and abs(centre[0]) > SIDE_X and mat in PART_MATS:
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR,
                      "liftgate": LIFTGATE_SIDE, "hood": HOOD_SIDE}
             for which, tri in slice_by(corners, polys, (1, 2)):
                 emit(which or rest, mat, tri)
-        elif centre[1] > LIFTGATE_FROM_Y and ny > LIFTGATE_NY and not mat.startswith("Feux"):
-            # everything on the liftgate goes with it (glass, badges, plate), not the lamps
+        elif ny == big and centre[1] > LIFTGATE_FROM_Y:
+            # rear-facing, at the back: everything on the liftgate goes with it (glass, badges, plate)
             for which, tri in slice_by(corners, {"liftgate": LIFTGATE}, (0, 2)):
                 emit(which or rest, mat, tri)
-        elif (mat in PART_MATS and centre[1] < HOOD_TO_Y and centre[2] < HOOD_MAX_Z
-                and nz > HOOD_NZ):
-            for which, tri in slice_by(corners, {"hood": HOOD}, (0, 1)):
-                emit(which or rest, mat, tri)
-        elif mat in PART_MATS and centre[1] < HOOD_LIP_Y and ny < -0.2:
-            # the hood's front lip faces forward: cut by its side outline
+        elif -ny == big and mat in PART_MATS and centre[1] < HOOD_LIP_Y:
             for which, tri in slice_by(corners, {"hood": HOOD_SIDE}, (1, 2)):
+                emit(which or rest, mat, tri)
+        elif nz == big and mat in PART_MATS:
+            z = centre[2]
+            polys = {}
+            if TOP_Z["hood"][0] < z < TOP_Z["hood"][1]:
+                polys["hood"] = HOOD
+            if TOP_Z["liftgate"][0] < z < TOP_Z["liftgate"][1]:
+                polys["liftgate"] = LIFTGATE_TOP
+            if TOP_Z["door"][0] < z < TOP_Z["door"][1]:
+                polys.update(DOOR_TOPS)
+            for which, tri in slice_by(corners, polys, (0, 1)) if polys else [(None, corners)]:
                 emit(which or rest, mat, tri)
         else:
             emit(rest, mat, corners)

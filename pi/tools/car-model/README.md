@@ -24,8 +24,10 @@ body (like its Sketchfab page), chrome grille, grey trim, dark glass. Match your
 
 ## Adjusting the cuts
 
-The model is one merged mesh with no panel gaps, so the moving parts are cut along outlines:
-the doors in the side view, the liftgate from behind, the hood from above. To move them, on any computer with Python 3 (Windows included):
+The model is one merged mesh with no panel gaps, so the moving parts are cut along outlines in
+three views. Each face is cut in the view it faces: sideways (Side tab: doors, and where the
+liftgate and hood wrap round), rearwards (Back tab: liftgate), upwards (Top tab: hood, and the
+tops of the liftgate and doors), forwards (the hood's lip, by its side outline). To move them, on any computer with Python 3 (Windows included):
 
 ```
 python -I outline_editor.py "Ford Escape Hybrid 2008.3ds" editor.html
