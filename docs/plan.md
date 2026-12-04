@@ -424,7 +424,7 @@ car harness C240A/B ──► [ interposer ] ──► ACM (radio)
 | C240A 1 (battery, 20 A F39) | Always-on regulator for the I/O node, with its own inline fuse |
 | C240A 15 (start/run, 5 A F28) | Ignition sense only (optocoupler). Don't draw power from it |
 | C240A 13 (ground) | Signal ground. The Pi's buck converter gets its own heavy ground to chassis |
-| C240B 15/16 (MS-CAN) | Both ESP32 nodes (replaces the OBD splitter used for early logging) |
+| C240B 15/16 (MS-CAN) | Both ESP32 nodes |
 | C240A 16–19 (SWC2, SWC1) | Through the intercept board |
 | C240B 6/7/8 (AUX) | Available if the AUX fallback is ever needed |
 
@@ -641,8 +641,11 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 - **Bench:** 1–2 junkyard clusters with the same part number. Back up flash and EEPROM before
   any change (CH341A with a SOIC clip for 24Cxx/93Cxx; the MCU's programmer once the chip is
   identified).
-- Early on, the same XIAO is the CAN sniffer (GVRET-compatible firmware such as ESP32RET, read
-  by SavvyCAN) on an OBD splitter (MS-CAN on pins 3/11, HS-CAN on 6/14).
+- **Early logging** uses the **OBDLink EX** at the OBD port: it switches to MS-CAN (pins 3/11)
+  and has a monitor-all mode. Its output is text over USB serial, so log to a file and convert
+  it for SavvyCAN with a small script. Check it keeps up with the bus; MS-CAN at 125 kbit/s is
+  usually fine. If it drops frames, the XIAO with GVRET-compatible firmware (such as ESP32RET)
+  on an OBD splitter feeds SavvyCAN directly.
 
 ---
 

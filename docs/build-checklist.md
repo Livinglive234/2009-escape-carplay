@@ -31,8 +31,10 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
       forget, pair.
 
 ## 2. MS-CAN logging ([plan §11](plan.md#11-cluster-messages))
-- [ ] XIAO ESP32S3 + SN65HVD230 (termination resistor removed) as a GVRET sniffer on an OBD
-      splitter (MS-CAN on pins 3/11), into SavvyCAN.
+- [ ] OBDLink EX on the OBD port, switched to MS-CAN, in monitor-all mode, logging to a file on
+      a laptop. Convert the logs for SavvyCAN with a small script.
+- [ ] If the EX drops frames on a busy bus, or for very long logs: XIAO ESP32S3 + SN65HVD230
+      (terminator removed) as a GVRET sniffer on an OBD splitter, straight into SavvyCAN.
 - [ ] Log ignition and key states, and every ID over long drives (for the cluster ID later).
 - [ ] With the factory radio in: find the active-source message; log every wheel button in FM,
       SYNC/USB and during a SYNC call.

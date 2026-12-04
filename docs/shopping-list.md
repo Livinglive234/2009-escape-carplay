@@ -9,8 +9,8 @@ Already owned:
 - **Simpson 260:** 12V feeds, fuses, continuity and the steering-wheel ladder voltages. See the
   notes at the end.
 - **Crimping kit:** power, ground and butt splices.
-- **OBDLink EX:** FORScan (module list, cluster part number, configuration backups). Not suited
-  to long logging of all CAN traffic.
+- **OBDLink EX:** FORScan (module list, cluster part number, configuration backups), and CAN
+  sniffing on HS-CAN or MS-CAN for the early logging.
 
 ---
 
@@ -36,9 +36,9 @@ for the dongle and a mic. The proper 5V/5A supply comes with the install.
 | Item | Approx. | Where |
 |---|---|---|
 | ESP32-S3-DevKitC-1-**N8** (or N8R2; **not** N8R8): I/O node | $10–15 | Buy |
-| Seeed XIAO ESP32S3 (or Waveshare ESP32-S3-Zero): cluster node, CAN sniffer to start | $8–14 | Buy |
+| Seeed XIAO ESP32S3 (or Waveshare ESP32-S3-Zero): cluster node, backup CAN sniffer | $8–14 | Buy |
 | SN65HVD230 CAN transceiver boards, ×2 (remove their 120 Ω terminators) | $8 | Buy |
-| OBD-II splitter or breakout (MS-CAN on pins 3/11, alongside the OBDLink) | $10–20 | Buy |
+| Optional: OBD-II splitter or breakout, only if sniffing with the XIAO alongside the OBDLink (MS-CAN on pins 3/11) | $10–20 | Optional |
 | USB-C power/data splitter (iPod test from the Pi 5) | $10–15 | Buy |
 | Optional: Pi Zero 2 W + micro-USB OTG data cable (known-good iPod test rig) | $20 | Optional |
 | Breadboard, Dupont jumpers, header pins | $15 | Buy |
