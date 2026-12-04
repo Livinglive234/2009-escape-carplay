@@ -22,10 +22,10 @@ The model's own material colours are dull placeholders, so the converter paints 
 body (like its Sketchfab page), chrome grille, grey trim, dark glass. Match your car with
 `--paint "#rrggbb"`; the other colours are in `PALETTE` in `convert3ds.py`.
 
-## Adjusting the door cuts
+## Adjusting the cuts
 
-The model is one merged mesh with no panel gaps, so the doors are cut along outlines traced in
-the side view. To move them, on any computer with Python 3 (Windows included):
+The model is one merged mesh with no panel gaps, so the moving parts are cut along outlines:
+the doors in the side view, the liftgate from behind, the hood from above. To move them, on any computer with Python 3 (Windows included):
 
 ```
 python -I outline_editor.py "Ford Escape Hybrid 2008.3ds" editor.html
@@ -42,5 +42,5 @@ python -I convert3ds.py "Ford Escape Hybrid 2008.3ds" escape.carparts outlines.j
 Run the editor again with `outlines.json` as a third argument to keep adjusting from where you
 left off. The editor page contains a picture of the model: keep it off the repo too.
 
-The liftgate and hood are cut by region and surface direction (numbers at the top of
-`convert3ds.py`); for another model (a LIDAR scan of the car, say) adjust those as well.
+The editor has a tab for each view. For another model (a LIDAR scan of the car, say), the
+facing limits at the top of `convert3ds.py` may need adjusting too.

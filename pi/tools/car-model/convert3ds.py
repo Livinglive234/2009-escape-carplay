@@ -151,10 +151,18 @@ REAR_DOOR = [(0.841, 1.778), (2.534, 1.794), (2.687, 1.725), (2.864, 1.502), (3.
               (0.779, 1.406)]
 SIDE_X = 1.5               # door skin and glass are outboard of this
 SIDE_NX = 0.3              # and face at least this much sideways
-LIFTGATE_Y = 5.35          # behind this, above the bumper, facing rearwards
-LIFTGATE_Z = -0.95
-HOOD_Y = (-6.6, -2.55)     # in front of the windscreen base
-HOOD_Z = (-0.05, 0.6)      # between these, facing up (the antenna rises above)
+# Liftgate outline seen from behind, (x, z): x is the car's left (+) / right (-). Faces behind
+# LIFTGATE_FROM_Y that point rearwards are sliced along it.
+LIFTGATE = [(-2.1, -1.0), (2.1, -1.0), (2.3, 0.4), (2.1, 1.6), (1.7, 1.95), (-1.7, 1.95),
+            (-2.1, 1.6), (-2.3, 0.4)]
+LIFTGATE_FROM_Y = 4.8
+LIFTGATE_NY = 0.2
+# Hood outline seen from above, (x, y): y towards the front is negative. Faces ahead of
+# HOOD_TO_Y, below HOOD_MAX_Z (the antenna rises above), that point up are sliced along it.
+HOOD = [(-2.2, -6.25), (2.2, -6.25), (2.45, -4.5), (2.45, -2.45), (-2.45, -2.45), (-2.45, -4.5)]
+HOOD_TO_Y = -1.8
+HOOD_MAX_Z = 0.65
+HOOD_NZ = 0.4
 PART_MATS = {"Body", "Vitre", "Vitre_ar", "Vitre_noir", "Chrome", "Partie_noir", "Plastique_noir",
              "Body_Text_noir", "Miroir"}
 
@@ -164,19 +172,11 @@ def classify(centre, normal, mat, tyre_of):
     nx, ny, nz = normal
     if mat == "Pneu":
         return tyre_of(centre)
-    # Everything on the liftgate goes with it (glass, badges, plate, handle), except the lamps,
-    # which are on the body sides.
-    if y > LIFTGATE_Y and z > LIFTGATE_Z and ny > 0.35 and not mat.startswith("Feux"):
-        return "liftgate"
-    if mat not in PART_MATS:
-        return "body"
-    if HOOD_Y[0] < y < HOOD_Y[1] and HOOD_Z[0] < z < HOOD_Z[1] and nz > 0.55 and abs(x) < 2.5:
-        return "hood"
     return "body"
 
 
 def inside(poly, y, z):
-    """Point in polygon (even-odd), in the side view."""
+    """Point in polygon (even-odd), in one view's two coordinates."""
     hit = False
     for (y1, z1), (y2, z2) in zip(poly, poly[1:] + poly[:1]):
         if (z1 > z) != (z2 > z) and y < y1 + (z - z1) * (y2 - y1) / (z2 - z1):
@@ -184,11 +184,13 @@ def inside(poly, y, z):
     return hit
 
 
-def split(piece, a, b):
-    """Split a convex polygon (list of (pos, normal)) by the line through a-b in the (y, z)
-    side view. Returns the pieces on each side (one or two)."""
+def split(piece, a, b, axes=(1, 2)):
+    """Split a convex polygon (list of (pos, normal)) by the line through a-b in the view given
+    by `axes` (model coordinate indices). Returns the pieces on each side (one or two)."""
+    u, v = axes
+
     def side(p):
-        return (b[0] - a[0]) * (p[0][2] - a[1]) - (b[1] - a[1]) * (p[0][1] - a[0])
+        return (b[0] - a[0]) * (p[0][v] - a[1]) - (b[1] - a[1]) * (p[0][u] - a[0])
     ds = [side(p) for p in piece]
     if all(d >= -1e-9 for d in ds) or all(d <= 1e-9 for d in ds):
         return [piece]
@@ -205,28 +207,30 @@ def split(piece, a, b):
     return [x for x in (left, right) if len(x) >= 3]
 
 
-def slice_doors(corners):
-    """A side-facing triangle near a door -> [(part suffix or None, triangle corners)]: cut
-    along every door outline edge it crosses, each piece then in or out of a door."""
+def slice_by(corners, polys, axes):
+    """Cut a triangle along every edge of the outlines in `polys` ({name: outline}) that it
+    crosses, in the view given by `axes`; returns [(name or None, triangle)], each piece in
+    one outline or none."""
+    u, v = axes
     out = []
     pieces = [corners]
-    for poly in (FRONT_DOOR, REAR_DOOR):
+    for poly in polys.values():
         for a, b in zip(poly, poly[1:] + poly[:1]):
             lo_y, hi_y = min(a[0], b[0]) - 1e-6, max(a[0], b[0]) + 1e-6
             lo_z, hi_z = min(a[1], b[1]) - 1e-6, max(a[1], b[1]) + 1e-6
             nxt = []
             for pc in pieces:
-                ys = [p[0][1] for p in pc]
-                zs = [p[0][2] for p in pc]
+                ys = [p[0][u] for p in pc]
+                zs = [p[0][v] for p in pc]
                 if max(ys) < lo_y or min(ys) > hi_y or max(zs) < lo_z or min(zs) > hi_z:
                     nxt.append(pc)                    # can't cross this edge
                 else:
-                    nxt.extend(split(pc, a, b))
+                    nxt.extend(split(pc, a, b, axes))
             pieces = nxt
     for pc in pieces:
-        cy = sum(p[0][1] for p in pc) / len(pc)
-        cz = sum(p[0][2] for p in pc) / len(pc)
-        which = "f" if inside(FRONT_DOOR, cy, cz) else "r" if inside(REAR_DOOR, cy, cz) else None
+        cy = sum(p[0][u] for p in pc) / len(pc)
+        cz = sum(p[0][v] for p in pc) / len(pc)
+        which = next((name for name, poly in polys.items() if inside(poly, cy, cz)), None)
         for i in range(1, len(pc) - 1):               # fan: the pieces are convex
             out.append((which, [pc[0], pc[i], pc[i + 1]]))
     return out
@@ -235,10 +239,12 @@ def slice_doors(corners):
 def load_outlines(path):
     """Door outlines saved by outline_editor.html: {"front": [[y, z], ...], "rear": [...]}."""
     import json
-    global FRONT_DOOR, REAR_DOOR
+    global FRONT_DOOR, REAR_DOOR, LIFTGATE, HOOD
     data = json.load(open(path))
-    FRONT_DOOR = [tuple(p) for p in data["front"]]
-    REAR_DOOR = [tuple(p) for p in data["rear"]]
+    FRONT_DOOR = [tuple(p) for p in data.get("front", FRONT_DOOR)]
+    REAR_DOOR = [tuple(p) for p in data.get("rear", REAR_DOOR)]
+    LIFTGATE = [tuple(p) for p in data.get("liftgate", LIFTGATE)]
+    HOOD = [tuple(p) for p in data.get("hood", HOOD)]
 
 
 def main(src, dst, outlines=None):
@@ -280,13 +286,22 @@ def main(src, dst, outlines=None):
         centre = tuple(sum(verts[v][k] for v in f) / 3 for k in range(3))
         corners = [(verts[v], corner_normal(fi, v)) for v in f]
         door_side = "l" if centre[0] > 0 else "r"        # +x is the car's left
+        rest = classify(centre, fn[fi], mat, tyre_of)
+        nx, ny, nz = fn[fi]
         if (mat in PART_MATS and mat != "Miroir" and abs(centre[0]) > SIDE_X
-                and abs(fn[fi][0]) > SIDE_NX):
-            rest = classify(centre, fn[fi], mat, tyre_of)
-            for which, tri in slice_doors(corners):
+                and abs(nx) > SIDE_NX):
+            for which, tri in slice_by(corners, {"f": FRONT_DOOR, "r": REAR_DOOR}, (1, 2)):
                 emit("door_" + which + door_side if which else rest, mat, tri)
+        elif centre[1] > LIFTGATE_FROM_Y and ny > LIFTGATE_NY and not mat.startswith("Feux"):
+            # everything on the liftgate goes with it (glass, badges, plate), not the lamps
+            for which, tri in slice_by(corners, {"liftgate": LIFTGATE}, (0, 2)):
+                emit(which or rest, mat, tri)
+        elif (mat in PART_MATS and centre[1] < HOOD_TO_Y and centre[2] < HOOD_MAX_Z
+                and nz > HOOD_NZ):
+            for which, tri in slice_by(corners, {"hood": HOOD}, (0, 1)):
+                emit(which or rest, mat, tri)
         else:
-            emit(classify(centre, fn[fi], mat, tyre_of), mat, corners)
+            emit(rest, mat, corners)
 
     # Pivots (scene cm): doors hinge on their front edge, the liftgate on its top edge, the hood
     # on its rear edge; tyres spin about their own centre.
@@ -308,7 +323,9 @@ def main(src, dst, outlines=None):
             side_x = mn[0] if part.endswith("l") else mx[0]     # outer face
             pivots[part] = (side_x, mid[1], mn[2])              # front edge (scene -Z)
         elif part == "liftgate":
-            pivots[part] = (0.0, mx[1], mn[2])                  # top, front-most edge
+            # the hinge: the top edge, where the liftgate meets the roof
+            top = [p for p in parts[part] if p[1] > mx[1] - 4.0]
+            pivots[part] = (0.0, mx[1], min(p[2] for p in top))
         elif part == "hood":
             pivots[part] = (0.0, mx[1], mx[2])                  # rear edge (towards +Z)
         else:
