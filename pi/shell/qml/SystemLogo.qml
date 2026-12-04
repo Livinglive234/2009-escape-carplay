@@ -11,6 +11,7 @@ Column {
     property int labelSize: img.visible ? Math.max(12, Math.min(Theme.fontSize, logoHeight * 0.35))
                                         : Theme.fontSize
     property color textColor: Theme.text
+    property bool showLabel: true               // false: logo only (name still shows if no file)
 
     readonly property string base: kind === "android-auto" ? "android-auto" : "carplay"
     readonly property string name: kind === "android-auto" ? "Android Auto" : "Apple CarPlay"
@@ -32,6 +33,7 @@ Column {
         onStatusChanged: if (status === Image.Error) root.attempt++
     }
     Text {
+        visible: root.showLabel || !img.visible
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.name
         color: root.textColor

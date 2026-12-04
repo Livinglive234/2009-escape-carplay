@@ -58,8 +58,10 @@ Rectangle {
                     }
                     SystemLogo {                    // which system this phone uses, once known
                         kind: modelData.kind
-                        logoHeight: 28
+                        logoHeight: 32
                         labelSize: 12
+                        showLabel: false
+                        Layout.preferredWidth: 80       // same column width on every row
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
