@@ -148,7 +148,7 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
   ignition and CAN data.
 - The FastCarPlay control socket: the autoconnect order and the Phones page.
 - The iPod client: SYNC's Seek and play/pause go into FastCarPlay's key pipe.
-- Voice from the wheel (via the I/O node) goes into the key pipe as the Siri key; the I/O node is
+- A held Voice press from the wheel (via the I/O node) goes into the key pipe as the Siri key
   told whether a phone is connected.
 - USB serial to the cluster node: text, priority, timeout.
 
@@ -440,19 +440,18 @@ switching.
 
 | Press | A phone is connected to the dongle (CarPlay or Android Auto) | No phone connected |
 |---|---|---|
-| Short (released before ~1 s) | **Siri / Google Assistant**, whatever screen is showing (factory radio, SYNC, the Pi's pages) | Normal Voice tap to the radio: SYNC voice recognition |
-| Held past ~1 s | CarPlay / Android Auto **pairing**: the Pi shows its pairing page and sends `pair` to the dongle | Same |
+| Short (released before ~1 s) | Normal Voice tap to the radio: **SYNC voice recognition** | Same |
+| Held past ~1 s | **Siri / Google Assistant**, whatever screen is showing (factory radio, SYNC, the Pi's pages) | CarPlay / Android Auto **pairing**: the Pi shows its pairing page and sends `pair` to the dongle |
 
 - The I/O node can't tell a short press from a hold until the press ends or reaches the
-  threshold, so **Voice is held back**: nothing reaches the radio while it's down. A short
-  press acts on release.
+  threshold, so **Voice is held back**: nothing reaches the radio while it's down. A short press
+  is sent to the radio on release, so SYNC voice recognition starts slightly later than stock.
 - The Pi tells the I/O node over serial whether a phone is connected (from the control
-  socket's `status` events), so the I/O node knows which way a short press goes.
+  socket's `status` events), so the I/O node knows which way a hold goes.
 - **Siri / Google Assistant from a factory screen:** the screen stays where it is. The
   assistant's voice comes through the iPod stream, so if the radio isn't on SYNC/USB, the
   automatic source switch (synthetic Media press) runs first, as for calls.
-- While a phone is connected, the wheel can't start **SYNC** voice recognition (it can still be
-  started from SYNC's screen). If that's ever needed, a double press could be mapped to it.
+- Pairing another phone while one is connected is done from the Phones page.
 - Anything SYNC does on a *held* Voice press is lost (check whether SYNC uses one).
 - Pi not up, or I/O node off: bypass relay off, wheel wired straight to the radio, stock
   behaviour.
@@ -596,8 +595,8 @@ JSON lines back:
 connect (switch); reorder priority; autoconnect toggle per phone; forget; pair a new phone with
 on-screen instructions. Big buttons, one tap to switch while driving.
 
-**Pairing shortcut:** holding the wheel's Voice button opens the CarPlay / Android Auto
-pairing page and puts the
+**Pairing shortcut:** with no phone connected, holding the wheel's Voice button opens the
+CarPlay / Android Auto pairing page and puts the
 dongle in pairing mode, from any screen (see
 [Steering-wheel buttons](#8-steering-wheel-buttons-and-the-interposer-harness)).
 

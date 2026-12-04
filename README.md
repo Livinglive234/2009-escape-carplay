@@ -50,8 +50,8 @@ Cluster (separate project)
   video, touch and USB switches, ignition and Pi power, and listen-only MS-CAN.
 - **Steering-wheel buttons:** an analog resistor ladder into the radio. A plug-in
   **interposer harness** puts the I/O node in series, so it can pass, swallow or synthesize
-  presses (Voice for Siri or Google Assistant on any screen when a phone is connected, hold
-  Voice for CarPlay / Android Auto pairing, automatic switching to the SYNC source), with a relay
+  presses (hold Voice for Siri / Google Assistant when a phone is connected, or for CarPlay /
+  Android Auto pairing when none is; automatic switching to the SYNC source), with a relay
   bypass to stock.
 - **Console USB port:** a router sends it to SYNC (default), the Pi, or the Carlinkit for wired
   CarPlay.
