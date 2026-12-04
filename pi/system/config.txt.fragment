@@ -1,0 +1,14 @@
+# Appended to /boot/firmware/config.txt by pi/image/install.sh. Plan §13 and pi-software.md §6.
+[all]
+# Full current to the USB ports when fed through the GPIO 5V pins
+usb_max_current_enable=1
+# Halt signal for the I/O node: this GPIO goes high once the Pi has shut down
+dtoverlay=gpio-poweroff,gpiopin=26,active_low=0
+# USB-C as a USB device for ipod-gadget (the emulated iPod on SYNC)
+dtoverlay=dwc2,dr_mode=peripheral
+# TC358743 HDMI-to-CSI capture of the factory picture (once the capture chain is built)
+#dtoverlay=tc358743
+# The panel's output mode goes here once the panel is known (DPI timings or an HDMI mode)
+# Quiet, fast boot
+disable_splash=1
+boot_delay=0

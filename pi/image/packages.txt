@@ -1,0 +1,43 @@
+# Runtime and build packages for EscaPi on Raspberry Pi OS Lite (64-bit, Bookworm).
+# Compositor and window switching
+labwc
+wlrctl
+seatd
+# glue
+python3
+# Shell (Qt 6 / QML) - runtime and build
+qt6-base-dev
+qt6-declarative-dev
+qt6-multimedia-dev
+qml6-module-qtquick
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtmultimedia
+qt6-wayland
+gstreamer1.0-plugins-good
+gstreamer1.0-libav
+cmake
+ninja-build
+g++
+# FastCarPlay
+libusb-1.0-0-dev
+libsdl2-dev
+libavcodec-dev
+libavformat-dev
+libavutil-dev
+libswscale-dev
+libswresample-dev
+# iPod client and gadget module
+golang-go
+raspberrypi-kernel-headers
+dkms
+# Audio
+pipewire
+pipewire-pulse
+wireplumber
+# GPS, USB sticks, tools
+gpsd
+exfatprogs
+ntfs-3g
+esptool
+git

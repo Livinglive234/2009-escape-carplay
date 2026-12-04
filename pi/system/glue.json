@@ -1,0 +1,12 @@
+{
+  "io_node": "/dev/io-node",
+  "gateway": "/dev/can-gw",
+  "fastcarplay_socket": "/run/fastcarplay/control.sock",
+  "key_pipe": "/run/fastcarplay/keys",
+  "shell_socket": "/run/glue/shell.sock",
+  "ipod_socket": "/run/glue/ipod.sock",
+  "phone_store": "/data/glue/phones.json",
+  "settings_store": "/data/glue/settings.json",
+  "focus_command": ["wlrctl", "toplevel", "focus"],
+  "poweroff_command": ["sudo", "/usr/bin/systemctl", "poweroff"]
+}

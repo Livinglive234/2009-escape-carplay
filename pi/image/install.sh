@@ -1,0 +1,63 @@
+#!/bin/bash
+# Put EscaPi's files into a Raspberry Pi OS root file system.
+#   sudo pi/image/install.sh /            on a running Pi (bench development)
+#   install.sh "$ROOTFS_DIR"              from the pi-gen stage
+# Installs glue and the system files only; build-components.sh builds the shell, FastCarPlay,
+# the iPod client and ipod-gadget (on the Pi, or in the pi-gen chroot).
+set -euo pipefail
+
+ROOT=${1:?usage: install.sh ROOTFS}
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+SYS=$REPO/pi/system
+USER_NAME=escapi
+VERSION=$(git -C "$REPO" describe --always --dirty 2>/dev/null || echo dev)
+
+inst() { install -D -m "${3:-644}" "$1" "$ROOT$2"; }
+
+# glue (pure Python, no build)
+rm -rf "$ROOT/opt/escapi/glue"
+mkdir -p "$ROOT/opt/escapi/glue"
+cp -r "$REPO/pi/glue/glue" "$ROOT/opt/escapi/glue/"
+find "$ROOT/opt/escapi/glue" -name __pycache__ -prune -exec rm -rf {} +
+
+# configuration
+python3 - "$SYS/glue.json" "$ROOT/etc/escapi/glue.json" "$VERSION" <<'PY'
+import json, os, sys
+cfg = json.load(open(sys.argv[1])); cfg["version"] = sys.argv[3]
+os.makedirs(os.path.dirname(sys.argv[2]), exist_ok=True)
+json.dump(cfg, open(sys.argv[2], "w"), indent=1)
+PY
+inst "$SYS/fastcarplay-settings.txt" /etc/escapi/fastcarplay-settings.txt
+
+# systemd: user session units for the escapi user, system unit for the iPod client
+for u in escapi-session.target escapi-glue.service escapi-shell.service fastcarplay.service; do
+    inst "$SYS/systemd/$u" "/home/$USER_NAME/.config/systemd/user/$u"
+done
+inst "$SYS/systemd/escapi-ipod.service" /etc/systemd/system/escapi-ipod.service
+inst "$SYS/tmpfiles-escapi.conf" /etc/tmpfiles.d/escapi.conf
+inst "$SYS/autologin/autologin.conf" /etc/systemd/system/getty@tty1.service.d/autologin.conf
+inst "$SYS/autologin/profile-labwc.sh" /etc/profile.d/escapi-labwc.sh
+inst "$SYS/sudoers-escapi" /etc/sudoers.d/escapi 440
+
+# compositor, audio, udev
+inst "$SYS/labwc/rc.xml" "/home/$USER_NAME/.config/labwc/rc.xml"
+inst "$SYS/labwc/autostart" "/home/$USER_NAME/.config/labwc/autostart" 755
+inst "$SYS/wireplumber/51-escapi.conf" \
+     "/home/$USER_NAME/.config/wireplumber/wireplumber.conf.d/51-escapi.conf"
+for r in "$SYS"/udev/*.rules; do
+    inst "$r" "/etc/udev/rules.d/$(basename "$r")"
+done
+
+# /data and the boot config (each appended once)
+mkdir -p "$ROOT/data"
+grep -q ESCAPI-DATA "$ROOT/etc/fstab" 2>/dev/null || cat "$SYS/fstab-data" >> "$ROOT/etc/fstab"
+CFG="$ROOT/boot/firmware/config.txt"
+if [ -f "$CFG" ] && ! grep -q "EscaPi" "$CFG"; then
+    { echo; echo "# --- EscaPi ---"; cat "$SYS/config.txt.fragment"; } >> "$CFG"
+fi
+
+# ownership of the user's files (the user exists inside the target root)
+if chroot "$ROOT" id -u "$USER_NAME" >/dev/null 2>&1; then
+    chroot "$ROOT" chown -R "$USER_NAME:$USER_NAME" "/home/$USER_NAME/.config"
+fi
+echo "EscaPi files installed in $ROOT ($VERSION)"

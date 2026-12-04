@@ -1,0 +1,35 @@
+#!/bin/bash
+# Build the shell, FastCarPlay, the iPod client and ipod-gadget, and install them in /opt/escapi.
+# Runs on the Pi (or in the pi-gen chroot, slowly, under emulation). Needs packages.txt.
+#   sudo pi/image/build-components.sh [WORKDIR]
+set -euo pipefail
+
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+WORK=${1:-/var/tmp/escapi-build}
+mkdir -p "$WORK" /opt/escapi/{shell,fastcarplay,ipod}
+
+fetch() {   # fetch URL DIR [REF]
+    if [ -d "$2/.git" ]; then git -C "$2" fetch -q && git -C "$2" checkout -q "${3:-origin/HEAD}"
+    else git clone -q "$1" "$2" && { [ -z "${3:-}" ] || git -C "$2" checkout -q "$3"; }; fi
+}
+
+# Shell (in this repo)
+cmake -S "$REPO/pi/shell" -B "$WORK/shell" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build "$WORK/shell"
+install -m 755 "$WORK/shell/shell" /opt/escapi/shell/shell
+
+# FastCarPlay (our fork)
+fetch https://github.com/Livinglive234/FastCarPlay.git "$WORK/FastCarPlay" origin/main
+make -C "$WORK/FastCarPlay" release
+install -m 755 "$WORK/FastCarPlay/out/app" /opt/escapi/fastcarplay/fastcarplay
+
+# iPod client (our fork)
+fetch https://github.com/Livinglive234/ipod.git "$WORK/ipod" origin/master
+(cd "$WORK/ipod" && go build -o /opt/escapi/ipod/ipod ./cmd/ipod)
+
+# ipod-gadget kernel module, through DKMS so kernel updates rebuild it.
+# TODO: written for Linux 4.x; expect patches for the Pi's current kernel (plan §7).
+fetch https://github.com/oandrew/ipod-gadget.git "$WORK/ipod-gadget"
+echo "ipod-gadget: build and load by hand for now (see pi/image/README.md)"
+
+echo "Built into /opt/escapi"

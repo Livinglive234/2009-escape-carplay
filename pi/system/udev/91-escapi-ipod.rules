@@ -1,0 +1,2 @@
+# ipod-gadget's iAP device: let the escapi user open it, and start the iPod client.
+KERNEL=="iap0", MODE="0660", GROUP="escapi", TAG+="systemd", ENV{SYSTEMD_WANTS}="escapi-ipod.service"

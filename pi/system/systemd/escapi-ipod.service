@@ -1,0 +1,12 @@
+# The iPod client: answers SYNC over /dev/iap0 (ipod-gadget) and links to glue. Started by udev
+# when /dev/iap0 appears (pi/system/udev/91-escapi-ipod.rules).
+[Unit]
+Description=EscaPi iPod client (SYNC side)
+BindsTo=dev-iap0.device
+After=dev-iap0.device
+
+[Service]
+User=escapi
+ExecStart=/opt/escapi/ipod/ipod serve --glue /run/glue/ipod.sock --write-trace /data/logs/ipod-trace.txt /dev/iap0
+Restart=always
+RestartSec=1

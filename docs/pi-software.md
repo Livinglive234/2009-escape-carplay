@@ -218,10 +218,11 @@ capture file instead of the TC358743, for working on the UI and the detector wit
 pi/
   glue/          Python package (above)
   shell/         Qt 6 / QML app
-  system/        systemd user units (escapi-session.target), labwc rc.xml + autostart,
-                 tmpfiles for /run/glue and /run/fastcarplay; later udev rules,
-                 PipeWire/WirePlumber rules, config.txt fragment, image build script
-firmware/        later: io-node/, gateway/ (ESP-IDF)
+  system/        systemd units, labwc config, udev rules, tmpfiles, WirePlumber rules,
+                 config.txt fragment, autologin, glue.json
+  image/         install.sh, build-components.sh, setup-data.sh, packages, pi-gen stage
+                 (see pi/image/README.md)
+firmware/        io-node/ (ESP-IDF, logic host-tested); later gateway/
 ```
 
 FastCarPlay stays in its own fork; the ipod client gets a small fork for the glue socket.
