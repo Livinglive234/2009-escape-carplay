@@ -3,12 +3,25 @@
 The Pi's glue service: the state machine that decides what the panel shows, where the audio
 goes and what the USB router does. Design: [docs/pi-software.md](../../docs/pi-software.md).
 
-So far: `glue/state.py` (pure logic, no I/O) with its tests, and a hand-driven simulator. The
-links to the I/O node, gateway, FastCarPlay, shell and ipod client come next.
+Done so far:
+- `glue/state.py`: the state machine (pure logic, no I/O).
+- `glue/links/`: JSON-lines links to the I/O node and the gateway (USB serial or a Unix socket),
+  and FastCarPlay (control socket and key pipe).
+- `glue/sources.py`: gets the radio onto a source, by the gateway's direct select or Media
+  presses until MS-CAN reports it.
+- `glue/main.py`: wires it all together.
+- `glue/fakes`: a fake I/O node (with a fake radio that steps sources on Media presses) and a
+  fake FastCarPlay, so the whole service runs on a laptop.
+
+Still to come: the shell link, compositor focus, the ipod client link and MS-CAN decoding.
+Until the shell exists, FastCarPlay coming up counts as "Pi ready", and nothing reports the
+Ford boot as done, so a phone never auto-shows yet.
 
 Python 3.11+, no dependencies.
 
 ```bash
-python3 -m unittest            # run the tests
-python3 -m glue.sim            # type events, see the commands
+python3 -m unittest                        # run the tests
+python3 -m glue.sim                        # type events into the state machine directly
+python3 -m glue.fakes /tmp/glue-sim        # terminal 1: the fakes (type `help`)
+python3 -m glue.main --sim /tmp/glue-sim   # terminal 2: glue against them
 ```

@@ -1,0 +1,22 @@
+# FastCarPlay settings for this build (merged into FastCarPlay's settings.txt on the Pi).
+# The key bytes must match KEYS in pi/glue/glue/links/fastcarplay.py.
+
+autoconnect = false
+control-socket-path = /run/fastcarplay/control.sock
+key-pipe-path = /run/fastcarplay/keys
+source-fps = 60
+decode-low-delay = true
+decode-fast = true
+decode-threads = 1
+decode-slice-threads = true
+# width / height: the panel's native resolution, once known
+
+key-siri = 115             # s
+key-call-accept = 97       # a
+key-call-reject = 114      # r (default 115 clashes with Siri)
+key-home = 104             # h
+key-play = 93
+key-pause = 91
+key-play-toggle = 112
+key-next = 46
+key-previous = 44

@@ -111,13 +111,16 @@ pi/glue/
 
 All JSON lines. Each link has a `hello` with a protocol version on connect.
 
+Messages to and from the ESP32s carry their type in `t` (`{"t":"mux","to":"pi"}`); FastCarPlay
+uses its own `event` / `cmd` form.
+
 **I/O node (USB serial, `/dev/io-node` via a udev rule):**
 - Pi → node: `ready`, `hb` (every 250 ms), `mux` {`radio`|`pi`}, `touch` {`factory`|`pi`},
   `usb` {mode}, `wheel` {`press` button, ms} (synthetic presses), `phone` {connected:bool},
   `shutdown-ok`.
 - Node → Pi: `ign` {on|off}, `wheel` {button, `down`|`up`|`combo`|`hold`}, `ftouch` {x, y,
   `down`|`up`} (passive factory touches), `can` {id, data} (filtered MS-CAN: source, lights,
-  doors…), `usb-detect` {vid, pid}, `shutdown` (key-off wait over), `batt` {volts}.
+  doors…), `source` {name} (until MS-CAN decoding exists), `usb-detect` {vid, pid}, `shutdown` (key-off wait over), `batt` {volts}.
 
 **Gateway (USB serial, `/dev/can-gw`):**
 - Pi → gateway: `top` {lines, icons, priority, timeout}, `top-release`, `source` {id} (direct
@@ -127,7 +130,9 @@ All JSON lines. Each link has a `hello` with a protocol version on connect.
 **Cluster node:** `text` {text, priority, timeout}.
 
 **FastCarPlay:** the existing control socket (`docs/control-socket.md` in the fork), plus new
-events from a small hook: `audio` {`call`|`nav`|`siri`|`media`, `start`|`stop`}. Keys go through
+`audio` events (in the fork's `main`): `{"event":"audio","kind":"call","start":true,"code":4}`,
+kinds `call`, `nav`, `siri`, `media`, `alert`, from the dongle's audio commands (codes 4–13,
+still to confirm on this dongle). Keys go through
 the key pipe.
 
 **Shell (Unix socket `/run/user/…/shell.sock`, glue is the server):**

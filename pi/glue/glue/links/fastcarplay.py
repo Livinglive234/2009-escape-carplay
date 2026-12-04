@@ -1,0 +1,95 @@
+"""FastCarPlay: control socket (phones, audio events) and the key pipe."""
+
+from __future__ import annotations
+
+import logging
+import os
+from typing import Callable, Optional
+
+from .. import state
+from .jsonlines import JsonLink
+
+log = logging.getLogger(__name__)
+
+# Byte values written to the key pipe; must match the key-* settings in FastCarPlay's
+# settings.txt (see pi/system/fastcarplay-settings.txt).
+KEYS = {"siri": 115, "play": 93, "pause": 91, "play-toggle": 112, "next": 46, "previous": 44,
+        "call-accept": 97, "call-reject": 114, "home": 104}
+
+
+class PhoneTracker:
+    """Turns FastCarPlay's events into state-machine events (pure, unit-tested)."""
+
+    def __init__(self) -> None:
+        self.connected = False
+
+    def events(self, msg: dict) -> list:
+        ev = msg.get("event")
+        out: list = []
+        if ev == "status":
+            phone = bool(msg.get("phone")) and bool(msg.get("dongle", True))
+            if phone and not self.connected:
+                self.connected = True
+                method = str(msg.get("method", "")).lower()
+                kind = "android-auto" if "android" in method else "carplay"
+                out.append(state.PhoneConnected(name=msg.get("name", ""), kind=kind,
+                                                wired=msg.get("wifi", 1) == 0))
+            elif not phone and self.connected:
+                self.connected = False
+                out.append(state.PhoneDisconnected())
+        elif (ev == "phone" and msg.get("connected") is False) or \
+                (ev == "dongle" and msg.get("online") is False):
+            if self.connected:
+                self.connected = False
+                out.append(state.PhoneDisconnected())
+        elif ev == "audio" and msg.get("kind") in ("call", "nav", "siri"):
+            out.append(state.AudioEvent(kind=msg["kind"], start=bool(msg.get("start"))))
+        return out
+
+    def reset(self) -> list:
+        """FastCarPlay went away: any phone is gone with it."""
+        if self.connected:
+            self.connected = False
+            return [state.PhoneDisconnected()]
+        return []
+
+
+class FastCarPlay:
+    def __init__(self, socket_path: str, key_pipe: str, emit: Callable[[object], None],
+                 on_up: Optional[Callable[[], None]] = None):
+        self.key_pipe = key_pipe
+        self.emit = emit
+        self.tracker = PhoneTracker()
+        self.link = JsonLink("fastcarplay", socket_path, self._on_line,
+                             on_up=on_up, on_down=self._on_down)
+
+    async def run(self) -> None:
+        await self.link.run()
+
+    def _on_line(self, msg: dict) -> None:
+        if "ok" in msg and msg.get("ok") is False:
+            log.warning("fastcarplay: %s failed: %s", msg.get("cmd"), msg.get("error"))
+        for ev in self.tracker.events(msg):
+            self.emit(ev)
+
+    def _on_down(self) -> None:
+        for ev in self.tracker.reset():
+            self.emit(ev)
+
+    def command(self, cmd: str, **args) -> bool:
+        return self.link.send({"cmd": cmd, **args})
+
+    def key(self, name: str) -> None:
+        code = KEYS.get(name)
+        if code is None:
+            log.warning("no key byte for %s", name)
+            return
+        try:
+            fd = os.open(self.key_pipe, os.O_WRONLY | os.O_NONBLOCK)
+        except OSError as e:          # no reader: FastCarPlay not running
+            log.warning("key pipe: %s", e)
+            return
+        try:
+            os.write(fd, bytes([code]))
+        finally:
+            os.close(fd)

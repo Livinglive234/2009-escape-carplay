@@ -1,0 +1,188 @@
+"""Fake I/O node, FastCarPlay and key pipe, for running glue on a laptop.
+
+    python3 -m glue.fakes /tmp/glue-sim      # terminal 1
+    python3 -m glue.main --sim /tmp/glue-sim # terminal 2
+
+Then type into terminal 1 (`help` lists the commands). What glue sends to each fake is printed.
+The fake radio steps through its sources on each Media press, like the real one should.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+
+SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
+
+HELP = """\
+I/O node:     ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
+FastCarPlay:  phone <name> [wired]   phone off   call|nav|siri start|stop   dongle off
+other:        state   help   quit"""
+
+
+class Fakes:
+    def __init__(self, run_dir: str):
+        self.dir = run_dir
+        self.io_clients: list[asyncio.StreamWriter] = []
+        self.fcp_clients: list[asyncio.StreamWriter] = []
+        self.source = "fm"
+        self.phone: dict | None = None
+        self.mux = self.touch = self.usb = "?"
+        self.hb = 0
+
+    # --- servers ---
+
+    async def serve(self) -> None:
+        os.makedirs(self.dir, exist_ok=True)
+        for name in ("io-node.sock", "fastcarplay.sock", "keys"):
+            try:
+                os.unlink(os.path.join(self.dir, name))
+            except FileNotFoundError:
+                pass
+        io = await asyncio.start_unix_server(self._io_client, os.path.join(self.dir, "io-node.sock"))
+        fcp = await asyncio.start_unix_server(self._fcp_client,
+                                              os.path.join(self.dir, "fastcarplay.sock"))
+        os.mkfifo(os.path.join(self.dir, "keys"))
+        print(f"fakes listening in {self.dir}\n{HELP}")
+        async with io, fcp:
+            await asyncio.gather(self._keys(), self._stdin())
+
+    async def _io_client(self, r, w) -> None:
+        self.io_clients.append(w)
+        self._send(self.io_clients, {"t": "hello", "v": 1})
+        self._send(self.io_clients, {"t": "ign", "on": True})
+        self._send(self.io_clients, {"t": "source", "source": self.source})
+        try:
+            while line := await r.readline():
+                self._from_glue_to_io(json.loads(line))
+        finally:
+            self.io_clients.remove(w)
+
+    async def _fcp_client(self, r, w) -> None:
+        self.fcp_clients.append(w)
+        self._send([w], self._status())
+        try:
+            while line := await r.readline():
+                msg = json.loads(line)
+                print(f"[fastcarplay] <- {msg}")
+                self._send([w], {"ok": True, "cmd": msg.get("cmd")})
+        finally:
+            self.fcp_clients.remove(w)
+
+    async def _keys(self) -> None:
+        path = os.path.join(self.dir, "keys")
+        loop = asyncio.get_running_loop()
+        while True:
+            data = await loop.run_in_executor(None, _read_fifo, path)
+            for b in data:
+                print(f"[key pipe] <- {b}" + (" (siri)" if b == 115 else ""))
+
+    # --- glue -> fakes ---
+
+    def _from_glue_to_io(self, msg: dict) -> None:
+        t = msg.get("t")
+        if t == "hb":
+            self.hb += 1
+            return
+        if t == "mux":
+            self.mux = msg["to"]
+        elif t == "touch":
+            self.touch = msg["to"]
+        elif t == "usb":
+            self.usb = msg["mode"]
+        elif t == "wheel" and msg.get("button") == "media":
+            i = SOURCES.index(self.source) if self.source in SOURCES else 0
+            self.source = SOURCES[(i + 1) % len(SOURCES)]
+            print(f"[radio] Media press -> {self.source}")
+            asyncio.get_running_loop().call_later(
+                0.3, self._send, self.io_clients, {"t": "source", "source": self.source})
+            return
+        print(f"[io-node] <- {msg}")
+
+    # --- typed commands ---
+
+    async def _stdin(self) -> None:
+        loop = asyncio.get_running_loop()
+        while True:
+            line = await loop.run_in_executor(None, sys.stdin.readline)
+            if not line:
+                return
+            try:
+                self._command(line.split())
+            except (IndexError, ValueError) as e:
+                print(f"? {e}")
+
+    def _command(self, w: list[str]) -> None:
+        if not w:
+            return
+        io = lambda **m: self._send(self.io_clients, m)
+        fcp = lambda **m: self._send(self.fcp_clients, m)
+        match w:
+            case ["help"]:
+                print(HELP)
+            case ["quit"]:
+                os._exit(0)
+            case ["state"]:
+                print(f"mux={self.mux} touch={self.touch} usb={self.usb} source={self.source} "
+                      f"phone={self.phone and self.phone['name']} heartbeats={self.hb}")
+            case ["ign", on]:
+                io(t="ign", on=on == "on")
+            case ["combo"]:
+                io(t="wheel", button="combo", ev="combo")
+            case ["hold"]:
+                io(t="wheel", button="voice", ev="hold")
+            case ["voice"]:
+                io(t="wheel", button="voice", ev="down")
+            case ["source", name]:
+                self.source = name
+                io(t="source", source=name)
+            case ["usb", "apple"]:
+                io(t="usb-detect", vid=0x05AC, pid=0x12A8)
+            case ["usb", "stick"]:
+                io(t="usb-detect", vid=0x0781, pid=0x5581, **{"class": "storage"})
+            case ["keyoff"]:
+                io(t="shutdown")
+            case ["phone", "off"]:
+                self.phone = None
+                fcp(event="phone", connected=False)
+            case ["phone", name, *rest]:
+                self.phone = {"name": name, "wifi": 0 if rest == ["wired"] else 1}
+                fcp(**self._status())
+            case ["dongle", "off"]:
+                self.phone = None
+                fcp(event="dongle", online=False)
+            case [kind, ("start" | "stop") as s] if kind in ("call", "nav", "siri"):
+                code = {"call": 4, "nav": 6, "siri": 8}[kind] + (s == "stop")
+                fcp(event="audio", kind=kind, start=s == "start", code=code)
+            case _:
+                print("? unknown; type help")
+
+    def _status(self) -> dict:
+        if not self.phone:
+            return {"event": "status", "dongle": True, "phone": False}
+        return {"event": "status", "dongle": True, "phone": True, "name": self.phone["name"],
+                "method": "CarPlay", "wifi": self.phone["wifi"]}
+
+    @staticmethod
+    def _send(clients, msg: dict) -> None:
+        for w in clients:
+            w.write((json.dumps(msg) + "\n").encode())
+
+
+def _read_fifo(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def main() -> None:
+    run_dir = sys.argv[1] if len(sys.argv) > 1 else "/tmp/glue-sim"
+    try:
+        asyncio.run(Fakes(run_dir).serve())
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
