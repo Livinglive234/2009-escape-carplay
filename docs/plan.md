@@ -439,11 +439,17 @@ sources, so CarPlay's navigation prompts are only heard there.
      the caller on the top display (through the gateway).
   4. **Back:** on `call-stop`, Media presses until the noted source (FM) is active again. If you
      changed the source yourself during the call, stay where you put it.
-  - Faster later: once the ACM's source-select message is decoded, the gateway can send it
-    directly instead of stepping through sources with Media presses.
-- **Nav prompts while on FM:** optional, same mechanism on `nav-start` / `nav-stop`. Off by
-  default, since a switch for each prompt means a few seconds of cycling sources; worth
-  trying only if the direct CAN source select works.
+  - Once the direct source select below works, calls use it instead of Media presses.
+- **Direct source select (gateway):** if the logs show a message that selects the ACM's source
+  (for example from the front controls or SYNC), the gateway sends it on the ACM's side of the
+  bus: an immediate switch to SYNC/USB and back, no cycling. **The features below need this;
+  with only Media presses they stay off.**
+  - **Nav prompts on FM:** on `nav-start`, switch to SYNC/USB, play the prompt, and on
+    `nav-stop` switch back to FM (same station).
+  - **Siri / Google Assistant on FM:** the same around `siri-start` / `siri-stop`.
+  - **Calls:** ring and call heard at once instead of after a few presses.
+  - Test it in the car: time a switch both ways, and check FM comes back on the same station
+    with no long mute. If a switch isn't close to instant, keep these off.
 - Choosing FM or disc on the factory screen works as normal.
 
 ### AUX fallback
