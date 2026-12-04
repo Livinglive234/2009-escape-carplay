@@ -427,12 +427,26 @@ car harness C240A/B ──► [ interposer ] ──► ACM (radio)
 
 ### What the intercept board does
 
-With the SWC lines going through the I/O node **in series**, it decides what the radio sees:
-- **Factory mode:** each press is reproduced to the radio. Behaves as stock.
-- **CarPlay mode:** chosen presses are **swallowed** and sent to the Pi instead. For example,
-  Voice triggers Siri without SYNC also starting voice recognition, and a long press of a
-  spare button switches between the factory and Pi screens.
+With the SWC lines going through the I/O node **in series** whenever it's running, it decides
+what the radio sees. Only chosen presses are stopped; every other press is reproduced to the
+radio for as long as it's held, so Vol, Seek and the rest work as normal in every mode.
+- **Factory mode:** every press is reproduced, except **holding Voice**.
+- **CarPlay mode:** as factory, plus chosen presses are **swallowed** and sent to the Pi. For
+  example, Voice triggers Siri without SYNC also starting voice recognition.
 - **Synthetic presses:** Media for automatic source switching.
+
+**Holding Voice opens CarPlay pairing** (in any mode, once the Pi is up):
+- The I/O node can't know a press will be long until it has lasted a while, so **Voice is held
+  back**: nothing reaches the radio while it's down.
+- Released before the threshold (~1 s): it's a short press, and the I/O node sends a normal
+  Voice tap to the radio. SYNC voice recognition starts as usual, just slightly later (on
+  release instead of on press).
+- Held past the threshold: it's swallowed. The Pi switches the screen to its pairing page and
+  sends `pair` to the dongle (see [Phone management](#10-phone-management)).
+- Anything SYNC does on a *held* Voice press is lost (check whether SYNC uses one).
+- Pi not up, or I/O node off: bypass relay off, wheel wired straight to the radio, stock
+  behaviour, no pairing shortcut.
+- Other buttons aren't held back, so they pass through with no extra delay.
 
 Circuit, per SWC pair:
 1. **Wheel side:** with the wheel disconnected from the radio, the I/O node supplies its own
@@ -572,6 +586,10 @@ JSON lines back:
 **Phones page:** paired phones with the connected one and the in-range ones marked; tap to
 connect (switch); reorder priority; autoconnect toggle per phone; forget; pair a new phone with
 on-screen instructions. Big buttons, one tap to switch while driving.
+
+**Pairing shortcut:** holding the wheel's Voice button opens the pairing page and puts the
+dongle in pairing mode, from any screen (see
+[Steering-wheel buttons](#8-steering-wheel-buttons-and-the-interposer-harness)).
 
 **Fallback if the dongle ignores type 17 or the list rewrite:** switch by `disconnect` and
 blocking the current phone on the Pi for a minute (the dongle then takes the next phone in

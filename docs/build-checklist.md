@@ -64,6 +64,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] Intercept board: wheel-side ADC inputs, optoMOS + resistor per button through an
       MCP23017, idle resistance, bypass relay to stock.
 - [ ] Test pass-through mode, swallowing, and a synthetic Media press.
+- [ ] Hold Voice → pairing page and `pair`; a short Voice press still starts SYNC voice
+      recognition (on release). Check whether SYNC uses a held Voice press.
 
 ## 6. Video ([plan §5](plan.md#5-video))
 - [ ] Choose the converter to HDMI and the split for the panel interface.
