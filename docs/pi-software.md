@@ -140,7 +140,7 @@ the key pipe.
 **Shell (Unix socket `/run/user/…/shell.sock`, glue is the server):**
 - Glue → shell: `music-key` {key}, `music-pause`, `page` {name}, `overlay` {on|off}, `phones` {dongle, connected, connecting,
   phones: [{address, name, autoconnect, inrange, connected}] in priority order}, `status` {phone, source,
-  call…}, `music` {library, now playing}.
+  call…}.
 - Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music` {title, artist, album, duration_ms, position_ms, playing}, `ford-boot-done`.
 
 **ipod client (Unix socket `/run/glue/ipod.sock`, glue is the server):** glue → client `track`
