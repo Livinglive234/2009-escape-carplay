@@ -62,6 +62,7 @@ private:
     QString m_root;
     QList<Track> m_tracks;
     int m_current = -1;
+    bool m_switching = false;   // between tracks while playing: still counts as playing
     QMediaPlayer m_player;
     QAudioOutput m_output;
     QTimer m_scan;

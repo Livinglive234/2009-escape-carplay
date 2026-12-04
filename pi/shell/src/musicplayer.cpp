@@ -15,7 +15,11 @@ MusicPlayer::MusicPlayer(const QString &root, QObject *parent)
 {
     m_player.setAudioOutput(&m_output);
 
-    connect(&m_player, &QMediaPlayer::playbackStateChanged, this, [this] {
+    connect(&m_player, &QMediaPlayer::playbackStateChanged, this, [this](QMediaPlayer::PlaybackState s) {
+        if (s == QMediaPlayer::PlayingState)
+            m_switching = false;
+        else if (m_switching)
+            return;                                         // the stop inside a track switch
         emit playingChanged();
         report();
     });
@@ -72,6 +76,7 @@ void MusicPlayer::rescan()
         if (m_tracks[i].path == playingPath)
             m_current = i;
     if (m_current < 0 && !playingPath.isEmpty()) {
+        m_switching = false;
         m_player.stop();                                    // the stick went away
         m_player.setSource(QUrl());
         emit trackChanged();
@@ -110,7 +115,7 @@ QString MusicPlayer::album() const
 
 bool MusicPlayer::playing() const
 {
-    return m_player.playbackState() == QMediaPlayer::PlayingState;
+    return m_switching || m_player.playbackState() == QMediaPlayer::PlayingState;
 }
 
 void MusicPlayer::play(int index)
@@ -118,6 +123,7 @@ void MusicPlayer::play(int index)
     if (index < 0 || index >= m_tracks.size())
         return;
     if (index != m_current) {
+        m_switching = playing();
         m_current = index;
         m_player.setSource(QUrl::fromLocalFile(m_tracks[index].path));
         emit trackChanged();
@@ -153,6 +159,7 @@ void MusicPlayer::prev()
 
 void MusicPlayer::pause()
 {
+    m_switching = false;
     m_player.pause();
 }
 
