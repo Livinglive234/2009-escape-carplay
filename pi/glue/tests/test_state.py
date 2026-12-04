@@ -196,6 +196,9 @@ class Calls(unittest.TestCase):
         self.assertEqual(out, [])
         b = ready(direct_source_select=True)
         b.handle(SourceChanged("fm"))
+        self.assertEqual(b.handle(AudioEvent("nav", start=True)), [])   # off until chosen
+        b.handle(AudioEvent("nav", start=False))
+        b.settings.nav_cut_in = True
         out = b.handle(AudioEvent("nav", start=True))
         self.assertTrue(has(out, SelectSource(SYNC_USB)))
         out = b.handle(AudioEvent("nav", start=False))

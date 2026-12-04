@@ -52,7 +52,7 @@ class Settings:
     wired_phone_timeout: float = 10.0      # s for a wired phone session to start
     call_screen: bool = True               # show CarPlay's call screen on a call
     direct_source_select: bool = False     # gateway can switch sources instantly
-    nav_cut_in: bool = True                # nav prompts on other sources (needs the above)
+    nav_cut_in: bool = False               # nav prompts on other sources (needs the above; the driver turns it on)
     startup_autoshow: bool = True          # show the phone at start-up if it connects
 
 
