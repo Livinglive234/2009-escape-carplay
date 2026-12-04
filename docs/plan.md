@@ -47,8 +47,8 @@ The block diagram is in the [README](../README.md#architecture).
 
 The Pi is a second head unit. The panel shows either the factory picture or the Pi's output;
 the Pi switches between its own pages (CarPlay, your screens, settings) internally. On SYNC
-screens the Pi shows the captured factory picture with a CarPlay icon added, and tapping the
-icon brings up CarPlay.
+screens the Pi shows the captured factory picture with one extra button added (the
+software's name, styled like any other SYNC button), and tapping it opens the Pi's screens.
 
 ---
 
@@ -162,7 +162,7 @@ device support, so they can't act as a USB touchscreen.
 
 Jobs:
 - **Touch:** resistive touch controller presented to the Pi as a USB HID touchscreen
-  (TinyUSB), plus passive reading of factory touches for the CarPlay icon (see
+  (TinyUSB), plus passive reading of factory touches for the SYNC-screen button (see
   [Touch](#6-touch)).
 - **Switches:** video mux, touch switch and USB router selects, with the watchdog.
 - **Steering-wheel interposer:** reads the wheel's buttons and drives the radio side (see
@@ -220,7 +220,7 @@ Jobs:
 2. The Pi boots (15–30 s). The I/O node ignores switch requests until the Pi says it's ready.
 3. When its UI has rendered a full frame, the Pi sends `READY` over USB serial, then a
    heartbeat every ~250 ms.
-4. Switching to the Pi takes a user action (the CarPlay icon, a wheel button or the physical
+4. Switching to the Pi takes a user action (the SYNC-screen button, a wheel button or the physical
    button) or an event you choose.
 5. **Watchdog:** if the heartbeat stops for ~1 s, or on USB disconnect or key-off, the I/O node
    switches everything back to stock.
@@ -266,16 +266,17 @@ radio video ──┬───────────────────�
   unpowered. For analog RGB, a relay's normally closed contacts are the strongest fail-safe.
   Switch during vertical blanking where possible.
 
-### CarPlay icon on SYNC screens
+### The button on SYNC screens
 
-The Pi draws a CarPlay icon, styled like the SYNC UI, **only while a SYNC screen is open**.
-Tapping it brings up the Pi's screens.
+The Pi draws one extra button, **only while a SYNC screen is open**. It's not a CarPlay logo:
+its label is the name given to this software, in SYNC's own font, colours and button shape, so
+it looks like just another SYNC button. Tapping it opens the Pi's screens.
 
 **Detecting the SYNC screen.** The capture chain gets every factory frame, even while the mux
 shows the radio directly.
 - **Template match** on a small fixed region only SYNC screens have (the SYNC header or logo),
-  with references for day and night colours and for each SYNC screen that shows the icon.
-- **Per-frame gating:** the Pi checks each frame before drawing the icon on it, so the icon
+  with references for day and night colours and for each SYNC screen that shows the button.
+- **Per-frame gating:** the Pi checks each frame before drawing the button on it, so the button
   never appears over a non-SYNC screen, not even for one frame.
 - **Optional CAN check:** also require the active source to be SYNC.
 - Checking a small region at 30 fps costs almost nothing.
@@ -287,27 +288,27 @@ shows the radio directly.
 | Other factory screens | Radio direct, no delay | Through the Pi, 1–3 frames (~16–50 ms) delay |
 | Mux switching | When a SYNC screen opens and closes | Once, after boot |
 | Visible effect | Possible flicker or blank frame at each switch | None after boot |
-| Icon appears | Detection plus a mux switch (~50–100 ms) | Next frame |
+| Button appears | Detection plus a mux switch (~50–100 ms) | Next frame |
 
 Start with A. If the switching flicker bothers you on the real panel, change to B.
 
 **Entering CarPlay:**
-1. A SYNC screen is open; the Pi is driving the panel with the icon drawn.
+1. A SYNC screen is open; the Pi is driving the panel with the button drawn.
 2. The touch switch stays on the factory controller, so the SYNC UI works normally, and the I/O
    node reads touches passively.
-3. A tap in the icon's zone: the I/O node tells the Pi, which switches from "factory + icon" to
-   CarPlay. No mux switch, so no flicker.
+3. A tap on the button: the I/O node tells the Pi, which switches from "factory + button" to
+   its own screens (CarPlay or the home page). No mux switch, so no flicker.
 4. The touch switch moves to the I/O node (USB HID to the Pi).
 5. A "Factory" button on the Pi's screen (or the physical button) returns to the factory
    picture, and the mux goes back to radio direct when you leave the SYNC screen.
 
-**Placing the icon:** the factory controller still sees the tap, so put the icon over an area
+**Placing the button:** the factory controller still sees the tap, so put the button over an area
 that's **dead on every SYNC screen** it appears on (a title bar, logo or empty margin).
 Photograph each SYNC screen, day and night, to choose the spot and copy the style. If no spot
 is dead on all of them, only show it where one is.
 
-**Fail-safe:** detection only ever adds the icon. Pi off, booting or crashed means radio
-direct, no icon, factory as stock.
+**Fail-safe:** detection only ever adds the button. Pi off, booting or crashed means radio
+direct, no button, factory as stock.
 
 ---
 
@@ -323,7 +324,7 @@ The factory controller and the Pi's controller can't both drive the same 4 resis
 - **Factory mode:** the I/O node's same 4 pins (on the panel side of the switch) go
   high-impedance and **read** the voltages while the factory controller drives the panel. It
   has to sample in step with the controller's X/Y drive phases, so capture those phases first
-  (logic analyzer, ideally a scope). That's how taps on the CarPlay icon are detected.
+  (logic analyzer, ideally a scope). That's how taps on the SYNC-screen button are detected.
 - Develop the firmware on a cheap 4-wire resistive panel before the teardown.
 
 ---
@@ -768,7 +769,7 @@ anything. First test in the car: replay one captured frame and see the display c
 |---|---|---|
 | Panel part number, interface, resolution, timing | Teardown; timing in the car | Video hardware, Pi output |
 | Touch type and drive voltage | Teardown; voltage in the car, meter / logic analyzer | Touch switch, I/O node pins |
-| Factory touch drive phases | Logic analyzer or scope, in the car | Passive icon taps |
+| Factory touch drive phases | Logic analyzer or scope, in the car | Passive button taps |
 | Does SYNC accept the emulated iPod? What iAP answers does it need? | iPod test, trace | Audio path (else AUX) |
 | Active-source message on MS-CAN; what the ACM sends SYNC per button | CAN logging | Auto source switching |
 | Does a short Media press cycle sources? | Try it while logging | Auto source switching |

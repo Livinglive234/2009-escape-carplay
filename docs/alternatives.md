@@ -52,7 +52,7 @@ already delivers steady audio over USB), a Menu key for phone ↔ own screens, a
 
 ## Bringing up the Pi from the factory screen
 
-The chosen design is the CarPlay icon drawn by the Pi on SYNC screens (Pi capture). Others:
+The chosen design is the SYNC-style button drawn by the Pi on SYNC screens (Pi capture). Others:
 
 | Option | Notes |
 |---|---|

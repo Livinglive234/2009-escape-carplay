@@ -79,7 +79,7 @@ Powered (in the car):
 - [ ] 3.3V/5V rails (for powering the mux and touch switch from the radio side); heat after a
       long run.
 - [ ] GPS antenna bias voltage (plan §3).
-- [ ] Photograph every SYNC screen, day and night: icon style and a dead spot for it.
+- [ ] Photograph every SYNC screen, day and night: button style (font, colours, shape) and a dead spot for the extra button.
 
 ## 5. Interposer harness ([plan §8](plan.md#8-steering-wheel-buttons-and-the-interposer-harness))
 - [ ] Factory radio pigtail (female) + aftermarket Ford harness (male), joined pin-for-pin.
@@ -99,14 +99,14 @@ Powered (in the car):
 - [ ] TC358743 capture on the Pi 5 (in the car, radio running): check it accepts the panel's timing.
 - [ ] Pi output at the panel's exact native timing (DPI direct, or HDMI → converter).
 - [ ] Mux powered from the radio side, default radio direct; switch during vertical blanking.
-- [ ] SYNC screen detection (template match, day and night), per-frame gating of the icon.
+- [ ] SYNC screen detection (template match, day and night), per-frame gating of the button.
 - [ ] Design A on the real panel; switch to B if the mux switching flickers.
 
 ## 7. Touch ([plan §6](plan.md#6-touch))
 - [ ] Develop on a spare 4-wire resistive panel first.
 - [ ] Touch switch, default factory, powered from the radio side.
 - [ ] I/O node as a USB HID resistive touchscreen in Pi mode.
-- [ ] Passive reading in factory mode; taps on the CarPlay icon enter CarPlay.
+- [ ] Passive reading in factory mode; taps on the SYNC-screen button open the Pi's screens.
 
 ## 8. Audio integration ([plan §7](plan.md#7-audio))
 - [ ] FastCarPlay audio through PipeWire to `iPodUSB`; SYNC Seek and play/pause into the key
