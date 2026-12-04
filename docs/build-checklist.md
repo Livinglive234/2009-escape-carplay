@@ -126,7 +126,7 @@ Powered (in the car):
       the active-source message shows SYNC).
 - [ ] FastCarPlay hook: dongle call / Siri / nav audio commands as control-socket events.
 - [ ] Call on AM/FM, CD and SiriusXM: cut to SYNC/USB on ring, back to the same source on
-      hang-up (unless the source was changed).
+      hang-up; a source change during the call is switched straight back to SYNC/USB.
 - [ ] From the logs: a source-select message for the ACM. If found, gateway sends it; time the
       switch both ways. Only if near-instant: nav prompts on any source.
 - [ ] Siri / Google Assistant from a held Voice press on any screen, with the automatic switch to

@@ -437,11 +437,13 @@ sources, so CarPlay's navigation prompts are only heard there.
      the I/O node press Media until SYNC/USB is active. The ring gives a few seconds for this.
   3. **Screen (optional):** for an incoming call, show CarPlay's call screen on the panel, and
      the caller on the top display (through the gateway).
-  4. **Back:** on `call-stop`, return to whatever was playing before (the noted source: AM/FM
-     band and station, CD, SiriusXM channel), with Media presses until MS-CAN shows it active
-     again. The radio keeps each source's own state (station, disc track, channel), so going
-     back to the source is enough. If you changed the source yourself during the call, stay
-     where you put it.
+  4. **During the call the source stays on SYNC/USB.** If it changes (a source button on the
+     factory screen, a Media press), the system switches straight back, since any other source
+     would cut the call audio.
+  5. **Back:** on `call-stop`, return to whatever was playing before the call (the noted
+     source: AM/FM band and station, CD, SiriusXM channel), with Media presses until MS-CAN
+     shows it active again. The radio keeps each source's own state (station, disc track,
+     channel), so going back to the source is enough.
   - Once the direct source select below works, calls use it instead of Media presses.
 - **Direct source select (gateway):** if the logs show a message that selects the ACM's source
   (for example from the front controls or SYNC), the gateway sends it on the ACM's side of the
@@ -682,7 +684,8 @@ JSON lines back:
 - **Stored:** each phone's name, address, priority and an autoconnect on/off flag.
 - `autoconnect = false` in FastCarPlay, so the dongle doesn't just grab the last phone.
 - **At start and after a disconnect:** `inrange`, then `connect` the highest-priority enabled
-  phone that's in range; move on to the next on `device-not-found` or `connect-failed`.
+  phone that's in range (what the panel shows once one connects is in
+  [What shows at start-up](#what-shows-at-start-up)); move on to the next on `device-not-found` or `connect-failed`.
 - **Wired always wins:** a phone in the console port goes to the Carlinkit and takes over.
 
 **Phones page:** paired phones with the connected one and the in-range ones marked; tap to
