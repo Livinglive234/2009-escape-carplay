@@ -129,9 +129,12 @@ Changes on our fork:
 
 Still to add: a Pi 5 example `settings.txt` and a systemd service.
 
-**Your own screens:** a lightweight Wayland compositor (for example labwc) with full-screen
-windows for FastCarPlay, your own UI app (Qt/QML, Flutter, or a web page in a kiosk browser) and
-the factory-capture view. The glue service raises the right one. Match the factory look:
+The software design (processes, glue state machine, message sets, OS) is in
+[pi-software.md](pi-software.md).
+
+**Your own screens:** a lightweight Wayland compositor (labwc) with full-screen
+windows for FastCarPlay and the shell (Qt 6 / QML: your own pages and the factory-capture
+view). The glue service (Python) raises the right one. Match the factory look:
 photograph the factory screens (fonts, colours, button shapes, status bar) and build the
 theme from them. FastCarPlay's idle screen can match too (`src/resource/background.bmp`,
 `font.ttf`). Keep everything at the panel's native resolution so text stays sharp.

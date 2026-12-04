@@ -82,6 +82,7 @@ The biggest unknowns, all listed with how to answer them in
 ## Docs
 
 - [docs/plan.md](docs/plan.md): system design, by subsystem
+- [docs/pi-software.md](docs/pi-software.md): Pi software design (processes, state machine, links)
 - [docs/build-checklist.md](docs/build-checklist.md): build steps in order
 - [docs/shopping-list.md](docs/shopping-list.md): parts and tools, with a wishlist
 - [docs/connectors.md](docs/connectors.md): factory connector pinouts
