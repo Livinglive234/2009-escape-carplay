@@ -15,7 +15,7 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 ## 1. CarPlay on the bench ([plan §3](plan.md#3-raspberry-pi-and-software), [§10](plan.md#10-phone-management))
 - [ ] Pi 5 (4 GB), Active Cooler, high-endurance microSD, USB mic; the small HDMI screen as the
       test screen.
-- [ ] Build FastCarPlay from the fork's `escape` branch; udev rule for the dongle; PipeWire.
+- [ ] Build FastCarPlay from the fork's `main` branch; udev rule for the dongle; PipeWire.
 - [ ] Update the dongle firmware once, record the version (message type 204), then freeze it.
 - [ ] Confirm the dongle is found automatically and links cleanly (the two USB fixes).
 - [ ] Wireless and wired CarPlay / Android Auto: video, audio, touch, mic, nav prompts over
@@ -26,7 +26,7 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
       first?), `forget` (still gone after a power cycle?), `pair`.
 - [ ] Find which dongle port takes a wired phone.
 - [x] Find the dongle messages for connecting a specific phone and forgetting one (AutoKit).
-- [x] Control socket written (fork, `escape` branch).
+- [x] Control socket written (merged into the fork's `main`).
 - [ ] Pi 5 example `settings.txt` and a systemd service on the fork.
 - [ ] Glue service: autoconnect order. Phones page: priority, autoconnect per phone, switch,
       forget, pair.

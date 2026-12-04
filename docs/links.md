@@ -1,7 +1,7 @@
 # References
 
 ## CarPlay software
-- FastCarPlay fork for this build (`escape` branch): https://github.com/Livinglive234/FastCarPlay
+- FastCarPlay fork for this build (`main` branch): https://github.com/Livinglive234/FastCarPlay
 - FastCarPlay upstream: https://github.com/niellun/FastCarPlay
 - mbt28/FastCarPlay (source of two USB fixes on our branch; now native, no dongle): https://github.com/mbt28/FastCarPlay
 - carlinkit-cxx (alternative, worth watching): https://github.com/jwinarske/carlinkit-cxx

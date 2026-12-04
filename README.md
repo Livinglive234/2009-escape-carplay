@@ -36,7 +36,7 @@ Cluster (separate project)
 
 - **CarPlay host:** Carlinkit CPC200-CCPA (wired and wireless CarPlay and Android Auto) with
   [FastCarPlay](https://github.com/niellun/FastCarPlay) on a **Raspberry Pi 5, 4 GB**. Our
-  changes are on the `escape` branch of
+  changes are on the `main` branch of
   [Livinglive234/FastCarPlay](https://github.com/Livinglive234/FastCarPlay).
 - **Phone management:** the Pi keeps the autoconnect order and can switch or forget wireless
   phones through FastCarPlay's control socket, using dongle messages found in Carlinkit's

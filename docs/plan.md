@@ -115,7 +115,7 @@ Carlinkit on a Pi port.
 ### Software
 
 **CarPlay client: FastCarPlay**, from our fork
-([Livinglive234/FastCarPlay](https://github.com/Livinglive234/FastCarPlay), `escape` branch).
+([Livinglive234/FastCarPlay](https://github.com/Livinglive234/FastCarPlay), `main` branch).
 Upstream is [niellun/FastCarPlay](https://github.com/niellun/FastCarPlay) (C++, SDL2, FFmpeg,
 libusb, GPL-3.0).
 - Light: runs on a Pi Zero 2 W and starts in about a second.
