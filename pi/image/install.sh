@@ -19,6 +19,7 @@ rm -rf "$ROOT/opt/escapi/glue"
 mkdir -p "$ROOT/opt/escapi/glue"
 cp -r "$REPO/pi/glue/glue" "$ROOT/opt/escapi/glue/"
 find "$ROOT/opt/escapi/glue" -name __pycache__ -prune -exec rm -rf {} +
+rm -rf "$ROOT/opt/escapi/glue/glue/fakes" "$ROOT/opt/escapi/glue/glue/sim.py"   # laptop-only
 
 # configuration
 python3 - "$SYS/glue.json" "$ROOT/etc/escapi/glue.json" "$VERSION" <<'PY'

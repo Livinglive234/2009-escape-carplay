@@ -1,6 +1,5 @@
-# Files that run or are read on Linux (the Pi, pi-gen, ESP-IDF) keep LF line endings even in a
-# Windows checkout with core.autocrlf, or bash/systemd/udev reject them.
-*.sh            text eol=lf
-*.py            text eol=lf
-pi/image/**     text eol=lf
-pi/system/**    text eol=lf
+* text=auto eol=lf
+# Every checkout uses LF (the Pi, pi-gen and ESP-IDF read these files on Linux; keeps the
+# version string clean on Windows checkouts too).
+*.png binary
+*.jpg binary
