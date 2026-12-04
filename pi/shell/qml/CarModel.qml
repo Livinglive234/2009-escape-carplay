@@ -11,30 +11,63 @@ Item {
     id: root
     property var doors: []                 // open: fl fr rl rr liftgate glass hood
     property bool showcase: false          // slow idle drift when nothing is open (Car page)
+    property var tpms: ({})                // wheel -> {psi, temp_c}
+    property bool showTyres: false         // pressures on the tyres as they face the screen
+    property real lowPsi: 28
     function isOpen(d) { return doors.indexOf(d) >= 0 }
+    function isLow(w) { return tpms[w] !== undefined && tpms[w].psi < lowPsi }
+    readonly property var lowTyres: ["fl", "fr", "rl", "rr"].filter(w => isLow(w))
+
+    // Each wheel: where it sits and where the camera goes to face it
+    readonly property var wheels: ({
+        fl: { pos: Qt.vector3d(-86, 35, -135), yaw: -105 },
+        fr: { pos: Qt.vector3d(86, 35, -135), yaw: 105 },
+        rl: { pos: Qt.vector3d(-86, 35, 140), yaw: -75 },
+        rr: { pos: Qt.vector3d(86, 35, 140), yaw: 75 } })
+    // How squarely a wheel faces the camera, 0..1 (left wheels face -X, right +X)
+    function facing(w) {
+        const side = w === "fl" || w === "rl" ? -1 : 1
+        return Math.max(0, side * Math.sin(orbit.yaw * Math.PI / 180))
+    }
+    // Swing round to the first low tyre (the Car page calls this when it opens)
+    function showLowTyre() {
+        if (doors.length === 0 && lowTyres.length > 0) {
+            orbit.yaw = nearest(wheels[lowTyres[0]].yaw, orbit.yaw)
+            orbit.pitch = -12
+        }
+    }
 
     // Where the camera goes for each door (yaw around the car; 0 = behind, -90 = left side).
     readonly property var doorYaw: ({ fl: -125, fr: 125, rl: -65, rr: 65,
                                       liftgate: 0, glass: 0, hood: 180 })
-    readonly property real restYaw: 30
+    readonly property real restYaw: 0
     readonly property real restPitch: -20
 
     // Target view: one opening -> face it; several -> look from above; none -> rest.
     function targetYaw() {
+        if (doors.length === 0 && lowTyres.length > 0)
+            return wheels[lowTyres[0]].yaw           // a low tyre stays in view
         if (doors.length === 1)
             return doorYaw[doors[0]] !== undefined ? doorYaw[doors[0]] : restYaw
         return doors.length > 1 ? 0 : restYaw
     }
-    function targetPitch() { return doors.length > 1 ? -70 : (doors.length === 1 ? -14 : restPitch) }
+    function targetPitch() {
+        if (doors.length > 1) return -70
+        if (doors.length === 1) return -14
+        return lowTyres.length ? -12 : restPitch
+    }
 
     // Take the short way round from where the camera is now.
     function nearest(target, current) { return target + 360 * Math.round((current - target) / 360) }
+    onLowTyresChanged: if (doors.length === 0) { orbit.yaw = nearest(targetYaw(), orbit.yaw)
+                                                 orbit.pitch = lowTyres.length ? -12 : restPitch }
     onDoorsChanged: {
         orbit.yaw = nearest(targetYaw(), orbit.yaw)
         orbit.pitch = targetPitch()
     }
 
     View3D {
+        id: view
         anchors.fill: parent
         environment: SceneEnvironment {
             backgroundMode: SceneEnvironment.Transparent
@@ -59,17 +92,18 @@ Item {
 
         // Idle drift on the Car page
         SequentialAnimation {
-            running: root.showcase && root.doors.length === 0
+            // Swings far enough each way for both sides' tyres to come round to the screen.
+            running: root.showcase && root.doors.length === 0 && root.lowTyres.length === 0
             loops: Animation.Infinite
-            NumberAnimation { target: orbit; property: "yaw"; to: root.restYaw + 25; duration: 6000
+            NumberAnimation { target: orbit; property: "yaw"; to: root.restYaw + 80; duration: 9000
                               easing.type: Easing.InOutSine }
-            NumberAnimation { target: orbit; property: "yaw"; to: root.restYaw - 25; duration: 6000
+            NumberAnimation { target: orbit; property: "yaw"; to: root.restYaw - 80; duration: 9000
                               easing.type: Easing.InOutSine }
         }
 
         component Paint: PrincipledMaterial { baseColor: "#8a96a8"; metalness: 0.6; roughness: 0.35 }
         component Glass: PrincipledMaterial { baseColor: "#1a2230"; metalness: 0.1; roughness: 0.1 }
-        component Rubber: PrincipledMaterial { baseColor: "#111111"; roughness: 0.9 }
+        component Rubber: PrincipledMaterial { roughness: 0.9 }
 
         // A swinging panel: `pivot` is the hinge, the panel hangs off it by `offset`.
         component Panel: Node {
@@ -94,14 +128,17 @@ Item {
         Model { source: "#Cube"; y: 135; z: 25; scale: Qt.vector3d(1.66, 0.62, 2.7); materials: Glass {} }
 
         // Wheels
+        // Wheels: black, amber when the tyre is low
         Repeater3D {
-            model: [Qt.vector3d(-86, 35, -135), Qt.vector3d(86, 35, -135),
-                    Qt.vector3d(-86, 35, 140), Qt.vector3d(86, 35, 140)]
+            model: ["fl", "fr", "rl", "rr"]
             Model {
-                required property vector3d modelData
-                source: "#Cylinder"; position: modelData
+                required property string modelData
+                source: "#Cylinder"; position: root.wheels[modelData].pos
                 eulerRotation.z: 90; scale: Qt.vector3d(0.7, 0.26, 0.7)
-                materials: Rubber {}
+                materials: Rubber {
+                    baseColor: root.isLow(modelData) ? "#ffb020" : "#111111"
+                    Behavior on baseColor { ColorAnimation { duration: 600 } }
+                }
             }
         }
 
@@ -122,5 +159,39 @@ Item {
         Panel { position: Qt.vector3d(0, 106, -95); offset: Qt.vector3d(0, 0, -62)
                 size: Qt.vector3d(1.7, 0.04, 1.22); openX: 50
                 open: root.isOpen("hood") }
+    }
+
+    // Pressures on the tyres: each label sits on its wheel on screen, and fades in as that side of
+    // the car turns towards the screen.
+    Repeater {
+        model: root.showTyres ? ["fl", "fr", "rl", "rr"] : []
+        Column {
+            required property string modelData
+            readonly property var t: root.tpms[modelData]
+            readonly property point at: {
+                orbit.yaw; orbit.pitch; view.width; view.height      // re-evaluate as the view moves
+                const p = view.mapFrom3DScene(root.wheels[modelData].pos.plus(Qt.vector3d(0, 55, 0)))
+                return Qt.point(p.x, p.y)
+            }
+            x: at.x - width / 2
+            y: at.y - height
+            opacity: Math.min(1, Math.max(0, (root.facing(modelData) - 0.45) * 3))
+            visible: opacity > 0
+            spacing: 0
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: t !== undefined ? t.psi.toFixed(0) + " psi" : "– psi"
+                color: root.isLow(modelData) ? "#ffb020" : Theme.text
+                font.family: Theme.font; font.pixelSize: 24; font.bold: root.isLow(modelData)
+                style: Text.Outline; styleColor: "#000000"
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: t !== undefined && t.temp_c !== undefined
+                text: visible ? t.temp_c.toFixed(0) + " °C" : ""
+                color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
+                style: Text.Outline; styleColor: "#000000"
+            }
+        }
     }
 }

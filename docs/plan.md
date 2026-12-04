@@ -901,8 +901,10 @@ the Settings page.
 
 ### Car screen
 
-- **Default:** the car from above-and-behind with the **four tyre pressures** by their wheels
-  (and their temperatures if the TPMS reports them); low ones in amber.
+- **Tyres:** each pressure (and temperature, if the TPMS reports it) sits **on its tyre**, and
+  shows as that side of the car turns to face the screen; the idle drift swings far enough for
+  both sides to come round. A **low tyre turns amber** on the model (black otherwise), and
+  opening the Car page **swings the view to it**.
 - **A door opens** (any of four doors, liftgate, liftgate glass, hood if reported): the view
   **sweeps smoothly around the car** to that door and the door swings open on the model; it
   sweeps back when it closes. Several open: frame them all. Tesla-like: a continuous camera
