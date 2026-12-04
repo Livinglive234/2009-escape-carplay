@@ -36,8 +36,7 @@ for the dongle and a mic. The proper 5V/5A supply comes with the install.
 | Item | Approx. | Where |
 |---|---|---|
 | ESP32-S3-DevKitC-1-**N8** (or N8R2; **not** N8R8): I/O node | $10–15 | Buy |
-| Seeed XIAO ESP32S3 (or Waveshare ESP32-S3-Zero): cluster node, backup CAN sniffer | $8–14 | Buy |
-| SN65HVD230 CAN transceiver boards, ×2 (remove their 120 Ω terminators) | $8 | Buy |
+| SN65HVD230 CAN transceiver boards (pack; remove their 120 Ω terminators) | $8 | Buy |
 | Optional: OBD-II splitter or breakout, only if sniffing with the XIAO alongside the OBDLink (MS-CAN on pins 3/11) | $10–20 | Optional |
 | USB-C power/data splitter (iPod test from the Pi 5) | $10–15 | Buy |
 | Optional: Pi Zero 2 W + micro-USB OTG data cable (known-good iPod test rig) | $20 | Optional |
@@ -98,8 +97,10 @@ These depend on the panel interface ([plan §5](plan.md#5-video)). Don't buy the
 - Enclosure, mounting hardware
 - Optional: M.2 HAT+ and NVMe SSD (128–256 GB)
 
-## Cluster project (after the cluster chip is identified)
+## Cluster project (later)
 
+- Seeed XIAO ESP32S3 (or Waveshare ESP32-S3-Zero): the cluster node, with a second SN65HVD230
+  from the pack. (Buy it earlier only if the OBDLink EX can't keep up as a CAN sniffer.)
 - 1–2 junkyard clusters with the same part number
 - CH341A programmer with a SOIC clip (24Cxx/93Cxx EEPROMs), and the MCU's own programmer
 
