@@ -1,0 +1,3 @@
+# Stable names for the ESP32 nodes, by USB serial number (set in each node's firmware).
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{serial}=="escapi-io-node", SYMLINK+="io-node", MODE="0660", GROUP="dialout"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{serial}=="escapi-can-gw", SYMLINK+="can-gw", MODE="0660", GROUP="dialout"
