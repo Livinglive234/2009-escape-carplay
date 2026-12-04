@@ -80,6 +80,9 @@ void GlueClient::onLine(const QByteArray &line)
         m_navAvailable = msg.value("nav_available").toBool();
         m_version = msg.value("version").toString();
         emit settingsChanged();
+    } else if (t == "car") {
+        m_car = msg.toVariantMap();
+        emit carChanged();
     } else if (t == "volume") {
         emit volume(msg.toVariantMap());
     } else if (t == "music-key") {

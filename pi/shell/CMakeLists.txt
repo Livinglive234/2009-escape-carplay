@@ -4,7 +4,7 @@ project(shell VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Quick Network Multimedia)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Quick Network Multimedia Quick3D)
 qt_standard_project_setup(REQUIRES 6.4)
 
 qt_add_executable(shell
@@ -33,6 +33,11 @@ qt_add_qml_module(shell
         qml/SystemLogo.qml
         qml/VolumePopup.qml
         qml/LevelSlider.qml
+        qml/GaugesPage.qml
+        qml/Dial.qml
+        qml/CarPage.qml
+        qml/CarModel.qml
+        qml/DoorWarningPage.qml
         qml/HomePage.qml
         qml/PhonesPage.qml
         qml/PairingPage.qml
@@ -44,5 +49,5 @@ qt_add_qml_module(shell
         qml/MediaIcon.qml
 )
 
-target_link_libraries(shell PRIVATE Qt6::Quick Qt6::Network Qt6::Multimedia)
+target_link_libraries(shell PRIVATE Qt6::Quick Qt6::Network Qt6::Multimedia Qt6::Quick3D)
 install(TARGETS shell RUNTIME DESTINATION bin)

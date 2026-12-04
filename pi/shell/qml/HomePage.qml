@@ -54,6 +54,10 @@ Rectangle {
             FordButton { Layout.fillWidth: true; Layout.fillHeight: true
                          text: "Phones"; onClicked: glue.button("phones") }
             FordButton { Layout.fillWidth: true; Layout.fillHeight: true
+                         text: "Car"; onClicked: glue.button("car") }
+            FordButton { Layout.fillWidth: true; Layout.fillHeight: true
+                         text: "Gauges"; onClicked: glue.button("gauges") }
+            FordButton { Layout.fillWidth: true; Layout.fillHeight: true
                          text: "Settings"; onClicked: glue.button("settings") }
         }
     }

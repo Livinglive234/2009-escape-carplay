@@ -24,6 +24,8 @@ class GlueClient : public QObject
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)      // name -> bool
     Q_PROPERTY(bool navAvailable READ navAvailable NOTIFY settingsChanged)
     Q_PROPERTY(QString version READ version NOTIFY settingsChanged)
+    // The car: {doors: [...], speed_kph, tpms: {fl: {psi, temp_c}}, locked, gauges: {...}}
+    Q_PROPERTY(QVariantMap car READ car NOTIFY carChanged)
 
 public:
     explicit GlueClient(const QString &path, QObject *parent = nullptr);
@@ -40,6 +42,7 @@ public:
     QVariantMap settings() const { return m_settings; }
     bool navAvailable() const { return m_navAvailable; }
     QString version() const { return m_version; }
+    QVariantMap car() const { return m_car; }
 
     // Shell -> glue
     Q_INVOKABLE void ready();                       // first full frame rendered
@@ -63,6 +66,7 @@ signals:
     void overlayChanged();
     void phonesChanged();
     void settingsChanged();
+    void carChanged();
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
     // The radio's volume changed on our screens: {level, max, call, nav, siri}
@@ -91,4 +95,5 @@ private:
     QVariantMap m_settings;
     bool m_navAvailable = false;
     QString m_version;
+    QVariantMap m_car;
 };

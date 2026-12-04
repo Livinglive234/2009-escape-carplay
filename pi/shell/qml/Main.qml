@@ -26,6 +26,9 @@ Window {
                 case "pairing": return "PairingPage.qml"
                 case "music": return "MusicPage.qml"
                 case "settings": return "SettingsPage.qml"
+                case "gauges": return "GaugesPage.qml"
+                case "car": return "CarPage.qml"
+                case "door-warning": return "DoorWarningPage.qml"
                 default: return "HomePage.qml"
                 }
             }
