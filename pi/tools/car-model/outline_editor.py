@@ -114,6 +114,7 @@ def mesh_payload(verts, faces, face_mat):
               "liftgate_from_y": cv.LIFTGATE_FROM_Y, "hood_lip_y": cv.HOOD_LIP_Y,
               "top_z": cv.TOP_Z, "door_inner_x": cv.DOOR_INNER_X,
               "dash_y": cv.DASH_Y, "dash_inner_x": cv.DASH_INNER_X,
+              "card_inner_x": cv.CARD_INNER_X, "belt_z": cv.BELT_Z, "b_pillar_y": cv.B_PILLAR_Y,
               "liftgate_inner_y": cv.LIFTGATE_INNER_Y, "hood_inner_z": cv.HOOD_INNER_Z,
               "mirror_y": cv.MIRROR_Y, "mirror_z": cv.MIRROR_Z, "mirror_x": cv.MIRROR_X,
               "mirror_far_x": cv.MIRROR_FAR_X},
@@ -221,6 +222,7 @@ function sliceBy(tri,polys,u,v){let pieces=[tri];
  const out=[];for(const pc of pieces){let cy=0,cz=0;for(const p of pc){cy+=p[u];cz+=p[v]}cy/=pc.length;cz/=pc.length;
   let which=null;for(const[n,poly]of polys)if(inside(poly,cy,cz)){which=n;break}
   for(let i=1;i<pc.length-1;i++)out.push([which,[pc[0],pc[i],pc[i+1]]])}return out}
+function depth(mat,y){return mat!=="Interieur"?K.door_inner_x:(y<K.dash_y?K.dash_inner_x:K.card_inner_x)}
 function cut(){
  const o=outlines, parts={};
  const add=(n,t)=>{(parts[n]||(parts[n]=[])).push(t)};
@@ -240,9 +242,10 @@ function cut(){
   else if(K.mirror_y[0]<c[1]&&c[1]<K.mirror_y[1]&&K.mirror_z[0]<c[2]&&c[2]<K.mirror_z[1]&&
    (Math.abs(c[0])>K.mirror_far_x||((mat==="Miroir"||mat==="Plastique_noir")&&Math.abs(c[0])>K.mirror_x)))
    res=[["door_f"+side,tri]];
-  else if(Math.max(...xs)>(c[1]<K.dash_y?K.dash_inner_x:K.door_inner_x)&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2]))){
+  else if(mat==="Interieur"&&(c[2]>K.belt_z||(K.b_pillar_y[0]<c[1]&&c[1]<K.b_pillar_y[1])))res=[[null,tri]];
+  else if(Math.max(...xs)>depth(mat,c[1])&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2]))){
    // cut exactly at the door's depth, as convert3ds.py
-   const lim=c[1]<K.dash_y?K.dash_inner_x:K.door_inner_x, sx=side==="l"?1:-1;res=[];
+   const lim=depth(mat,c[1]), sx=side==="l"?1:-1;res=[];
    for(const pc of split(tri,[sx*lim,-100],[sx*lim,100],0,1)){
     const px=pc.reduce((a,p)=>a+Math.abs(p[0]),0)/pc.length;
     for(let i=1;i<pc.length-1;i++){const t=[pc[0],pc[i],pc[i+1]];

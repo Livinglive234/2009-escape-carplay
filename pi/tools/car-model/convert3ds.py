@@ -154,8 +154,15 @@ SIDE_NX = 0.3              # and face at least this much sideways
 # behind LIFTGATE_INNER_Y inside its back outline, the hood above HOOD_INNER_Z inside its top
 # outline. Seats never move.
 DOOR_INNER_X = 1.65
-DASH_Y = -1.5              # ahead of this the dashboard ends reach the doors: stay outboard of
-DASH_INNER_X = 1.85        # this there
+# Interior trim (one shell in this model: door cards, pillars, side walls) has its own rules:
+# the door card goes with the door down to CARD_INNER_X; above the beltline it's the A- and
+# B-pillars and roof edge, and between the doors it's the B-pillar, which stay; ahead of DASH_Y
+# the dashboard reaches out to DASH_INNER_X, so the door only takes what's outboard of that.
+CARD_INNER_X = 1.45
+BELT_Z = 0.5
+B_PILLAR_Y = (0.45, 0.95)
+DASH_Y = -2.0
+DASH_INNER_X = 2.3
 LIFTGATE_INNER_Y = 5.55
 HOOD_INNER_Z = 0.0
 # The outside mirrors go whole with their front door: mirror glass and housing beyond MIRROR_X,
@@ -227,6 +234,13 @@ def classify(centre, normal, mat, tyre_of):
     if mat == "Pneu":
         return tyre_of(centre)
     return "body"
+
+
+def door_depth(mat, y):
+    """How far inboard (|x|) a door reaches, for this material at this point along the car."""
+    if mat != "Interieur":
+        return DOOR_INNER_X
+    return DASH_INNER_X if y < DASH_Y else CARD_INNER_X
 
 
 def inside(poly, y, z):
@@ -362,12 +376,15 @@ def main(src, dst, outlines=None):
               and (abs(centre[0]) > MIRROR_FAR_X
                    or (mat in ("Miroir", "Plastique_noir") and abs(centre[0]) > MIRROR_X))):
             emit("door_f" + door_side, mat, corners)        # mirror: whole, with the door
-        elif max(xs) > (DASH_INNER_X if centre[1] < DASH_Y else DOOR_INNER_X) and any(
+        elif mat == "Interieur" and (centre[2] > BELT_Z
+                                     or B_PILLAR_Y[0] < centre[1] < B_PILLAR_Y[1]):
+            emit(rest, mat, corners)                          # pillars, roof edge: body
+        elif max(xs) > door_depth(mat, centre[1]) and any(
                 inside(FRONT_DOOR, p[0][1], p[0][2]) or inside(REAR_DOOR, p[0][1], p[0][2])
                 for p in corners):
             # Cut exactly at the door's depth: big interior triangles reach from the door far
             # into the cabin, so only the part outboard of the line goes with the door.
-            limit = DASH_INNER_X if centre[1] < DASH_Y else DOOR_INNER_X
+            limit = door_depth(mat, centre[1])
             sx = 1 if door_side == "l" else -1
             line = ((sx * limit, -100.0), (sx * limit, 100.0))   # x = ±limit, in the (x, y) view
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR}
