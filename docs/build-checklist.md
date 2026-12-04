@@ -43,11 +43,14 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] With the factory radio in: find the active-source message; log every wheel button in FM,
       SYNC/USB and during a SYNC call.
 - [ ] Does a short press of Media cycle sources?
+- [ ] FORScan module list: is there an FDIM? Find the ACM's top-display frames (text, icons,
+      rate) across sources and screens ([plan §12](plan.md#12-top-display)).
 
 ## 3. SYNC iPod test ([plan §7](plan.md#7-audio))
 - [ ] Build ipod-gadget and its client on the Pi 5 (USB-C power/data splitter), or a Pi Zero 2 W.
 - [ ] SYNC audio audible (factory radio in); connect to the SYNC USB cable.
 - [ ] Test tone, music, then Seek and play/pause from the wheel. Save the iAP trace either way.
+- [ ] What the top display shows with the real iPod classic on SYNC (track title?).
 - [ ] If SYNC refuses it: try a fake one-track library; otherwise plan the AUX fallback.
 
 ## 4. Radio teardown ([plan §5](plan.md#5-video), [§6](plan.md#6-touch))
@@ -119,7 +122,7 @@ Powered (in the car):
 - [ ] Phone detection → Carlinkit; back to the Pi hub on unplug, with the timeout fallback.
 - [ ] Mux S (SYNC ↔ console or Pi), separate VBUS switching, ESD protection.
 
-## 10. Power and install ([plan §12](plan.md#12-power-and-install))
+## 10. Power and install ([plan §13](plan.md#13-power-and-install))
 - [ ] Always-on low-quiescent regulator for the I/O node from C240A 1, fused.
 - [ ] 12V→5V 5A buck converter with enable, fed from C240A 1 through the interposer with a ~5 A
       inline fuse; heavy ground under a radio mounting bolt; Pi on GPIO 5V,

@@ -18,8 +18,9 @@ Contents:
 9. [Console USB router](#9-console-usb-router)
 10. [Phone management](#10-phone-management)
 11. [Cluster messages](#11-cluster-messages)
-12. [Power and install](#12-power-and-install)
-13. [Open questions](#13-open-questions)
+12. [Top display](#12-top-display)
+13. [Power and install](#13-power-and-install)
+14. [Open questions](#14-open-questions)
 
 ---
 
@@ -32,7 +33,7 @@ Contents:
   I/O node puts everything back to stock.
 - **Receive-only CAN.** The CarPlay system only listens to MS-CAN, enforced in hardware
   (listen-only mode). The one exception is the cluster project's dedicated node, which sends a
-  single custom ID. Nothing transmits on HS-CAN (powertrain).
+  single custom ID (and, only if it's ever built, the top-display gateway in §12). Nothing transmits on HS-CAN (powertrain).
 - **No cut factory wires.** Everything connects through a plug-in interposer harness or the
   existing console USB cable, so removing it returns the car to stock.
 - **Safety.** Nothing touches the hybrid high-voltage system. Never tap wiring at the steering
@@ -60,7 +61,7 @@ icon brings up CarPlay.
 - **H.264.** The Pi 5 has no hardware H.264 decoder (only HEVC), but software-decodes
   CarPlay's stream at a small panel's resolution easily.
 - **Power button and low-power halt**, used by the I/O node's power control (see
-  [Power and install](#12-power-and-install)).
+  [Power and install](#13-power-and-install)).
 - **USB device mode on USB-C**, needed for the emulated iPod (see [Audio](#7-audio)).
 - **Built-in RTC** (battery connector), **NVMe over PCIe** (boot from an SSD instead of SD), and
   **DPI output** from GPIO if the panel turns out to be parallel RGB.
@@ -169,7 +170,7 @@ Jobs:
 - **MS-CAN, listen-only:** built-in TWAI controller plus an SN65HVD230 transceiver, on MS-CAN
   (125 kbit/s) from the interposer.
 - **Power:** ignition sense, the Pi's power button and the main buck converter's enable (see
-  [Power and install](#12-power-and-install)).
+  [Power and install](#13-power-and-install)).
 
 ### Board choice and pins
 
@@ -429,7 +430,7 @@ car harness C240A/B ──► [ interposer ] ──► ACM (radio)
 |---|---|
 | C240A 1 (battery, 20 A F39) | Always-on regulator for the I/O node, with its own inline fuse |
 | C240A 15 (start/run, 5 A F28) | Ignition sense only (optocoupler). Don't draw power from it |
-| C240A 13 (ground) | Ground. Also a short heavy lead under a radio mounting bolt (see §12) |
+| C240A 13 (ground) | Ground. Also a short heavy lead under a radio mounting bolt (see §13) |
 | C240B 15/16 (MS-CAN) | Both ESP32 nodes |
 | C240A 16–19 (SWC2, SWC1) | Through the intercept board |
 | C240B 6/7/8 (AUX) | Available if the AUX fallback is ever needed |
@@ -655,7 +656,45 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 
 ---
 
-## 12. Power and install
+## 12. Top display
+
+The small display at the top of the dash (clock, compass, climate) is believed to be the
+**FDIM**, driven by the ACM over MS-CAN. Goal: when the Pi's screens are on the panel, show our
+own text there (track, next turn, phone, Pi pages), and give it back to the ACM otherwise.
+
+**First, confirm on this car:**
+- FORScan module list (OBDLink EX): is an FDIM present on this nav car? The manual draws it in
+  the "without navigation" group, so this car's top display may be a different module.
+- MS-CAN logging: find the ACM's frames that carry the top display's text and icons, their
+  rate, and how they change with source and screen.
+
+**Options, in order:**
+1. **Through SYNC, no CAN transmit.** The radio sits on SYNC/USB whenever the Pi is in use, and
+   the emulated iPod reports the track title, artist and album. If the ACM shows those on the
+   top display, the Pi controls that text through the iPod metadata it reports (the current
+   CarPlay song, or anything else: "Next: left on Main St"). Check what the top display shows
+   for the real iPod classic first. Limits: only the fields the ACM shows, and SYNC may
+   throttle updates.
+2. **MS-CAN gateway in the interposer.** The ACM's MS-CAN pins (C240B 15/16) already pass
+   through the interposer. Split them there: the ACM on one side, the car on the other, and an
+   ESP32-S3 with two CAN controllers (the built-in TWAI plus an MCP2515) between them. It
+   forwards every frame both ways unchanged, and only while the Pi's screens are up replaces
+   the ACM's top-display frames with ours (same IDs, same rate, so the FDIM sees nothing odd).
+   - **Fail-safe:** a relay, closed when unpowered, joins the two sides straight through.
+     Watchdog or I/O-node off means bypass, bus as stock.
+   - **Rule change:** this transmits on MS-CAN, a second exception to receive-only (like the
+     cluster node): limited to the ACM's own top-display IDs, on the ACM's segment only toward
+     the FDIM, never anything new.
+   - Gateway delay must be small (one frame, well under a millisecond at 125 kbit/s);
+     termination stays as the car has it.
+3. **Not:** sending our frames alongside the ACM's without a gateway. The ACM keeps sending its
+   own, so the display would flicker between the two and the bus would carry duplicate IDs.
+
+Start with 1 (free, once the iPod test works); build 2 only if 1 can't show enough.
+
+---
+
+## 13. Power and install
 
 - **Always-on supply for the I/O node:** a low-quiescent 12V→3.3V or 5V regulator from C240A 1,
   fused. The I/O node sleeps at key-off and wakes on ignition. Pick a board without an
@@ -701,7 +740,7 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 
 ---
 
-## 13. Open questions
+## 14. Open questions
 
 | Question | How to answer | Blocks |
 |---|---|---|
@@ -717,3 +756,5 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 | Which bus the cluster listens on | Diagram set 14, logging | Cluster node |
 | Does TC358743 capture accept the panel's timing? | In the car, after the converter is chosen | Capture chain |
 | Is the mux switch visible on the panel (design A)? | Test on the real panel | A or B |
+| Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |
+| Does the top display show the iPod's track title? | Real iPod on SYNC | Top display option 1 |

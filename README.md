@@ -67,7 +67,7 @@ Cluster (separate project)
 ## Open questions
 
 The biggest unknowns, all listed with how to answer them in
-[plan §13](docs/plan.md#13-open-questions):
+[plan §14](docs/plan.md#14-open-questions):
 - The panel's interface, resolution and timing, and the touch drive voltage (teardown).
 - Whether SYNC accepts the emulated iPod.
 - The MS-CAN active-source message, and whether a Media press cycles sources.

@@ -88,7 +88,7 @@ These depend on the panel interface ([plan §5](plan.md#5-video)). Don't buy the
 - TPS2051 power switches, USBLC6-2 ESD protection
 - Spare USB cables to cut
 
-## Phase 5: install ([plan §12](plan.md#12-power-and-install))
+## Phase 5: install ([plan §13](plan.md#13-power-and-install))
 
 - 12V→5V 5A automotive buck converter with an enable pin, and a low-quiescent always-on
   regulator

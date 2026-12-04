@@ -15,7 +15,9 @@ the face view of each connector.
 - **FDIM** (Front Display Interface Module, C2123, 12-pin) and **FCIM** (Front
   Control Interface Module, C2402, 4-pin) appear in the manual's diagrams
   inside a "Without Navigation" group, so they most likely belong to the
-  non-nav radios. Listed below for reference; probably not on this car.
+  non-nav radios. But this car has a top display (clock, compass, climate) that the
+  owner believes is the FDIM, driven by the ACM over MS-CAN: check the FORScan module list
+  (see [plan §12](plan.md#12-top-display)).
 
 Neither the FDIM nor FCIM connector carries any video pins, and none of the ACM
 connectors do either.
