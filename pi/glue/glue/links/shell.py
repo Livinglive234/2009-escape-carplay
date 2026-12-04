@@ -2,9 +2,9 @@
 
 Shell -> glue: hello, ready, button {name}, phone {action, address}, ford-boot-done,
                sync-screen {on, screen}, music {title, artist, album, duration_ms,
-               position_ms, playing}
+               position_ms, playing}, setting {name, value}
 Glue -> shell: page {name}, overlay {on}, status {...}, phones {...}, music-key {key},
-               music-pause
+               music-pause, settings {values, nav_available, version}
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ class Shell:
         self.path, self.emit, self.now = path, emit, now
         self.on_ready, self.on_phone_action = on_ready, on_phone_action
         self.on_music = on_music
+        self.on_setting: Optional[Callable[[dict], None]] = None
         self._writer: Optional[asyncio.StreamWriter] = None
         self.ready = False
         self.last: dict[str, dict] = {}       # last message of each type, replayed on connect
@@ -91,6 +92,8 @@ class Shell:
             self.on_phone_action(msg)
         elif t == "music" and self.on_music:
             self.on_music(msg)
+        elif t == "setting" and self.on_setting:
+            self.on_setting(msg)
         for ev in shell_events(msg, self.now()):
             self.emit(ev)
 

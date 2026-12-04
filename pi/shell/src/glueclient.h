@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
+#include <QVariantMap>
 
 class GlueClient : public QObject
 {
@@ -20,6 +21,9 @@ class GlueClient : public QObject
     Q_PROPERTY(QString kind READ kind NOTIFY phonesChanged)   // carplay | android-auto | ""
     Q_PROPERTY(QString connectedPhone READ connectedPhone NOTIFY phonesChanged)
     Q_PROPERTY(bool dongle READ dongle NOTIFY phonesChanged)
+    Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)      // name -> bool
+    Q_PROPERTY(bool navAvailable READ navAvailable NOTIFY settingsChanged)
+    Q_PROPERTY(QString version READ version NOTIFY settingsChanged)
 
 public:
     explicit GlueClient(const QString &path, QObject *parent = nullptr);
@@ -33,6 +37,9 @@ public:
     QString kind() const { return m_kind; }
     QString connectedPhone() const { return m_connectedPhone; }
     bool dongle() const { return m_dongle; }
+    QVariantMap settings() const { return m_settings; }
+    bool navAvailable() const { return m_navAvailable; }
+    QString version() const { return m_version; }
 
     // Shell -> glue
     Q_INVOKABLE void ready();                       // first full frame rendered
@@ -43,6 +50,7 @@ public:
     Q_INVOKABLE void syncScreen(bool on);           // until the C++ detector exists
     Q_INVOKABLE void syncButtonTap();
     Q_INVOKABLE void fordBootDone();
+    Q_INVOKABLE void setSetting(const QString &name, bool value);
     // The Pi's music player, for glue (SYNC's display and the iPod track)
     void music(const QString &title, const QString &artist, const QString &album,
                qint64 durationMs, qint64 positionMs, bool playing);
@@ -52,6 +60,7 @@ signals:
     void pageChanged();
     void overlayChanged();
     void phonesChanged();
+    void settingsChanged();
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
 
@@ -75,4 +84,7 @@ private:
     QString m_kind;
     QString m_connectedPhone;
     bool m_dongle = false;
+    QVariantMap m_settings;
+    bool m_navAvailable = false;
+    QString m_version;
 };

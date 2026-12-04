@@ -1,15 +1,108 @@
+// Settings: what glue keeps on /data (it echoes each change back), plus the shell's own colours.
 import QtQuick
 import QtQuick.Layouts
 
 Rectangle {
     color: Theme.background
+
+    component SettingRow: Rectangle {
+        id: row
+        property string label
+        property string detail
+        property bool on
+        property bool available: true
+        signal toggled()
+        Layout.fillWidth: true
+        implicitHeight: 64
+        radius: Theme.radius
+        color: Theme.panel
+        border.color: Theme.buttonBorder
+        opacity: available ? 1 : 0.5
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12; anchors.rightMargin: 8
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text { Layout.fillWidth: true; elide: Text.ElideRight
+                       text: row.label; color: Theme.text
+                       font.family: Theme.font; font.pixelSize: Theme.fontSize }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight
+                       text: row.detail; color: Theme.textDim
+                       font.family: Theme.font; font.pixelSize: 13 }
+            }
+            FordButton {
+                implicitWidth: 100; implicitHeight: 44
+                enabled: row.available
+                text: row.on ? "On" : "Off"
+                onClicked: row.toggled()
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Theme.margin
-        FordButton { text: "Back"; implicitWidth: 100; implicitHeight: 40
-                     onClicked: glue.button("home") }
-        FordButton { text: Theme.night ? "Day colours" : "Night colours"; implicitWidth: 220
-                     onClicked: Theme.night = !Theme.night }
-        Item { Layout.fillHeight: true }
+        spacing: 8
+
+        RowLayout {
+            Layout.fillWidth: true
+            FordButton { text: "Back"; implicitWidth: 100; implicitHeight: 40
+                         onClicked: glue.button("home") }
+            Text {
+                Layout.fillWidth: true
+                text: "Settings"
+                horizontalAlignment: Text.AlignHCenter
+                color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.titleSize
+            }
+            Item { implicitWidth: 100 }
+        }
+
+        Flickable {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentHeight: rows.implicitHeight
+            ColumnLayout {
+                id: rows
+                width: parent.width
+                spacing: 8
+
+                SettingRow {
+                    label: "Show phone at start-up"
+                    detail: "Open Apple CarPlay / Android Auto when a phone connects after the radio starts"
+                    on: glue.settings.startup_autoshow === true
+                    onToggled: glue.setSetting("startup_autoshow", !on)
+                }
+                SettingRow {
+                    label: "Show calls on screen"
+                    detail: "Bring up the phone's call screen when a call starts"
+                    on: glue.settings.call_screen === true
+                    onToggled: glue.setSetting("call_screen", !on)
+                }
+                SettingRow {
+                    label: "Navigation prompts on any source"
+                    detail: glue.navAvailable
+                            ? "Switch to SYNC for a prompt, then back to the radio, CD or SiriusXM"
+                            : "Needs instant source switching, not available yet"
+                    available: glue.navAvailable
+                    on: glue.navAvailable && glue.settings.nav_cut_in === true
+                    onToggled: glue.setSetting("nav_cut_in", !on)
+                }
+                SettingRow {
+                    label: "Night colours"
+                    detail: "Until the headlight signal is read from the car"
+                    on: Theme.night
+                    onToggled: Theme.night = !Theme.night
+                }
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: "EscaPi " + (glue.version !== "" ? glue.version : "")
+            color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
+        }
     }
 }

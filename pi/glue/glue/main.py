@@ -22,6 +22,7 @@ from .links.ionode import IoNode
 from .links.ipod import Ipod
 from .links.shell import Shell
 from .phones import PhonePolicy, PhoneStore
+from .store import load_json, save_json
 from .sources import SourceSelector
 
 log = logging.getLogger("glue")
@@ -35,6 +36,8 @@ DEFAULTS = {
     "ipod_socket": "/run/glue/ipod.sock",
     "require_shell": True,                # Pi ready = FastCarPlay up and the shell rendered
     "phone_store": "/data/glue/phones.json",
+    "settings_store": "/data/glue/settings.json",
+    "version": "dev",                     # set by the image build
     "poweroff_command": ["systemctl", "poweroff"],
     "focus_command": ["wlrctl", "toplevel", "focus"],
     "tick": 0.1,
@@ -50,6 +53,7 @@ def sim_config(run_dir: str) -> dict:
             "shell_socket": os.path.join(run_dir, "shell.sock"),
             "ipod_socket": os.path.join(run_dir, "ipod.sock"),
             "phone_store": os.path.join(run_dir, "phones.json"),
+            "settings_store": os.path.join(run_dir, "settings.json"),
             "focus_command": None,
             "poweroff_command": None}
 
@@ -78,6 +82,12 @@ class Glue:
                                       direct=self.gw.select_source,
                                       on_fail=lambda s: self.emit(state.SourceFailed(s)))
         self._pi_ready_sent = False
+        saved = load_json(cfg["settings_store"], {})
+        for name in state.USER_SETTINGS:
+            if isinstance(saved.get(name), bool):
+                setattr(self.brain.settings, name, saved[name])
+        self.shell.on_setting = self._setting
+        self._nav_available = None
         self._last_phones = None
 
     def now(self) -> float:
@@ -138,6 +148,28 @@ class Glue:
             self.emit(state.MusicPlaying(True))
         self.ipod.pi_track(msg)
 
+    # --- Settings page ---
+
+    def _setting(self, msg: dict) -> None:
+        name, value = msg.get("name"), msg.get("value")
+        if name not in state.USER_SETTINGS or not isinstance(value, bool):
+            log.warning("bad setting %s", msg)
+            return
+        setattr(self.brain.settings, name, value)
+        log.info("setting %s = %s", name, value)
+        try:
+            save_json(self.cfg["settings_store"],
+                      {n: getattr(self.brain.settings, n) for n in state.USER_SETTINGS})
+        except OSError as e:
+            log.error("can't save settings: %s", e)
+        self._send_settings()
+
+    def _send_settings(self) -> None:
+        self._nav_available = self.gw.direct_source_select
+        self.shell.send("settings",
+                        values={n: getattr(self.brain.settings, n) for n in state.USER_SETTINGS},
+                        nav_available=self._nav_available, version=self.cfg["version"])
+
     def _phone_cmds(self, cmds: list) -> None:
         """Carry out the phone policy's commands, save the list if it changed, update the shell."""
         for cmd, fields in cmds:
@@ -172,6 +204,8 @@ class Glue:
             if isinstance(ev, state.SourceChanged):
                 self.sources.source_changed(ev.source)
             self.brain.settings.direct_source_select = self.gw.direct_source_select
+            if self._nav_available != self.gw.direct_source_select:
+                self._send_settings()
             before = (self.brain.display, self.brain.page)
             cmds = self.brain.handle(ev)
             if isinstance(ev, state.PhoneDisconnected):

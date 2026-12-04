@@ -5,7 +5,8 @@
 Commands: ready, boot (Ford boot done), sync on|off, tap (SYNC-screen button),
 button <name> (factory, home, carplay, phones, music, send-to-sync, back-to-pi...),
 phone <action> [address] (connect, forget, disconnect, pair, inrange, search),
-auto <address> on|off, move <address> <index>, music play|pause [title], quit
+auto <address> on|off, move <address> <index>, music play|pause [title],
+set <setting> on|off (call_screen, nav_cut_in, startup_autoshow), quit
 """
 
 import asyncio
@@ -47,6 +48,8 @@ async def main(run_dir: str) -> None:
                     send(t="music", title=" ".join(title) or "Stick song", artist="Stick band",
                          album="Stick album", duration_ms=200000, position_ms=0,
                          playing=st == "play")
+                case ["set", name, ("on" | "off") as v]:
+                    send(t="setting", name=name, value=v == "on")
                 case ["auto", addr, onoff]:
                     send(t="phone", action="autoconnect", address=addr, on=onoff == "on")
                 case ["move", addr, to]:

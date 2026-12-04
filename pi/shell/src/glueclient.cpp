@@ -75,6 +75,11 @@ void GlueClient::onLine(const QByteArray &line)
             m_overlay = on;
             emit overlayChanged();
         }
+    } else if (t == "settings") {
+        m_settings = msg.value("values").toObject().toVariantMap();
+        m_navAvailable = msg.value("nav_available").toBool();
+        m_version = msg.value("version").toString();
+        emit settingsChanged();
     } else if (t == "music-key") {
         emit musicKey(msg.value("key").toString());
     } else if (t == "music-pause") {
@@ -126,6 +131,11 @@ void GlueClient::music(const QString &title, const QString &artist, const QStrin
 {
     send({{"t", "music"}, {"title", title}, {"artist", artist}, {"album", album},
           {"duration_ms", durationMs}, {"position_ms", positionMs}, {"playing", playing}});
+}
+
+void GlueClient::setSetting(const QString &name, bool value)
+{
+    send({{"t", "setting"}, {"name", name}, {"value", value}});
 }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }

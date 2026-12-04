@@ -53,6 +53,11 @@ class Settings:
     call_screen: bool = True               # show CarPlay's call screen on a call
     direct_source_select: bool = False     # gateway can switch sources instantly
     nav_cut_in: bool = True                # nav prompts on other sources (needs the above)
+    startup_autoshow: bool = True          # show the phone at start-up if it connects
+
+
+# Settings the driver can change on the Settings page (saved on /data); the rest are tuning.
+USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow")
 
 
 # --- Events ---------------------------------------------------------------------------------
@@ -295,7 +300,8 @@ class Brain:
         self._maybe_autoshow(out)
 
     def _maybe_autoshow(self, out):
-        if (self.pi_ready and self.ford_boot_done_at is not None and self.startup_open
+        if (self.settings.startup_autoshow and self.pi_ready and self.ford_boot_done_at is not None
+                and self.startup_open
                 and self.phone and self.display in (FACTORY, OVERLAY)):
             self._show(PI, out, CARPLAY)
             self._carplay_audio(out)
