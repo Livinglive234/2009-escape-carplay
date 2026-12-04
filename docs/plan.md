@@ -20,7 +20,8 @@ Contents:
 11. [CAN logging](#11-can-logging)
 12. [Top display](#12-top-display)
 13. [Power and install](#13-power-and-install)
-14. [Open questions](#14-open-questions)
+14. [Car data: gauges, Car screen, doors, locks](#14-car-data-gauges-car-screen-doors-locks)
+15. [Open questions](#15-open-questions)
 
 ---
 
@@ -41,7 +42,8 @@ Contents:
   watchdog resets it on a hang, which also returns every pin to its stock default.
 - **CAN.** MS-CAN transmit is fine where a feature needs it (the top-display gateway, and the I/O node
   if a feature needs it). Each transmitting node has a hardware fallback (bypass relay or TX cut) to
-  stock. Nothing transmits on HS-CAN (powertrain).
+  stock. Nothing transmits on HS-CAN (powertrain), except standard OBD and Ford diagnostic
+  requests through the OBD port by a dedicated adapter, rate-limited (§14).
 - **No cut factory wires.** Everything connects through a plug-in interposer harness or the
   existing console USB cable, so removing it returns the car to stock.
 - **Safety.** Nothing touches the hybrid high-voltage system. Never tap wiring at the steering
@@ -150,8 +152,8 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 - **MS-CAN** (through the I/O node): ignition, lights, doors, active audio source,
   maybe vehicle speed.
 - **Hybrid data** (battery charge, engine and motor state, power flow) is on the powertrain
-  HS-CAN. The only option within the rules is reading it at the OBD port with standard OBD or
-  Ford diagnostic queries. Decide whether that's acceptable before designing those screens.
+  HS-CAN: read at the OBD port with standard OBD or Ford diagnostic queries (allowed, §14),
+  after first trying what the Maestro gets on MS-CAN.
 - **GPS:** CarPlay maps use the phone's GPS. For the Pi's own pages (and the ham and scanner
   ideas in future.md), share the **factory roof GPS antenna**: an active GPS splitter (DC to the
   antenna from the radio's port only, the other output DC-blocked) between the antenna lead and
@@ -865,7 +867,69 @@ anything. First test in the car: replay one captured frame and see the display c
 
 ---
 
-## 14. Open questions
+## 14. Car data: gauges, Car screen, doors, locks
+
+### Where the data comes from
+
+- **Listen first:** doors, liftgate, locks, vehicle speed, lights and RAP state are broadcast on
+  **MS-CAN**, which the I/O node already reads at the radio connector. Decoded in glue from the
+  node's `can` frames.
+- **Ask like the Maestro does:** the iDatalink Maestro FO1 shows TPMS pressures and gauges from
+  the radio connector alone, so it gets them on MS-CAN, by diagnostic requests to the modules.
+  **Log the Maestro's requests** (Kenwood still installed, I/O node or OBDLink in monitor mode)
+  while its gauge and TPMS screens are up, then send the same requests from the I/O node at the
+  same rate. That keeps everything on MS-CAN.
+- **Powertrain-only values** (hybrid battery detail, engine data the Maestro doesn't show): OBD
+  queries at the **OBD port only**, through a dedicated adapter (OBDLink, ELM327 protocol),
+  rate-limited. Standard OBD-II PIDs plus Ford mode 22 where needed. This is the one exception to
+  "nothing on HS-CAN": diagnostic requests through the diagnostic port, as any scan gauge does.
+- **TPMS must be readable for this to be worth it:** confirm with the Maestro log, or FORScan's
+  TPMS module readout, before building the TPMS view on real data.
+
+### Gauges page
+
+Ford-styled dials and bars, chosen by the driver from what's available: speed, RPM, coolant,
+intake air, battery voltage, load, fuel level, and hybrid values once found (HV battery charge,
+temperature, motor/engine state). Smooth needles (interpolated between samples), units in
+the Settings page.
+
+### Car screen
+
+- **Default:** the car from above-and-behind with the **four tyre pressures** by their wheels
+  (and their temperatures if the TPMS reports them); low ones in amber.
+- **A door opens** (any of four doors, liftgate, liftgate glass, hood if reported): the view
+  **sweeps smoothly around the car** to that door and the door swings open on the model; it
+  sweeps back when it closes. Several open: frame them all. Tesla-like: a continuous camera
+  orbit with easing, never a cut.
+- **Model:** a 3D Escape Hybrid in glTF, with doors, liftgate and wheels as separate parts so
+  they can move. Starting point: "Ford Escape Hybrid" by David_Holiday on Sketchfab
+  (CC Attribution, ~41k faces: fine on a Pi 5; credit it in the app and the repo), split into
+  parts; a LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
+
+### Door open while moving
+
+A door, liftgate or the hood open with the car above ~5 km/h: a **full-screen warning** over
+whatever is showing (CarPlay too), naming the door, with **Dismiss**. Dismissed, it stays away
+until a door is closed and opened again, or the car stops and moves off. Only while our screens
+are live (on factory screens the car's own chime and cluster warn as stock).
+
+### Door locks
+
+**Lock / Unlock** on the Car screen, if the body module accepts it over MS-CAN: FORScan can
+drive the lock actuators with a diagnostic output-control request, so the same request from the
+I/O node would work. Find it on the bench with FORScan logging, check it can't do anything else,
+then enable the buttons. Only while parked.
+
+### RAP (retained accessory power)
+
+EscaPi follows the ACM: after key-off the radio stays on (RAP) until a front door opens or about
+10 minutes pass, and so do our screens, CarPlay audio and the wheel buttons. When RAP ends (from
+MS-CAN: the RAP or ACM state, or a front door opening, with a 10-minute timer in the node as the
+backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) starts.
+
+---
+
+## 15. Open questions
 
 | Question | How to answer | Blocks |
 |---|---|---|
@@ -882,6 +946,8 @@ anything. First test in the car: replay one captured frame and see the display c
 | Is the mux switch visible on the panel (design A)? | Test on the real panel | A or B |
 | Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |
 | Does the top display show the iPod's track title? | Real iPod on SYNC | Simple cases without the gateway |
+| Maestro's MS-CAN requests for TPMS and gauges; door, lock, speed and RAP frames | Log with the Kenwood + Maestro installed, each screen up, doors and locks worked | Car screen, gauges, RAP |
+| Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |
 | Is there a message that selects the ACM's source directly? How fast does it switch? | CAN logging while changing sources; replay through the gateway | Direct source select, nav-prompt cut-ins |

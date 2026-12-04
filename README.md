@@ -60,7 +60,7 @@ Inputs
 - **Top display** (clock/compass/climate): an MS-CAN gateway in the interposer sits between the
   ACM and the car and swaps our text into the ACM's top-display frames while the Pi's screens
   are up; a relay joins the bus straight through when it's off.
-- **CAN:** MS-CAN transmit where a feature needs it (the gateway, and the I/O node if a feature needs it), each with a hardware fallback to stock. Nothing on HS-CAN.
+- **CAN:** MS-CAN transmit where a feature needs it (the gateway, and the I/O node if a feature needs it), each with a hardware fallback to stock. Nothing on HS-CAN except OBD-port diagnostic requests.
 - **Fail-safe everywhere:** every switch defaults to stock when unpowered, and a heartbeat
   watchdog returns them to stock if the Pi stops.
 - The car currently has a Kenwood DMX957XR on an iDatalink Maestro (FO1). Keep it working until
@@ -69,7 +69,7 @@ Inputs
 ## Open questions
 
 The biggest unknowns, all listed with how to answer them in
-[plan §14](docs/plan.md#14-open-questions):
+[plan §15](docs/plan.md#15-open-questions):
 - The panel's interface, resolution and timing, and the touch drive voltage (teardown).
 - Whether SYNC accepts the emulated iPod.
 - The MS-CAN active-source message, and whether a Media press cycles sources.
