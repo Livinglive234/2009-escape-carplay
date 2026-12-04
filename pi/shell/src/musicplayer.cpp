@@ -16,12 +16,21 @@ MusicPlayer::MusicPlayer(const QString &root, QObject *parent)
     m_player.setAudioOutput(&m_output);
 
     connect(&m_player, &QMediaPlayer::playbackStateChanged, this, [this](QMediaPlayer::PlaybackState s) {
-        if (s == QMediaPlayer::PlayingState)
+        if (s == QMediaPlayer::PlayingState) {
             m_switching = false;
-        else if (m_switching)
-            return;                                         // the stop inside a track switch
-        emit playingChanged();
-        report();
+            emit playingChanged();
+            report();
+            return;
+        }
+        // A stop is reported one turn later: at the end of a track Qt stops before it sets
+        // EndOfMedia, and the EndOfMedia handler marks the switch to the next track.
+        QTimer::singleShot(0, this, [this] {
+            if (m_switching || m_player.playbackState() == QMediaPlayer::PlayingState
+                || m_player.mediaStatus() == QMediaPlayer::LoadingMedia)
+                return;                                     // the stop inside a track switch
+            emit playingChanged();
+            report();
+        });
     });
     connect(&m_player, &QMediaPlayer::metaDataChanged, this, [this] {
         emit trackChanged();
@@ -33,8 +42,10 @@ MusicPlayer::MusicPlayer(const QString &root, QObject *parent)
     });
     connect(&m_player, &QMediaPlayer::positionChanged, this, &MusicPlayer::positionChanged);
     connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus s) {
-        if (s == QMediaPlayer::EndOfMedia)
+        if (s == QMediaPlayer::EndOfMedia) {
+            m_switching = !m_tracks.isEmpty();      // auto-advance is a switch while playing
             next();
+        }
         else if (s == QMediaPlayer::InvalidMedia)
             QTimer::singleShot(500, this, &MusicPlayer::next);      // skip files it can't play
     });
