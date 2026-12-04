@@ -16,6 +16,12 @@ scp escape.carparts escapi@<pi>:/data/escapi/car/escape.carparts
 The shell reads `/data/escapi/car/escape.carparts` (`--car FILE` to change). Without it, the Car
 page shows a stand-in car built from boxes.
 
+## Colours
+
+The model's own material colours are dull placeholders, so the converter paints it: bright blue
+body (like its Sketchfab page), chrome grille, grey trim, dark glass. Match your car with
+`--paint "#rrggbb"`; the other colours are in `PALETTE` in `convert3ds.py`.
+
 ## Adjusting the door cuts
 
 The model is one merged mesh with no panel gaps, so the doors are cut along outlines traced in

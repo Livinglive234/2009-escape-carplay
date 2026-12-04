@@ -2,6 +2,7 @@
 """Turn a .3ds car model into EscaPi's part file for the Car page (plan §14).
 
     python3 -I convert3ds.py "Ford Escape Hybrid 2008.3ds" escape.carparts [outlines.json]
+                             [--paint "#rrggbb"]
 
 Cuts the one merged mesh into parts the shell animates: body, door_fl/fr/rl/rr, liftgate, hood,
 tyre_fl/fr/rl/rr, each with its hinge (pivot) and split by material. The REGIONS below are tuned
@@ -25,6 +26,28 @@ import sys
 from collections import defaultdict
 
 LENGTH_CM = 442.0          # 2008-12 Escape Hybrid, bumper to bumper
+
+# Colours per material (the file's own are dull placeholders). PAINT is the body colour: set it
+# to the car's with --paint. Alpha below 1 is see-through (glass, lamp lenses).
+PAINT = "#1f6fd8"          # bright blue, like the model's Sketchfab page
+PALETTE = {
+    "Body": None,                       # the paint
+    "Chrome": "#cfd3d8", "Metal_alu": "#b4b9bf", "Metal": "#9aa0a6", "Jante": "#c2c6cc",
+    "Plastique_noir": "#4a4e54", "Partie_noir": "#141516", "Body_Text_noir": "#1c1d1f",
+    "Grille": "#2a2c2e", "Miroir": "#8a9098", "Dessous": "#202122",
+    "Pneu": "#151515", "Interieur": "#38393c", "Siege": "#3e3f42",
+    "Vitre": "#1a2630c0", "Vitre_ar": "#10161cd0", "Vitre_noir": "#10161cd0",
+    "Phare": "#d6dade", "Phare_vitre": "#e8eef460", "Phare_orange": "#f09a2a",
+    "Feux_ar": "#b5121b", "Feux_stop": "#c8101c", "Feux_chrome": "#cfd3d8",
+    "FORD_bleu": "#1b3c8f", "FORD_blanc": "#f2f2f2", "Logo_vert": "#2f8a4a",
+    "Plaque": "#f2f2f2", "Plaque_b": "#f2f2f2",
+}
+
+
+def rgba(hexcolour):
+    h = hexcolour.lstrip("#")
+    vals = [int(h[i:i + 2], 16) / 255 for i in range(0, len(h), 2)]
+    return tuple(vals + [1.0] * (4 - len(vals)))
 
 
 # --- .3ds reading -------------------------------------------------------------------------
@@ -288,8 +311,11 @@ def main(src, dst, outlines=None):
         out.write(b"ESCPART1")
         out.write(struct.pack("<I", len(groups)))
         for (part, mat), vs in sorted(groups.items()):
-            r, g, b = colors.get(mat, (0.6, 0.6, 0.6))
-            alpha = 0.55 if mat.startswith("Vitre") or mat == "Phare_vitre" else 1.0
+            if mat in PALETTE:
+                r, g, b, alpha = rgba(PALETTE[mat] or PAINT)
+            else:
+                r, g, b = colors.get(mat, (0.6, 0.6, 0.6))
+                alpha = 1.0
             px, py, pz = pivots[part]
             out.write(part.encode()[:23].ljust(24, b"\0"))
             out.write(mat.encode()[:23].ljust(24, b"\0"))
@@ -305,6 +331,11 @@ def main(src, dst, outlines=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4):
+    args = sys.argv[1:]
+    if "--paint" in args:
+        i = args.index("--paint")
+        PAINT = args[i + 1]
+        del args[i:i + 2]
+    if len(args) not in (2, 3):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)
+    main(args[0], args[1], args[2] if len(args) == 3 else None)

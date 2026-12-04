@@ -108,6 +108,9 @@ Item {
 
         DirectionalLight { eulerRotation.x: -45; eulerRotation.y: 30; brightness: 1.2 }
         DirectionalLight { eulerRotation.x: -20; eulerRotation.y: 200; brightness: 0.5 }
+        // Fill lights so the sides facing away aren't black
+        DirectionalLight { eulerRotation.x: -10; eulerRotation.y: -110; brightness: 0.45 }
+        DirectionalLight { eulerRotation.x: -10; eulerRotation.y: 110; brightness: 0.45 }
 
         Node {
             id: orbit
@@ -159,8 +162,16 @@ Item {
                                 opacity: modelData.color.a
                                 alphaMode: modelData.color.a < 1 ? PrincipledMaterial.Blend
                                                                  : PrincipledMaterial.Opaque
-                                metalness: modelData.material === "Body" ? 0.6 : 0.1
-                                roughness: modelData.material === "Body" ? 0.35 : 0.6
+                                // Paint: glossy metallic with clear coat; chrome and alloy: mirror-like;
+                                // glass and lenses: smooth; everything else: satin plastic.
+                                readonly property string m: modelData.material
+                                readonly property bool shiny: ["Chrome", "Metal_alu", "Metal",
+                                    "Jante", "Feux_chrome", "Phare"].indexOf(m) >= 0
+                                readonly property bool glass: m.startsWith("Vitre") || m === "Phare_vitre"
+                                metalness: m === "Body" ? 0.45 : shiny ? 1.0 : 0.0
+                                roughness: m === "Body" ? 0.28 : shiny ? 0.18 : glass ? 0.05 : 0.65
+                                clearcoatAmount: m === "Body" ? 0.8 : 0
+                                clearcoatRoughnessAmount: 0.05
                                 cullMode: Material.NoCulling
                             }
                         }
