@@ -46,7 +46,7 @@ Cluster (separate project)
   fallback. A USB mic covers Siri and calls.
 - **Video:** a mux defaults to the factory picture. On SYNC screens the Pi shows the captured
   factory picture with a CarPlay icon styled like the SYNC UI; tapping it brings up CarPlay.
-- **I/O node:** an ESP32-S3-DevKitC-1-N8 handles touch, the steering-wheel interposer, the
+- **I/O node:** an ESP32-S3-DevKitC-1 (any variant with PSRAM; see plan §4) handles touch, the steering-wheel interposer, the
   video, touch and USB switches, ignition and Pi power, and listen-only MS-CAN.
 - **Steering-wheel buttons:** an analog resistor ladder into the radio. A plug-in
   **interposer harness** puts the I/O node in series, so it can pass, swallow or synthesize
