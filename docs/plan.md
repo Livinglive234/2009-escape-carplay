@@ -165,7 +165,7 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 
 ## 4. I/O node (ESP32-S3)
 
-The Pi has no ADC and isn't a real-time I/O device. An **ESP32-S3-DevKitC-1-N8** connected to
+The Pi has no ADC and isn't a real-time I/O device. An **ESP32-S3-DevKitC-1** (a variant with PSRAM; see Board choice below) connected to
 the Pi over USB does the I/O. It must be an S3: the original ESP32, C3 and C6 have no native USB
 device support, so they can't act as a USB touchscreen.
 
@@ -351,9 +351,12 @@ as an iPod using [oandrew/ipod-gadget](https://github.com/oandrew/ipod-gadget):
 - FastCarPlay's audio goes through PipeWire to `iPodUSB`. SYNC's play, pause and track commands
   arrive over iAP and go into FastCarPlay's key pipe.
 
-**Known:** tested by its author on a Pi Zero, BeagleBone and Nexus 5 with an Onkyo receiver.
-It only works if the host doesn't authenticate the iPod; normally only the iPod checks the
-host, so this is likely fine.
+**Known:**
+- **This car's SYNC plays a real iPod over USB:** the owner's 5th-generation iPod classic
+  works on the SYNC USB port, so SYNC accepts iPod audio and iAP control there.
+- ipod-gadget was tested by its author on a Pi Zero, BeagleBone and Nexus 5 with an Onkyo
+  receiver. It only works if the host doesn't authenticate the iPod; normally only the iPod
+  checks the host, and the real iPod working is consistent with that.
 
 **Unknown:**
 - Whether SYNC accepts its iAP answers. SYNC indexes the library for voice commands and may
