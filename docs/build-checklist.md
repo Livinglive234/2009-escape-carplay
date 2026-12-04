@@ -103,6 +103,8 @@ Powered (in the car):
 - [ ] SYNC screen detection (template match, day and night), per-frame gating of the button.
 - [ ] Screen map of the ways into SYNC; switch on touch-down in a SYNC zone, wheel Voice/Phone
       or the source message; fall back after ~1 s if no SYNC screen comes.
+- [ ] Start-up: wait for the Ford boot (and any warning screen) to finish, then auto-show the
+      phone if the Carlinkit connected one; otherwise stay factory until the button.
 - [ ] Design A on the real panel; switch to B if the mux switching flickers.
 
 ## 7. Touch ([plan §6](plan.md#6-touch))

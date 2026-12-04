@@ -221,9 +221,25 @@ Jobs:
 3. When its UI has rendered a full frame, the Pi sends `READY` over USB serial, then a
    heartbeat every ~250 ms.
 4. Switching to the Pi takes a user action (the SYNC-screen button, a wheel button or the physical
-   button) or an event you choose.
+   button), or the start-up rule below.
 5. **Watchdog:** if the heartbeat stops for ~1 s, or on USB disconnect or key-off, the I/O node
    switches everything back to stock.
+
+### What shows at start-up
+
+1. **The Ford boot runs untouched:** splash, any nav warning screen, until the factory media
+   screen is fully up. The Pi decides that from the captured frames (the boot screens gone and
+   a normal factory screen steady for a moment), not from a timer. If the radio shows a warning
+   that needs a tap, it waits until it's been accepted.
+2. **Then, if the Carlinkit has auto-connected a phone** (or connects one during this drive's
+   start-up), the Pi switches to that phone's CarPlay / Android Auto screen automatically,
+   with the automatic switch to the SYNC/USB source. A phone that connects before the Ford
+   boot is done waits for it.
+3. **No phone:** the factory screens stay up, as stock, until the SYNC-screen button (or the
+   wheel or physical button) is pressed.
+- **Later in the drive:** if the phone drops and reconnects (Wi-Fi hiccup), the Pi goes back to
+  whatever was showing before the drop; it never takes the screen from a factory page you
+  opened on purpose.
 
 ---
 
