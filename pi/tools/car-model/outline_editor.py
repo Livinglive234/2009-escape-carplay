@@ -233,15 +233,20 @@ function cut(){
   const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
   const big=Math.max(Math.abs(n[0]),Math.abs(n[1]),Math.abs(n[2]));
   const rest=mat==="Pneu"?"tyre_"+(c[1]<0?"f":"r")+(c[0]>0?"l":"r"):"body";
-  const movable=!["Pneu","Jante","Interieur","Siege","Dessous"].includes(mat)&&!mat.startsWith("Feux")&&!mat.startsWith("Phare");
+  const movable=!["Pneu","Jante","Siege","Dessous"].includes(mat)&&!mat.startsWith("Feux")&&!mat.startsWith("Phare");
   const side=c[0]>0?"l":"r";let res=null;
   const xs=tri.map(p=>Math.abs(p[0]));
   if(!movable||mat==="Siege")res=[[null,tri]];
   else if(K.mirror_y[0]<c[1]&&c[1]<K.mirror_y[1]&&K.mirror_z[0]<c[2]&&c[2]<K.mirror_z[1]&&
    (Math.abs(c[0])>K.mirror_far_x||((mat==="Miroir"||mat==="Plastique_noir")&&Math.abs(c[0])>K.mirror_x)))
    res=[["door_f"+side,tri]];
-  else if(Math.min(...xs)>(c[1]<K.dash_y?K.dash_inner_x:K.door_inner_x)&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2])))
-   res=sliceBy(tri,[["door_f"+side,o.front],["door_r"+side,o.rear]],1,2);
+  else if(Math.max(...xs)>(c[1]<K.dash_y?K.dash_inner_x:K.door_inner_x)&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2]))){
+   // cut exactly at the door's depth, as convert3ds.py
+   const lim=c[1]<K.dash_y?K.dash_inner_x:K.door_inner_x, sx=side==="l"?1:-1;res=[];
+   for(const pc of split(tri,[sx*lim,-100],[sx*lim,100],0,1)){
+    const px=pc.reduce((a,p)=>a+Math.abs(p[0]),0)/pc.length;
+    for(let i=1;i<pc.length-1;i++){const t=[pc[0],pc[i],pc[i+1]];
+     if(px>lim)res.push(...sliceBy(t,[["door_f"+side,o.front],["door_r"+side,o.rear]],1,2));else res.push([null,t])}}}
   else if(Math.min(...tri.map(p=>p[1]))>K.liftgate_inner_y&&tri.some(p=>inside(o.liftgate,p[0],p[2])))
    res=sliceBy(tri,[["liftgate",o.liftgate]],0,2);
   else if(Math.min(...tri.map(p=>p[2]))>K.hood_inner_z&&Math.max(...tri.map(p=>p[2]))<K.top_z.hood[1]&&
@@ -262,7 +267,12 @@ function cut(){
 function hinge(name,tris){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
  for(const{t}of tris)for(const p of t)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],p[k]);mx[k]=Math.max(mx[k],p[k])}
  const mid=[0,1,2].map(k=>(mn[k]+mx[k])/2);
- if(name.startsWith("door_"))return{p:[name.endsWith("l")?mx[0]:mn[0],mn[1],mid[2]],axis:2,ang:name.endsWith("l")?-60:60};
+ if(name.startsWith("door_")){
+  // on the door's own skin at its front edge (the mirror sticks out further), as convert3ds.py
+  let skin=[];for(const{t,mat}of tris)if(mat==="Body")skin.push(...t);if(!skin.length)for(const{t}of tris)skin.push(...t);
+  const front=Math.min(...skin.map(p=>p[1]));const near=skin.filter(p=>p[1]<front+0.45);
+  const x=name.endsWith("l")?Math.max(...near.map(p=>p[0])):Math.min(...near.map(p=>p[0]));
+  return{p:[x,front,mid[2]],axis:2,ang:name.endsWith("l")?-60:60}}
  if(name==="liftgate"){let y=1e9;for(const{t}of tris)for(const p of t)if(p[2]>mx[2]-0.12)y=Math.min(y,p[1]);return{p:[0,y,mx[2]],axis:0,ang:75}}
  if(name==="hood")return{p:[0,mx[1],mx[2]],axis:0,ang:-50};
  return null}

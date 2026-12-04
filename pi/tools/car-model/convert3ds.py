@@ -29,7 +29,7 @@ LENGTH_CM = 442.0          # 2008-12 Escape Hybrid, bumper to bumper
 
 # Colours per material (the file's own are dull placeholders). PAINT is the body colour: set it
 # to the car's with --paint. Alpha below 1 is see-through (glass, lamp lenses).
-PAINT = "#a7bccd"          # Ice Blue Metallic, the Escape Hybrid colour
+PAINT = "#9cb8d2"          # Ice Blue Metallic, the Escape Hybrid colour
 PALETTE = {
     "Body": None,                       # the paint
     "Chrome": "#cfd3d8", "Metal_alu": "#b4b9bf", "Metal": "#9aa0a6", "Jante": "#c2c6cc",
@@ -352,7 +352,8 @@ def main(src, dst, outlines=None):
         # forwards -> side (the hood's lip), upwards -> top. Lamps stay on the body.
         nx, ny, nz = fn[fi]
         big = max(abs(nx), abs(ny), abs(nz))
-        movable = mat not in ("Pneu", "Jante", "Interieur", "Siege", "Dessous") and \
+        # Interior trim can move (door cards), within the volume rules below; seats never do.
+        movable = mat not in ("Pneu", "Jante", "Siege", "Dessous") and \
             not mat.startswith("Feux") and not mat.startswith("Phare")
         xs = [abs(p[0][0]) for p in corners]
         if not movable or mat == "Siege":
@@ -361,12 +362,24 @@ def main(src, dst, outlines=None):
               and (abs(centre[0]) > MIRROR_FAR_X
                    or (mat in ("Miroir", "Plastique_noir") and abs(centre[0]) > MIRROR_X))):
             emit("door_f" + door_side, mat, corners)        # mirror: whole, with the door
-        elif min(xs) > (DASH_INNER_X if centre[1] < DASH_Y else DOOR_INNER_X) and any(
+        elif max(xs) > (DASH_INNER_X if centre[1] < DASH_Y else DOOR_INNER_X) and any(
                 inside(FRONT_DOOR, p[0][1], p[0][2]) or inside(REAR_DOOR, p[0][1], p[0][2])
                 for p in corners):
+            # Cut exactly at the door's depth: big interior triangles reach from the door far
+            # into the cabin, so only the part outboard of the line goes with the door.
+            limit = DASH_INNER_X if centre[1] < DASH_Y else DOOR_INNER_X
+            sx = 1 if door_side == "l" else -1
+            line = ((sx * limit, -100.0), (sx * limit, 100.0))   # x = ±limit, in the (x, y) view
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR}
-            for which, tri in slice_by(corners, polys, (1, 2)):
-                emit(which or rest, mat, tri)
+            for piece in split(corners, line[0], line[1], (0, 1)):
+                pc_x = sum(abs(p[0][0]) for p in piece) / len(piece)
+                tris = [[piece[0], piece[i], piece[i + 1]] for i in range(1, len(piece) - 1)]
+                for tri in tris:
+                    if pc_x > limit:
+                        for which, t in slice_by(tri, polys, (1, 2)):
+                            emit(which or rest, mat, t)
+                    else:
+                        emit(rest, mat, tri)
         elif min(p[0][1] for p in corners) > LIFTGATE_INNER_Y and any(
                 inside(LIFTGATE, p[0][0], p[0][2]) for p in corners):
             for which, tri in slice_by(corners, {"liftgate": LIFTGATE}, (0, 2)):
@@ -418,8 +431,15 @@ def main(src, dst, outlines=None):
         mn, mx = box(part)
         mid = [(mn[k] + mx[k]) / 2 for k in range(3)]
         if part.startswith("door_"):
-            side_x = mn[0] if part.endswith("l") else mx[0]     # outer face
-            pivots[part] = (side_x, mid[1], mn[2])              # front edge (scene -Z)
+            # The hinge is on the door's own skin at its front edge: measured on the painted
+            # skin only, so the mirror (which sticks out further) doesn't move it off the car.
+            skin = [p for (pt, mat), vs in groups.items() if pt == part and mat == "Body"
+                    for p, _ in vs] or parts[part]
+            front = min(p[2] for p in skin)
+            near = [p for p in skin if p[2] < front + 15.0] or skin
+            side_x = (min(p[0] for p in near) if part.endswith("l")
+                      else max(p[0] for p in near))
+            pivots[part] = (side_x, mid[1], front)
         elif part == "liftgate":
             # the hinge: the top edge, where the liftgate meets the roof
             top = [p for p in parts[part] if p[1] > mx[1] - 4.0]
