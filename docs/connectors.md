@@ -114,7 +114,7 @@ instead of APIM audio. Pin 13 not used.
 - **Power for the added system** comes through the interposer: battery on
   C240A 1 (20 A circuit shared with the radio; ~5 A fuse on the Pi's branch),
   ignition sense on C240A 15 (sense only: it's a 5 A circuit), ground on
-  C240A 13 plus a heavy lead to the radio's chassis ground point.
+  C240A 13 plus a heavy lead under one of the radio's mounting bolts.
 - **SYNC audio** reaches the ACM as analog differential pairs (C240B 1/2,
   9/10). The plan feeds the Pi's audio into SYNC over its USB port as an
   emulated iPod ([plan §7](plan.md#7-audio)).
