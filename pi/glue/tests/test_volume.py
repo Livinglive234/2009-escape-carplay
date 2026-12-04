@@ -21,7 +21,9 @@ class Readings(unittest.TestCase):
         self.assertEqual(presses(v.set_main(12, 1)), ["vol-up"])
         self.assertEqual(presses(v.on_level(11, 1.1)), ["vol-up"])
         out = v.on_level(12, 1.2)
-        self.assertEqual(out, [])                       # reached: no popup for our own steps
+        self.assertEqual(presses(out), [])
+        self.assertEqual(out[-1][1]["level"], 12)        # the open popup follows the radio
+        self.assertFalse(out[-1][1]["show"])            # but our own steps don't open it
         self.assertIsNone(v.target)
 
     def test_press_retries_then_gives_up(self):

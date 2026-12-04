@@ -74,6 +74,7 @@ class Volume:
                 self.target = None
             else:
                 self._press(now, out)
+            out.append(("popup", self.popup(show=False)))   # refresh if open, don't open
             return out
         # The driver turned it (knob, wheel, or our popup's own presses already finished).
         if self.in_call:
@@ -133,9 +134,10 @@ class Volume:
 
     # -- the popup --
 
-    def popup(self) -> dict:
+    def popup(self, show: bool = True) -> dict:
+        """show=False: update an open popup without opening it (our own steps)."""
         return {"level": self.level, "max": self.max_level, "call": self.in_call,
-                "nav": self.nav, "siri": self.siri}
+                "nav": self.nav, "siri": self.siri, "show": show}
 
     def set_main(self, level: int, now: float) -> list:
         out: list = []

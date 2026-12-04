@@ -28,6 +28,7 @@ Window {
     property real nav: 1
     property real siri: 1
     property bool expanded: false
+    property int wanted: -1              // level asked for with the popup, until the radio gets there
 
     function keepOpen() { hide.restart() }
     // Ask glue for a level and show it at once: glue steps the radio there, and further taps
@@ -35,17 +36,28 @@ Window {
     function setMain(v) {
         keepOpen()
         level = Math.max(0, Math.min(maxLevel, v))
+        wanted = level
         glue.setVolume(level)
     }
 
     Connections {
         target: glue
         function onVolume(info) {
-            win.level = info.level !== undefined && info.level !== null ? info.level : win.level
+            const show = info.show !== false
+            if (!show && !win.visible)
+                return                       // glue's own steps (e.g. call volume): don't open
+            const lvl = info.level !== undefined && info.level !== null ? info.level : win.level
+            // While glue steps toward what was asked here, keep showing the target, not each step.
+            if (show || win.wanted < 0 || lvl === win.wanted) {
+                win.level = lvl
+                win.wanted = -1
+            }
             win.maxLevel = info.max || win.maxLevel
             win.call = !!info.call
             win.nav = info.nav !== undefined ? info.nav : win.nav
             win.siri = info.siri !== undefined ? info.siri : win.siri
+            if (!show)
+                return
             if (!win.visible)
                 win.expanded = false
             win.visible = true
@@ -53,7 +65,7 @@ Window {
         }
     }
 
-    Timer { id: hide; interval: 4000; onTriggered: win.visible = false }
+    Timer { id: hide; interval: 4000; onTriggered: { win.visible = false; win.wanted = -1 } }
 
     Rectangle {
         id: box
