@@ -71,3 +71,26 @@ spot in the rest of the build:
 - Transmitting needs an amateur licence (in the US, Technician or higher).
 - Check your state's laws on mobile radio use while driving. Keep the radio page simple while
   moving: big buttons, the repeater list, minimal typing.
+
+## Wireless awareness: passive Wi-Fi/BLE scanner
+
+Similar in spirit to SØPHIA (an Android app): listen to nearby Wi-Fi and Bluetooth LE
+broadcasts and flag ones that match watch rules, for example equipment used by licence-plate
+cameras. **Receive only:** never jam, connect to or interfere with any device.
+
+- **Sensor:** a spare ESP32-S3 (from the 3-pack), separate from the I/O node so heavy scanning
+  can't delay touch or button handling. Promiscuous Wi-Fi + BLE scan; matches go to the Pi over
+  USB serial.
+- **Rules:** a file of signatures (MAC prefixes/OUIs, SSID and BLE name patterns,
+  manufacturer data), muting per rule. Seed from open projects such as flock-you (ESP32);
+  check them before relying on them.
+- **Known locations:** optional offline copy of the DeFlock map, with GPS (USB GPS receiver on
+  the Pi), to warn ahead of cameras that don't broadcast.
+- **Alerts:** short chime plus a small banner over whatever is on screen; optionally a line on
+  the cluster text. A full radar/list page only when parked.
+- **Log:** time, GPS position, signal strength and matched rule, exportable as CSV/JSON.
+- **Limits:** a match is a hint, not proof; many devices don't broadcast. Expect misses and
+  false alarms.
+
+**Keep free in the current build:** one USB port on the powered hub (and one more for a GPS
+receiver if not already added).
