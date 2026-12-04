@@ -183,14 +183,19 @@ Jobs:
 
 ### Board choice and pins
 
-- **Any ESP32-S3-DevKitC-1-style board with a WROOM-1 module**: Espressif's own (N8, N8R2,
-  N8R8, N16R8; which variants are in production keeps changing) or one of the many clones sold
-  as "ESP32-S3 N16R8 DevKitC-1". What matters:
+- **Any ESP32-S3-DevKitC-1 board** (Espressif's own or a clone). Espressif keeps retiring
+  variants; as of December 2026 DigiKey lists the **N32R16V** (WROOM-2) as active and in stock,
+  the **1U-N8R8** (WROOM-1U, external antenna connector) as active but back-ordered, and the N8,
+  N8R8 and N16 as obsolete. Clones sold as "ESP32-S3 N16R8 DevKitC-1" are widely available.
   - **ESP32-S3** with a native USB port (labelled **USB**; use it, not UART).
-  - **WROOM-1** module. With octal PSRAM (the "R8" variants) it takes GPIO 35–37, which still
-    leaves about 26 free GPIO (1–18, 21, 38–42, 47, 48, plus 43/44 if the UART isn't used):
-    enough for the 22 below.
-  - **Not a WROOM-2** module (the N32R16V/N32R8V): its octal flash and PSRAM take GPIO 33–37.
+  - **Pins:** the DevKitC-1 headers break out 36 GPIO. Boards with octal PSRAM (R8, R16) lose
+    GPIO 35–37; GPIO 19/20 are the USB port. GPIO 33/34 aren't on the headers on any variant.
+    That leaves about 26 (1–18, 21, 38–42, 47, 48, plus 43/44 if the UART isn't used): enough
+    for the 22 below.
+  - **WROOM-2 (N32R16V, N32R8V):** same free pins, but its 1.8V flash puts **GPIO 47/48 at
+    1.8V logic**. Use them only for 1.8V-safe signals or leave them free; that still leaves ~24.
+  - **WROOM-1U:** identical to WROOM-1 apart from the antenna connector. Wi-Fi is off, so no
+    antenna is needed.
   - A Feather-size board (about 20 GPIO) works only with more outputs moved to the MCP23017.
 - The board's RGB LED sits on GPIO 38 or 48 depending on the board revision: leave that one
   for last.
