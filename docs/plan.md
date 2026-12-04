@@ -158,8 +158,12 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 - **Hybrid data** (battery charge, engine and motor state, power flow) is on the powertrain
   HS-CAN. The only option within the rules is reading it at the OBD port with standard OBD or
   Ford diagnostic queries. Decide whether that's acceptable before designing those screens.
-- **GPS:** a USB GPS puck on the hub if your own pages need position (CarPlay maps use the
-  phone's GPS).
+- **GPS:** CarPlay maps use the phone's GPS. For the Pi's own pages (and the ham and scanner
+  ideas in future.md), share the **factory roof GPS antenna**: an active GPS splitter (DC to the
+  antenna from the radio's port only, the other output DC-blocked) between the antenna lead and
+  the radio, feeding a USB GPS receiver with an external-antenna input. The radio keeps its nav
+  fix. Confirm the connector (likely blue FAKRA C) and the radio's antenna bias voltage during
+  the teardown. Fallback: a USB GPS puck under the dash.
 
 ---
 

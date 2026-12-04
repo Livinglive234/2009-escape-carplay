@@ -84,7 +84,7 @@ cameras. **Receive only:** never jam, connect to or interfere with any device.
 - **Rules:** a file of signatures (MAC prefixes/OUIs, SSID and BLE name patterns,
   manufacturer data), muting per rule. Seed from open projects such as flock-you (ESP32);
   check them before relying on them.
-- **Known locations:** optional offline copy of the DeFlock map, with GPS (USB GPS receiver on
+- **Known locations:** optional offline copy of the DeFlock map, with GPS (the shared roof antenna, see plan §3; receiver on
   the Pi), to warn ahead of cameras that don't broadcast.
 - **Alerts:** short chime plus a small banner over whatever is on screen; optionally a line on
   the cluster text. A full radar/list page only when parked.
