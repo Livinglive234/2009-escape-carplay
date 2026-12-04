@@ -14,6 +14,14 @@ qt_add_executable(shell
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
+# Serve the QML from the module root (qrc:/Shell/X.qml, next to its qmldir) rather than
+# qrc:/Shell/qml/, so the implicit same-directory import sees Theme as the singleton.
+file(GLOB SHELL_QML RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} qml/*.qml)
+foreach(f IN LISTS SHELL_QML)
+    get_filename_component(name ${f} NAME)
+    set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${name})
+endforeach()
+
 qt_add_qml_module(shell
     URI Shell
     VERSION 1.0
