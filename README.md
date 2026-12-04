@@ -55,7 +55,8 @@ Cluster (separate project)
 - **Steering-wheel buttons:** an analog resistor ladder into the radio. A plug-in
   **interposer harness** puts the I/O node in series, so it can pass, swallow or synthesize
   presses (hold Voice for Siri / Google Assistant when a phone is connected, or for CarPlay /
-  Android Auto pairing when none is; automatic switching to the SYNC source), with a relay
+  Android Auto pairing when none is; hold Seek− + Voice to open or leave the Pi's screens;
+  automatic switching to the SYNC source), with a relay
   bypass to stock.
 - **Console USB port:** a router sends it to SYNC (default), the Pi, or the Carlinkit for wired
   CarPlay.
