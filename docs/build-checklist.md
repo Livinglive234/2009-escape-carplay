@@ -13,7 +13,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
       charge the 12V battery instead, the engine may start by itself: outdoors only.
 
 ## 1. CarPlay on the bench ([plan §3](plan.md#3-raspberry-pi-and-software), [§10](plan.md#10-phone-management))
-- [ ] Pi 5 (4 GB), Active Cooler, high-endurance microSD, 7" HDMI test screen, USB mic.
+- [ ] Pi 5 (4 GB), Active Cooler, high-endurance microSD, USB mic; the small HDMI screen as the
+      test screen.
 - [ ] Build FastCarPlay from the fork's `escape` branch; udev rule for the dongle; PipeWire.
 - [ ] Update the dongle firmware once, record the version (message type 204), then freeze it.
 - [ ] Confirm the dongle is found automatically and links cleanly (the two USB fixes).

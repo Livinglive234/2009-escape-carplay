@@ -9,6 +9,8 @@ Already owned:
 - **Simpson 260:** 12V feeds, fuses, continuity and the steering-wheel ladder voltages. See the
   notes at the end.
 - **Crimping kit:** power, ground and butt splices.
+- **Small HDMI screen:** the CarPlay test screen until the factory panel is wired. If it has
+  touch over USB, FastCarPlay can use it for bench testing.
 - **OBDLink EX:** FORScan (module list, cluster part number, configuration backups), and CAN
   sniffing on HS-CAN or MS-CAN for the early logging.
 
@@ -23,7 +25,6 @@ Already owned:
 | Official 27 W USB-C power supply (bench) | $12–15 | Wishlist (kit) |
 | High-endurance microSD, 64 GB | $10–15 | Wishlist (kit) |
 | Carlinkit CPC200-CCPA (if not already owned) | $80–130 | **Wishlist** |
-| Small HDMI screen, 7" (test screen until the factory panel is wired) | $40–60 | **Wishlist** |
 | USB mic | $10–20 | Buy |
 | micro-HDMI to HDMI cable | $8 | Buy |
 | 12V→USB-C car charger, PD, 27 W+ (Pi in the car for testing) | $15–25 | Buy |
@@ -127,10 +128,9 @@ without taking yours out of service).
 
 1. **Pi 5 4 GB kit** (cooler, 27 W supply, microSD): ~$90–120
 2. **Carlinkit CPC200-CCPA**, if not already owned: ~$80–130
-3. **7" HDMI test screen**: ~$40–60
-4. **Battery maintainer**: ~$40–70
-5. **Spare factory radio** (9L8T-18K931 or a matching 8L8T): ~$50–200
-6. **Oscilloscope**: handheld/USB (~$60–100) covers this project; a bench scope (Rigol DHO800 /
+3. **Battery maintainer**: ~$40–70
+4. **Spare factory radio** (9L8T-18K931 or a matching 8L8T): ~$50–200
+5. **Oscilloscope**: handheld/USB (~$60–100) covers this project; a bench scope (Rigol DHO800 /
    Siglent class, ~$400–600) if someone's feeling generous
 
 Buy Phase 2 and the cheap tools now: all under ~$200, and CAN logging can start with the
