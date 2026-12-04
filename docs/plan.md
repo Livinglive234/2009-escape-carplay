@@ -446,7 +446,7 @@ sources, so CarPlay's navigation prompts are only heard there.
   with only Media presses they stay off.**
   - **Nav prompts on FM:** on `nav-start`, switch to SYNC/USB, play the prompt, and on
     `nav-stop` switch back to FM (same station).
-  - **Siri / Google Assistant on FM:** the same around `siri-start` / `siri-stop`.
+  - **Siri / Google Assistant:** the switch for a held Voice press (above) becomes instant too.
   - **Calls:** ring and call heard at once instead of after a few presses.
   - Test it in the car: time a switch both ways, and check FM comes back on the same station
     with no long mute. If a switch isn't close to instant, keep these off.

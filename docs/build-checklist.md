@@ -126,7 +126,7 @@ Powered (in the car):
 - [ ] FastCarPlay hook: dongle call / Siri / nav audio commands as control-socket events.
 - [ ] Call on FM: cut to SYNC/USB on ring, back to FM on hang-up (unless the source was changed).
 - [ ] From the logs: a source-select message for the ACM. If found, gateway sends it; time the
-      switch both ways. Only if near-instant: nav prompts and Siri on FM.
+      switch both ways. Only if near-instant: nav prompts on FM.
 - [ ] Siri / Google Assistant from a held Voice press on any screen, with the automatic switch to
       SYNC/USB so the assistant is heard.
 - [ ] AUX fallback only if SYNC rejects the emulated iPod.
