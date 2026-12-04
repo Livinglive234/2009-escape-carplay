@@ -40,6 +40,8 @@ def node_events(msg: dict, now: float) -> list:
         return [state.UsbDetect(kind=kind, now=now)]
     if t == "shutdown":
         return [state.KeyOffWaitOver()]
+    if t == "rap" and msg.get("on") is False:
+        return [state.RapEnded()]
     return []
 
 

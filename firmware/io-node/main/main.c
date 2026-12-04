@@ -186,6 +186,7 @@ static void control_task(void *arg)
         }
         uint16_t bits = radio_bits(&g_wheel);
         send_shutdown = g_node.out.send_shutdown;
+        bool rap_end = g_node.out.send_rap_end;
         touch_pi = g_node.out.touch_pi;
         bool mux_pi = g_node.out.mux_pi, bypass = g_node.out.bypass && s_mcp_ok;
         bool buck = g_node.out.buck_en, pwr_btn = g_node.out.pwr_button;
@@ -220,6 +221,8 @@ static void control_task(void *arg)
             link_send_ign(ign_now);
         for (int i = 0; i < n_ev; i++)
             link_send_wheel(evs[i].button, evs[i].ev);
+        if (rap_end)
+            link_send_rap_end();
         if (send_shutdown)
             link_send_shutdown();
         if (g_node.batt_mv && now - last_batt_sent >= 10000) {

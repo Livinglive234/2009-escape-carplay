@@ -2,9 +2,11 @@
 //
 // Pi -> node: hello {v}, ready, hb, mux {to: radio|pi}, touch {to: factory|pi},
 //             usb {mode: stock|pi|wired-phone}, wheel {button, ms} (synthetic press),
-//             phone {connected}, shutdown-ok, can-log {on} (forward every MS-CAN frame).
+//             phone {connected}, shutdown-ok, can-log {on} (forward every MS-CAN frame),
+//             rap-end (a front door opened: retained accessory power is over).
 // Node -> Pi: hello {v, fw}, ign {on}, wheel {button, ev: down|up|hold|combo}, batt {mv},
-//             can {id, data} (hex), shutdown (key-off wait over: shut down now).
+//             can {id, data} (hex), rap {on:false} (RAP over: stock now),
+//             shutdown (key-off wait over: shut down now).
 #pragma once
 
 #include <stdbool.h>
@@ -32,4 +34,5 @@ void link_send_ign(bool on);
 void link_send_wheel(button_t b, wheel_ev_t ev);
 void link_send_batt(uint32_t mv);
 void link_send_shutdown(void);
+void link_send_rap_end(void);
 void link_send_can(uint32_t id, const uint8_t *data, uint8_t len, bool ext);

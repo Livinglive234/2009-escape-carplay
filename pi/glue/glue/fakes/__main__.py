@@ -17,7 +17,9 @@ import sys
 SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
-I/O node:     vol <0-30> (radio knob)   ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
+I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood open|close
+              speed <kph>   tpms <fl> <fr> <rl> <rr>   gauge <name> <value>   rap end
+              ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 gateway:      gw select on|off   (direct source select, enables the nav setting)
@@ -33,6 +35,7 @@ class Fakes:
         self.gw_select = False
         self.source = "fm"
         self.volume = 10                       # the radio's volume (0-30)
+        self.doors: set = set()
         self.away: set = set()                 # paired phones out of range
         self.phone: dict | None = None
         self.paired = [{"address": "AA:BB:CC:DD:EE:01", "name": "iPhone"},
@@ -192,6 +195,18 @@ class Fakes:
                 io(t="wheel", button="voice", ev="hold")
             case ["voice"]:
                 io(t="wheel", button="voice", ev="down")
+            case ["door", name, ("open" | "close") as oc]:
+                # car fakes, as decoded MS-CAN would give them
+                self.doors = (self.doors | {name}) if oc == "open" else (self.doors - {name})
+                io(t="car", doors=sorted(self.doors))
+            case ["speed", kph]:
+                io(t="car", speed_kph=float(kph))
+            case ["tpms", *psi] if len(psi) == 4:
+                io(t="car", tpms={w: {"psi": float(p)} for w, p in zip(("fl", "fr", "rl", "rr"), psi)})
+            case ["gauge", name, value]:
+                io(t="car", gauges={name: float(value)})
+            case ["rap", "end"]:
+                io(t="rap", on=False)
             case ["vol", level] if level.isdigit():
                 # the driver turns the radio's knob
                 self.volume = max(0, min(30, int(level)))

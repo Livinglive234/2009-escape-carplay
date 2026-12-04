@@ -7,7 +7,8 @@
 #include <stdint.h>
 
 #define HB_TIMEOUT_MS        1000      // heartbeat gap that sends everything back to stock
-#define KEY_OFF_WAIT_MS   (180*1000)   // keep the Pi up this long after key-off (fuel stop)
+#define RAP_MS          (10*60*1000)  // backup end of retained accessory power (plan §14)
+#define KEY_OFF_WAIT_MS   (180*1000)   // keep the Pi up this long after RAP ends (fuel stop)
 #define HALT_TIMEOUT_MS     (60*1000)  // backup: cut the Pi this long after asking it to stop
 #define RESTART_GAP_MS       2000      // power off this long before powering the Pi again
 #define LOW_BATT_MV         11800      // below this during the wait: shut down now
@@ -18,7 +19,8 @@ typedef enum { USB_STOCK, USB_PI, USB_WIRED_PHONE } usb_mode_t;
 typedef enum {
     PWR_OFF,           // Pi unpowered; the node may deep-sleep
     PWR_ON,            // ignition on, Pi powered
-    PWR_KEY_OFF_WAIT,  // ignition off, Pi still up
+    PWR_RAP,           // ignition off, the ACM still on (retained accessory power): still live
+    PWR_KEY_OFF_WAIT,  // RAP over: stock, Pi still up for a while
     PWR_SHUTTING,      // Pi asked to shut down, waiting for its halt signal
     PWR_RESTART_GAP,   // cut, about to power again (ignition came back during shutdown)
 } power_t;
@@ -41,6 +43,7 @@ typedef struct {
     power_t power;
     uint32_t power_since;
     bool shutdown_sent;        // "shutdown" went to the Pi this cycle
+    bool rap_end_pending;      // RAP ended since the last tick
 
     // outputs
     struct {
@@ -49,6 +52,7 @@ typedef struct {
         bool buck_en;                      // the Pi's 5V converter
         bool pwr_button;                   // pulse the Pi's power button
         bool send_shutdown;                // tell the Pi to shut down (one-shot)
+        bool send_rap_end;                 // tell the Pi RAP ended (one-shot)
         bool sleep_ok;                     // nothing to do: the node may deep-sleep
     } out;
     uint32_t pwr_button_until;
@@ -64,5 +68,7 @@ void node_set_touch(node_t *n, bool pi);
 void node_set_usb(node_t *n, usb_mode_t m);
 // Inputs
 void node_ignition(node_t *n, bool on, uint32_t now);
+// RAP ended (the Pi saw a front door open, or the ACM's RAP state on MS-CAN)
+void node_rap_end(node_t *n, uint32_t now);
 // Run every ~10 ms; recomputes `out`.
 void node_tick(node_t *n, uint32_t now);

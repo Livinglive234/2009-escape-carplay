@@ -27,6 +27,14 @@ MUSIC = "music"
 PHONES = "phones"
 SETTINGS = "settings"
 PAIRING = "pairing"
+GAUGES = "gauges"
+CAR = "car"
+DOOR_WARNING = "door-warning"
+PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR)
+
+# Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
+FRONT_DOORS = frozenset({"fl", "fr"})
+MOVING_KPH = 5.0
 
 # Audio sources (names as the MS-CAN decoder will report them)
 SYNC_USB = "sync-usb"
@@ -41,6 +49,7 @@ USB_STOCK = "stock"
 
 # Power
 ON = "ignition-on"
+RAP = "rap"                   # ignition off, the radio still on (retained accessory power)
 KEY_OFF_WAIT = "key-off-wait"
 SHUTTING_DOWN = "shutting-down"
 
@@ -127,6 +136,17 @@ class Ignition:
     on: bool
 
 @dataclass
+class RapEnded: pass                        # I/O node: RAP over (its timer, or our rap-end)
+
+@dataclass
+class CarDoors:                             # which doors are open (from MS-CAN)
+    open: frozenset
+
+@dataclass
+class CarSpeed:
+    kph: float
+
+@dataclass
 class KeyOffWaitOver: pass                  # I/O node: the key-off wait is over (or battery low)
 
 @dataclass
@@ -184,6 +204,9 @@ class PhoneStatus:                          # to the I/O node: which way a Voice
 @dataclass
 class Shutdown: pass
 
+@dataclass
+class EndRap: pass                          # to the I/O node: a front door opened during RAP
+
 
 # --- The machine ----------------------------------------------------------------------------
 
@@ -214,6 +237,12 @@ class Brain:
     usb: str = USB_PI
     usb_wired_deadline: Optional[float] = None
     power: str = ON
+
+    doors_open: frozenset = frozenset()
+    speed_kph: float = 0.0
+    door_warning: bool = False
+    door_warning_from: Optional[str] = None     # page to go back to
+    door_warning_dismissed: bool = False
 
     # -- entry point --
 
@@ -377,7 +406,11 @@ class Brain:
         elif ev.name == "back-to-pi":
             self.usb = USB_PI
             out.append(SetUsb(USB_PI))
-        elif ev.name in (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING):
+        elif ev.name == "dismiss-door-warning":
+            if self.door_warning:
+                self.door_warning_dismissed = True
+                self._end_door_warning(out)
+        elif ev.name in PAGES:
             if ev.name == CARPLAY and not self.phone:
                 return
             self._show(PI, out, ev.name)
@@ -453,21 +486,69 @@ class Brain:
 
     def _on_Ignition(self, ev, out):
         if ev.on:
-            if self.power == KEY_OFF_WAIT:
-                self.power = ON                 # fuel stop: nothing restarts
+            if self.power in (KEY_OFF_WAIT, RAP):
+                self.power = ON                 # RAP or a fuel stop: nothing restarts
                 return
             self.power = ON
             self.usb = USB_PI
             out.append(SetUsb(USB_PI))
-        else:
-            self.power = KEY_OFF_WAIT
-            self.cut_ins.clear()
-            self.saved_source = None
-            self.wanted_source = None
-            self.call_took_screen = None
-            out.append(CancelSource())
-            if self.display not in (BOOTING, FACTORY):
-                self._show(FACTORY, out)
+        elif self.power == ON:
+            self.power = RAP                    # the radio stays on: so does everything else
+
+    def _on_RapEnded(self, ev, out):
+        if self.power == RAP:
+            self._rap_over(out)
+
+    def _rap_over(self, out):
+        self.power = KEY_OFF_WAIT
+        self.cut_ins.clear()
+        self.saved_source = None
+        self.wanted_source = None
+        self.call_took_screen = None
+        self.door_warning = False
+        out.append(CancelSource())
+        if self.display not in (BOOTING, FACTORY):
+            self._show(FACTORY, out)
+
+    # -- doors and speed --
+
+    def _on_CarDoors(self, ev, out):
+        opened = ev.open - self.doors_open
+        self.doors_open = ev.open
+        if self.power == RAP and opened & FRONT_DOORS:
+            out.append(EndRap())                # the radio ends RAP on a front door: so do we
+            self._rap_over(out)
+            return
+        if opened:
+            self.door_warning_dismissed = False     # a newly opened door warns again
+        self._check_door_warning(out)
+
+    def _on_CarSpeed(self, ev, out):
+        was_moving = self.speed_kph > MOVING_KPH
+        self.speed_kph = ev.kph
+        if ev.kph < 1.0:
+            self.door_warning_dismissed = False     # stopped: warn again on moving off
+        if (self.speed_kph > MOVING_KPH) != was_moving:
+            self._check_door_warning(out)
+
+    def _check_door_warning(self, out):
+        want = bool(self.doors_open) and self.speed_kph > MOVING_KPH
+        if want and not self.door_warning and not self.door_warning_dismissed \
+                and self.display == PI:
+            self.door_warning = True
+            self.door_warning_from = self.page
+            self._show(PI, out, DOOR_WARNING)
+        elif not self.doors_open and self.door_warning:
+            self._end_door_warning(out)
+
+    def _end_door_warning(self, out):
+        self.door_warning = False
+        back = self.door_warning_from or HOME
+        self.door_warning_from = None
+        if self.display == PI and self.page == DOOR_WARNING:
+            self._show(PI, out, back)
+            if back == CARPLAY:
+                self._carplay_audio(out)
 
     def _on_KeyOffWaitOver(self, ev, out):
         if self.power == KEY_OFF_WAIT:

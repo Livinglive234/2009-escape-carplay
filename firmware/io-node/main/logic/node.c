@@ -53,13 +53,26 @@ void node_ignition(node_t *n, bool on, uint32_t now)
     if (on) {
         switch (n->power) {
         case PWR_OFF:          enter(n, PWR_ON, now); break;
+        case PWR_RAP:          enter(n, PWR_ON, now); break;
         case PWR_KEY_OFF_WAIT: enter(n, PWR_ON, now); break;      // fuel stop: Pi still up
         case PWR_SHUTTING:     break;   // let it finish; restart after the halt (below)
         default: break;
         }
     } else if (n->power == PWR_ON) {
-        enter(n, PWR_KEY_OFF_WAIT, now);
+        enter(n, PWR_RAP, now);              // the radio stays on: so do we
     }
+}
+
+static void rap_over(node_t *n, uint32_t now)
+{
+    enter(n, PWR_KEY_OFF_WAIT, now);
+    n->rap_end_pending = true;
+}
+
+void node_rap_end(node_t *n, uint32_t now)
+{
+    if (n->power == PWR_RAP)
+        rap_over(n, now);
 }
 
 void node_tick(node_t *n, uint32_t now)
@@ -74,6 +87,10 @@ void node_tick(node_t *n, uint32_t now)
         break;
     case PWR_ON:
         n->shutdown_sent = false;
+        break;
+    case PWR_RAP:
+        if (now - n->power_since >= RAP_MS)
+            rap_over(n, now);
         break;
     case PWR_KEY_OFF_WAIT: {
         bool low = n->batt_mv && n->batt_mv < LOW_BATT_MV;
@@ -96,12 +113,14 @@ void node_tick(node_t *n, uint32_t now)
         break;
     }
 
-    bool live = n->ready && n->ign;      // key-off: stock at once, even while the Pi stays up
+    // Live while the ignition is on or the radio is in RAP; stock once RAP ends, even while the
+    // Pi stays up for the shutdown wait.
+    bool live = n->ready && (n->ign || n->power == PWR_RAP);
     n->out.mux_pi = live && n->want_mux_pi;
     n->out.touch_pi = live && n->want_touch_pi;
     n->out.usb = live ? n->want_usb : USB_STOCK;
     n->out.bypass = live;
-    n->out.buck_en = n->power == PWR_ON || n->power == PWR_KEY_OFF_WAIT ||
+    n->out.buck_en = n->power == PWR_ON || n->power == PWR_RAP || n->power == PWR_KEY_OFF_WAIT ||
                      n->power == PWR_SHUTTING;
 
     // A Pi that halted on its own while powered (POWER_OFF_ON_HALT) needs its button to start
@@ -115,4 +134,6 @@ void node_tick(node_t *n, uint32_t now)
     }
     n->out.pwr_button = n->pwr_button_until != 0;
     n->out.sleep_ok = n->power == PWR_OFF && !n->ign;
+    n->out.send_rap_end = n->rap_end_pending;    // one-shot: the tick after it happened
+    n->rap_end_pending = false;
 }

@@ -1,6 +1,7 @@
 import unittest
 
 from glue.state import (
+    RapEnded, CarDoors, CarSpeed, EndRap, DOOR_WARNING,
     Brain, Settings,
     PiReady, FordBootDone, PhoneConnected, PhoneDisconnected, SyncLead, SyncScreen,
     SyncButtonTap, WheelCombo, VoiceHold, ShellButton, AudioEvent, SourceChanged, UsbDetect,
@@ -292,7 +293,8 @@ class Power(unittest.TestCase):
     def test_key_off_wait_then_shutdown(self):
         b = ready()
         b.handle(WheelCombo())
-        out = b.handle(Ignition(False))
+        self.assertEqual(b.handle(Ignition(False)), [])      # RAP: still on, like the radio
+        out = b.handle(RapEnded())
         self.assertTrue(has(out, SetMux("radio")))
         self.assertTrue(has(b.handle(KeyOffWaitOver()), Shutdown()))
 
@@ -378,7 +380,39 @@ class ReviewFixes(unittest.TestCase):
 
     def test_key_off_cancels_source_switch(self):
         b = self._phone_on_fm()
-        self.assertTrue(has(b.handle(Ignition(on=False)), CancelSource()))
+        b.handle(Ignition(on=False))
+        self.assertTrue(has(b.handle(RapEnded()), CancelSource()))
+
+
+class CarAndRap(unittest.TestCase):
+    def test_front_door_ends_rap(self):
+        b = ready()
+        b.handle(WheelCombo())
+        b.handle(Ignition(False))
+        self.assertEqual(b.handle(CarDoors(frozenset({"rl"}))), [])     # rear door: RAP goes on
+        out = b.handle(CarDoors(frozenset({"rl", "fl"})))
+        self.assertTrue(has(out, EndRap()) and has(out, SetMux("radio")))
+
+    def test_door_warning_while_moving(self):
+        b = ready()
+        b.handle(WheelCombo())                      # on our screens (home)
+        b.handle(CarSpeed(40))
+        out = b.handle(CarDoors(frozenset({"rr"})))
+        self.assertTrue(has(out, ShowPage(DOOR_WARNING)))
+        out = b.handle(ShellButton("dismiss-door-warning"))
+        self.assertEqual(b.page, "home")
+        self.assertEqual(b.handle(CarSpeed(45)), [])                  # dismissed: stays away
+        b.handle(CarDoors(frozenset({"rr", "liftgate"})))              # another door: again
+        self.assertEqual(b.page, DOOR_WARNING)
+        b.handle(CarDoors(frozenset()))                                # all closed: back
+        self.assertEqual(b.page, "home")
+
+    def test_no_warning_parked_or_on_factory(self):
+        b = ready()
+        self.assertEqual(b.handle(CarDoors(frozenset({"fl"}))), [])  # factory display
+        b.handle(CarDoors(frozenset()))
+        b.handle(WheelCombo())
+        self.assertEqual(b.handle(CarDoors(frozenset({"fl"}))), [])  # parked
 
 
 if __name__ == "__main__":

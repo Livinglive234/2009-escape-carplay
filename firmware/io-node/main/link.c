@@ -64,6 +64,8 @@ void link_on_line(const char *line)
     } else if (jsonl_is(line, "hello")) {
         if (jsonl_int(line, "v", &v) && v != PROTOCOL)
             ESP_LOGE(TAG, "glue protocol %ld, node %d", v, PROTOCOL);
+    } else if (jsonl_is(line, "rap-end")) {
+        node_rap_end(&g_node, now);
     } else if (jsonl_is(line, "shutdown-ok")) {
         // nothing: the halt signal ends the shutdown
     } else {
@@ -96,6 +98,11 @@ void link_send_batt(uint32_t mv)
     char buf[48];
     snprintf(buf, sizeof buf, "{\"t\":\"batt\",\"mv\":%lu}", (unsigned long)mv);
     usb_send_line(buf);
+}
+
+void link_send_rap_end(void)
+{
+    usb_send_line("{\"t\":\"rap\",\"on\":false}");
 }
 
 void link_send_shutdown(void)

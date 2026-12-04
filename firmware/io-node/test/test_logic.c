@@ -221,13 +221,21 @@ static void test_power_sequence(void)
     node_ignition(&n, false, 1000);
     node_heartbeat(&n, 1000);
     node_tick(&n, 1001);
-    CHECK(n.out.buck_en && !n.out.mux_pi && n.power == PWR_KEY_OFF_WAIT);   // stock at key-off
+    CHECK(n.out.buck_en && n.out.mux_pi && n.power == PWR_RAP);   // RAP: still live
+    node_rap_end(&n, 1002);                                       // front door opened
+    node_heartbeat(&n, 1002);
+    node_tick(&n, 1003);
+    CHECK(n.out.send_rap_end && !n.out.mux_pi && n.power == PWR_KEY_OFF_WAIT);   // stock
+    node_tick(&n, 1004);
+    CHECK(!n.out.send_rap_end);
     // fuel stop
     node_ignition(&n, true, 60000);
     node_tick(&n, 60001);
     CHECK(n.power == PWR_ON && n.out.buck_en);
-    // full wait, then shutdown, halt, cut
-    node_ignition(&n, false, 70000);
+    // RAP times out, full wait, then shutdown, halt, cut
+    node_ignition(&n, false, 70000 - RAP_MS);
+    node_tick(&n, 70000);
+    CHECK(n.power == PWR_KEY_OFF_WAIT && n.out.send_rap_end);
     node_tick(&n, 70000 + KEY_OFF_WAIT_MS);
     CHECK(n.power == PWR_SHUTTING && n.out.send_shutdown && n.out.buck_en);
     node_tick(&n, 70010 + KEY_OFF_WAIT_MS);
@@ -242,6 +250,7 @@ static void test_low_battery_and_backup(void)
     node_t n;
     node_init(&n, true, 0);
     node_ignition(&n, false, 100);
+    node_rap_end(&n, 100);
     n.batt_mv = 11500;
     node_tick(&n, 200);
     CHECK(n.power == PWR_SHUTTING);
@@ -254,6 +263,7 @@ static void test_ignition_during_shutdown_restarts(void)
     node_t n;
     node_init(&n, true, 0);
     node_ignition(&n, false, 0);
+    node_rap_end(&n, 0);
     node_tick(&n, KEY_OFF_WAIT_MS);
     node_ignition(&n, true, KEY_OFF_WAIT_MS + 100);
     n.pi_halted = true;
