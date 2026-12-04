@@ -56,10 +56,12 @@ class PhoneTracker:
 
 class FastCarPlay:
     def __init__(self, socket_path: str, key_pipe: str, emit: Callable[[object], None],
-                 on_up: Optional[Callable[[], None]] = None):
+                 on_up: Optional[Callable[[], None]] = None,
+                 on_raw: Optional[Callable[[dict], None]] = None):
         self.key_pipe = key_pipe
         self.emit = emit
         self.tracker = PhoneTracker()
+        self.on_raw = on_raw
         self.link = JsonLink("fastcarplay", socket_path, self._on_line,
                              on_up=on_up, on_down=self._on_down)
 
@@ -69,6 +71,8 @@ class FastCarPlay:
     def _on_line(self, msg: dict) -> None:
         if "ok" in msg and msg.get("ok") is False:
             log.warning("fastcarplay: %s failed: %s", msg.get("cmd"), msg.get("error"))
+        if self.on_raw:
+            self.on_raw(msg)
         for ev in self.tracker.events(msg):
             self.emit(ev)
 

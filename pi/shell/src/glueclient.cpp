@@ -1,0 +1,110 @@
+#include "glueclient.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+static constexpr int kProtocol = 1;
+
+GlueClient::GlueClient(const QString &path, QObject *parent)
+    : QObject(parent), m_path(path)
+{
+    m_retry.setInterval(500);
+    connect(&m_retry, &QTimer::timeout, this, &GlueClient::tryConnect);
+
+    connect(&m_socket, &QLocalSocket::connected, this, [this] {
+        m_retry.stop();
+        send({{"t", "hello"}, {"v", kProtocol}});
+        if (m_wantReady)
+            send({{"t", "ready"}});
+        emit connectedChanged();
+    });
+    connect(&m_socket, &QLocalSocket::disconnected, this, [this] {
+        m_buffer.clear();
+        emit connectedChanged();
+        m_retry.start();
+    });
+    connect(&m_socket, &QLocalSocket::errorOccurred, this, [this] {
+        if (!m_retry.isActive())
+            m_retry.start();
+    });
+    connect(&m_socket, &QLocalSocket::readyRead, this, [this] {
+        m_buffer += m_socket.readAll();
+        int nl;
+        while ((nl = m_buffer.indexOf('\n')) >= 0) {
+            const QByteArray line = m_buffer.left(nl).trimmed();
+            m_buffer.remove(0, nl + 1);
+            if (!line.isEmpty())
+                onLine(line);
+        }
+    });
+
+    tryConnect();
+}
+
+void GlueClient::tryConnect()
+{
+    if (m_socket.state() == QLocalSocket::UnconnectedState)
+        m_socket.connectToServer(m_path);
+}
+
+void GlueClient::send(const QJsonObject &obj)
+{
+    if (!connected())
+        return;
+    m_socket.write(QJsonDocument(obj).toJson(QJsonDocument::Compact) + '\n');
+}
+
+void GlueClient::onLine(const QByteArray &line)
+{
+    const QJsonObject msg = QJsonDocument::fromJson(line).object();
+    const QString t = msg.value("t").toString();
+
+    if (t == "hello") {
+        if (msg.value("v").toInt() != kProtocol)
+            qWarning("glue speaks protocol %d, shell %d", msg.value("v").toInt(), kProtocol);
+    } else if (t == "page") {
+        const QString page = msg.value("name").toString();
+        if (page != m_page) {
+            m_page = page;
+            emit pageChanged();
+        }
+    } else if (t == "overlay") {
+        const bool on = msg.value("on").toBool();
+        if (on != m_overlay) {
+            m_overlay = on;
+            emit overlayChanged();
+        }
+    } else if (t == "phones") {
+        m_paired = msg.value("paired").toArray().toVariantList();
+        m_inRange.clear();
+        for (const auto &a : msg.value("inrange").toArray())
+            m_inRange << a.toString();
+        m_connectedPhone = msg.value("connected").toString();
+        m_dongle = msg.value("dongle").toBool();
+        emit phonesChanged();
+    }
+}
+
+void GlueClient::ready()
+{
+    m_wantReady = true;   // resent on every reconnect
+    if (!m_readySent && connected()) {
+        m_readySent = true;
+        send({{"t", "ready"}});
+    }
+}
+
+void GlueClient::button(const QString &name) { send({{"t", "button"}, {"name", name}}); }
+
+void GlueClient::phone(const QString &action, const QString &address)
+{
+    QJsonObject msg{{"t", "phone"}, {"action", action}};
+    if (!address.isEmpty())
+        msg.insert("address", address);
+    send(msg);
+}
+
+void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }
+void GlueClient::syncButtonTap() { send({{"t", "sync-button"}}); }
+void GlueClient::fordBootDone() { send({{"t", "ford-boot-done"}}); }

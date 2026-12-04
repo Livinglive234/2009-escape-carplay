@@ -1,0 +1,26 @@
+// Look of every screen. Placeholder values until the factory screens are photographed
+// (build-checklist step 4): fonts, colours, button shapes and the status bar get copied
+// from those photos, day and night.
+pragma Singleton
+import QtQuick
+
+QtObject {
+    property bool night: false
+
+    readonly property color background: night ? "#05070c" : "#0b1424"
+    readonly property color panel: night ? "#0d1420" : "#16243d"
+    readonly property color buttonTop: night ? "#2a3446" : "#4a5a78"
+    readonly property color buttonBottom: night ? "#141a24" : "#1e2a40"
+    readonly property color buttonPressed: "#6f8bb8"
+    readonly property color buttonBorder: night ? "#3a4456" : "#8a9ab8"
+    readonly property color text: night ? "#b8c4d8" : "#eef2f8"
+    readonly property color textDim: "#8090a8"
+    readonly property color accent: "#3d8bff"
+
+    readonly property string font: "Arial"     // replace with the Ford UI font's closest match
+    readonly property int fontSize: 20
+    readonly property int titleSize: 24
+    readonly property int radius: 6
+    readonly property int statusBarHeight: 32
+    readonly property int margin: 12
+}

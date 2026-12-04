@@ -29,6 +29,8 @@ class Fakes:
         self.fcp_clients: list[asyncio.StreamWriter] = []
         self.source = "fm"
         self.phone: dict | None = None
+        self.paired = [{"address": "AA:BB:CC:DD:EE:01", "name": "iPhone"},
+                       {"address": "AA:BB:CC:DD:EE:02", "name": "Pixel"}]
         self.mux = self.touch = self.usb = "?"
         self.hb = 0
 
@@ -63,11 +65,13 @@ class Fakes:
     async def _fcp_client(self, r, w) -> None:
         self.fcp_clients.append(w)
         self._send([w], self._status())
+        self._send([w], {"event": "paired", "phones": self.paired})
         try:
             while line := await r.readline():
                 msg = json.loads(line)
                 print(f"[fastcarplay] <- {msg}")
                 self._send([w], {"ok": True, "cmd": msg.get("cmd")})
+                self._fastcarplay_cmd(msg)
         finally:
             self.fcp_clients.remove(w)
 
@@ -100,6 +104,25 @@ class Fakes:
                 0.3, self._send, self.io_clients, {"t": "source", "source": self.source})
             return
         print(f"[io-node] <- {msg}")
+
+    def _fastcarplay_cmd(self, msg: dict) -> None:
+        cmd, addr = msg.get("cmd"), msg.get("address")
+        fcp = lambda **m: self._send(self.fcp_clients, m)
+        if cmd == "inrange":
+            fcp(event="inrange", addresses=[p["address"] for p in self.paired])
+        elif cmd == "list":
+            fcp(event="paired", phones=self.paired)
+        elif cmd == "connect":
+            match = [p for p in self.paired if p["address"] == addr]
+            if match:
+                self.phone = {"name": match[0]["name"], "wifi": 1}
+                fcp(**self._status())
+        elif cmd == "disconnect":
+            self.phone = None
+            fcp(event="phone", connected=False)
+        elif cmd == "forget":
+            self.paired = [p for p in self.paired if p["address"] != addr]
+            fcp(event="paired", phones=self.paired)
 
     # --- typed commands ---
 

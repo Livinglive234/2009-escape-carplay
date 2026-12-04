@@ -24,4 +24,8 @@ python3 -m unittest                        # run the tests
 python3 -m glue.sim                        # type events into the state machine directly
 python3 -m glue.fakes /tmp/glue-sim        # terminal 1: the fakes (type `help`)
 python3 -m glue.main --sim /tmp/glue-sim   # terminal 2: glue against them
+python3 -m glue.fakes.shell /tmp/glue-sim  # terminal 3: text stand-in for the shell
 ```
+
+To try it with the real shell instead of the text stand-in (`python3 -m glue.fakes.shell`), see
+`pi/shell/README.md`.

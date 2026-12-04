@@ -4,6 +4,7 @@ import unittest
 from glue import state
 from glue.links.fastcarplay import PhoneTracker
 from glue.links.ionode import node_events
+from glue.links.shell import shell_events
 from glue.sources import SourceSelector
 
 
@@ -57,6 +58,17 @@ class IoNodeEvents(unittest.TestCase):
         self.assertEqual(node_events({"t": "usb-detect", "vid": 1, "class": "storage"}, 1),
                          [state.UsbDetect("storage", 1)])
         self.assertEqual(node_events({"t": "shutdown"}, 0), [state.KeyOffWaitOver()])
+
+
+class ShellEvents(unittest.TestCase):
+    def test_messages(self):
+        self.assertEqual(shell_events({"t": "button", "name": "factory"}, 0),
+                         [state.ShellButton("factory")])
+        self.assertEqual(shell_events({"t": "ford-boot-done"}, 7), [state.FordBootDone(now=7)])
+        self.assertEqual(shell_events({"t": "sync-screen", "on": True}, 0),
+                         [state.SyncScreen(True)])
+        self.assertEqual(shell_events({"t": "sync-button"}, 0), [state.SyncButtonTap()])
+        self.assertEqual(shell_events({"t": "phone", "action": "pair"}, 0), [])
 
 
 class FakeRadio:

@@ -1,0 +1,47 @@
+// The shell: every screen of our own (docs/pi-software.md §4).
+//
+//   shell [--socket PATH] [--dev] [--size WxH]
+//
+// --dev shows a bar of buttons standing in for things the car will report (Ford boot done,
+// SYNC screen on/off, a tap on the SYNC-screen button), for running on a laptop.
+
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+
+#include "glueclient.h"
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+    app.setApplicationName("shell");
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    QCommandLineOption socketOpt("socket", "glue's shell socket", "path", "/run/glue/shell.sock");
+    QCommandLineOption devOpt("dev", "show the developer bar");
+    QCommandLineOption sizeOpt("size", "window size (panel resolution)", "WxH", "800x480");
+    parser.addOptions({socketOpt, devOpt, sizeOpt});
+    parser.process(app);
+
+    const QStringList size = parser.value(sizeOpt).split('x');
+    GlueClient glue(parser.value(socketOpt));
+
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("glue", &glue);
+    engine.rootContext()->setContextProperty("devMode", parser.isSet(devOpt));
+    engine.rootContext()->setContextProperty("panelWidth", size.value(0).toInt());
+    engine.rootContext()->setContextProperty("panelHeight", size.value(1).toInt());
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.loadFromModule("Shell", "Main");
+
+    // "Ready" once the first full frame is on screen.
+    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
+        QObject::connect(window, &QQuickWindow::frameSwapped, &glue, &GlueClient::ready,
+                         Qt::SingleShotConnection);
+    }
+    return app.exec();
+}

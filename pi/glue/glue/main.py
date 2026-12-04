@@ -18,6 +18,7 @@ from . import state
 from .links.fastcarplay import FastCarPlay
 from .links.gateway import Gateway
 from .links.ionode import IoNode
+from .links.shell import Shell
 from .sources import SourceSelector
 
 log = logging.getLogger("glue")
@@ -27,7 +28,8 @@ DEFAULTS = {
     "gateway": "/dev/can-gw",
     "fastcarplay_socket": "/run/fastcarplay/control.sock",
     "key_pipe": "/run/fastcarplay/keys",
-    "shell_ready_without_shell": True,    # until the shell exists: Pi ready = FastCarPlay up
+    "shell_socket": "/run/glue/shell.sock",
+    "require_shell": True,                # Pi ready = FastCarPlay up and the shell rendered
     "poweroff_command": ["systemctl", "poweroff"],
     "tick": 0.1,
 }
@@ -39,6 +41,7 @@ def sim_config(run_dir: str) -> dict:
             "gateway": os.path.join(run_dir, "gateway.sock"),
             "fastcarplay_socket": os.path.join(run_dir, "fastcarplay.sock"),
             "key_pipe": os.path.join(run_dir, "keys"),
+            "shell_socket": os.path.join(run_dir, "shell.sock"),
             "poweroff_command": None}
 
 
@@ -51,7 +54,10 @@ class Glue:
         self.io = IoNode(cfg["io_node"], self.emit, self.now)
         self.gw = Gateway(cfg["gateway"])
         self.fcp = FastCarPlay(cfg["fastcarplay_socket"], cfg["key_pipe"], self.emit,
-                               on_up=self._fastcarplay_up)
+                               on_up=self._check_ready, on_raw=self._fastcarplay_msg)
+        self.shell = Shell(cfg["shell_socket"], self.emit, self.now,
+                           on_ready=self._check_ready, on_phone_action=self._phone_action)
+        self.phones = {"paired": [], "inrange": [], "connected": None, "dongle": False}
         self.sources = SourceSelector(press_media=lambda: self.io.press("media"),
                                       direct=self.gw.select_source)
         self._pi_ready_sent = False
@@ -62,13 +68,44 @@ class Glue:
     def emit(self, ev) -> None:
         self.queue.put_nowait(ev)
 
-    def _fastcarplay_up(self) -> None:
-        if self.cfg["shell_ready_without_shell"] and not self._pi_ready_sent:
+    def _check_ready(self) -> None:
+        shell_ok = self.shell.ready or not self.cfg["require_shell"]
+        if self.fcp.link.up and shell_ok and not self._pi_ready_sent:
             self._pi_ready_sent = True
             self.emit(state.PiReady())
 
+    # --- phones: FastCarPlay's events to the shell, the shell's actions to FastCarPlay ---
+
+    def _fastcarplay_msg(self, msg: dict) -> None:
+        ev = msg.get("event")
+        if ev == "paired":
+            self.phones["paired"] = msg.get("phones", [])
+        elif ev == "inrange":
+            self.phones["inrange"] = msg.get("addresses", [])
+        elif ev == "status":
+            self.phones["dongle"] = bool(msg.get("dongle"))
+            self.phones["connected"] = msg.get("name") if msg.get("phone") else None
+        elif ev in ("phone", "dongle"):
+            if msg.get("connected") is False or msg.get("online") is False:
+                self.phones["connected"] = None
+            if ev == "dongle":
+                self.phones["dongle"] = bool(msg.get("online"))
+        else:
+            return
+        self.shell.send("phones", **self.phones)
+
+    def _phone_action(self, msg: dict) -> None:
+        action, address = msg.get("action"), msg.get("address")
+        if action in ("connect", "forget") and address:
+            self.fcp.command(action, address=address)
+        elif action in ("disconnect", "pair", "inrange", "list", "scan"):
+            self.fcp.command(action)
+        else:
+            log.warning("unknown phone action %s", msg)
+
     async def run(self) -> None:
-        tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self._ticks(), self._events()]
+        tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self._ticks(),
+                 self._events()]
         await asyncio.gather(*tasks)
 
     async def _ticks(self) -> None:
@@ -110,8 +147,14 @@ class Glue:
                 self.fcp.key(k)
             case state.DonglePair():
                 self.fcp.command("pair")
-            case state.Focus() | state.ShowPage() | state.SetOverlay():
-                pass   # shell and compositor links come next
+            case state.ShowPage(page=p):
+                self.shell.send("page", name=p)
+            case state.Focus(window=w):
+                # Compositor focus comes with the Pi setup; the shell also shows the page.
+                if w == "carplay":
+                    self.shell.send("page", name="carplay")
+            case state.SetOverlay(on=on):
+                self.shell.send("overlay", on=on)
             case state.Shutdown():
                 self.io.send("shutdown-ok")
                 if self.cfg["poweroff_command"]:
@@ -129,6 +172,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", help="JSON config file")
     ap.add_argument("--sim", metavar="DIR", help="use the fakes' sockets in DIR")
+    ap.add_argument("--no-shell", action="store_true",
+                    help="don't wait for the shell before the Pi counts as ready")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
@@ -140,6 +185,9 @@ def main() -> None:
         if args.config:
             with open(args.config) as f:
                 cfg.update(json.load(f))
+
+    if args.no_shell:
+        cfg["require_shell"] = False
 
     async def go():
         await Glue(cfg).run()

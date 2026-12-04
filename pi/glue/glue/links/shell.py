@@ -1,0 +1,98 @@
+"""The shell (Qt/QML UI). Glue is the server; the shell connects to a Unix socket.
+
+Shell -> glue: hello, ready, button {name}, phone {action, address}, ford-boot-done,
+               sync-screen {on, screen}
+Glue -> shell: page {name}, overlay {on}, status {...}, phones {paired, inrange, connected}
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+from typing import Callable, Optional
+
+from .. import state
+
+log = logging.getLogger(__name__)
+
+PROTOCOL = 1
+
+
+def shell_events(msg: dict, now: float) -> list:
+    """Shell message -> state-machine events (pure, unit-tested)."""
+    t = msg.get("t")
+    if t == "button" and isinstance(msg.get("name"), str):
+        return [state.ShellButton(msg["name"])]
+    if t == "ford-boot-done":
+        return [state.FordBootDone(now=now)]
+    if t == "sync-screen":
+        return [state.SyncScreen(on=bool(msg.get("on")))]
+    if t == "sync-button":
+        return [state.SyncButtonTap()]
+    return []
+
+
+class Shell:
+    def __init__(self, path: str, emit: Callable[[object], None], now: Callable[[], float],
+                 on_ready: Callable[[], None], on_phone_action: Callable[[dict], None]):
+        self.path, self.emit, self.now = path, emit, now
+        self.on_ready, self.on_phone_action = on_ready, on_phone_action
+        self._writer: Optional[asyncio.StreamWriter] = None
+        self.ready = False
+        self.last: dict[str, dict] = {}       # last message of each type, replayed on connect
+
+    async def run(self) -> None:
+        try:
+            os.unlink(self.path)
+        except FileNotFoundError:
+            pass
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        server = await asyncio.start_unix_server(self._client, self.path)
+        async with server:
+            await server.serve_forever()
+
+    async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        if self._writer is not None:
+            log.warning("second shell connection; replacing the first")
+            self._writer.close()
+        self._writer = writer
+        log.info("shell connected")
+        self._write({"t": "hello", "v": PROTOCOL})
+        for msg in self.last.values():
+            self._write(msg)
+        try:
+            while line := await reader.readline():
+                try:
+                    msg = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                self._on_line(msg)
+        except OSError:
+            pass
+        finally:
+            if self._writer is writer:
+                self._writer = None
+            log.info("shell disconnected")
+
+    def _on_line(self, msg: dict) -> None:
+        t = msg.get("t")
+        if t == "hello" and msg.get("v") != PROTOCOL:
+            log.error("shell protocol %s, glue speaks %s", msg.get("v"), PROTOCOL)
+        elif t == "ready":
+            self.ready = True
+            self.on_ready()
+        elif t == "phone":
+            self.on_phone_action(msg)
+        for ev in shell_events(msg, self.now()):
+            self.emit(ev)
+
+    def send(self, t: str, **fields) -> None:
+        msg = {"t": t, **fields}
+        self.last[t] = msg
+        self._write(msg)
+
+    def _write(self, msg: dict) -> None:
+        if self._writer is not None:
+            self._writer.write((json.dumps(msg, separators=(",", ":")) + "\n").encode())

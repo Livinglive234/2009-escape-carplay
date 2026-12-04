@@ -1,9 +1,7 @@
 # 2009 Escape Hybrid: CarPlay in the factory nav unit
+## Would in theory work on any 2008-2012 Escape navigation unit, as long as internals aren't too sharply changed.
 
-Keep the factory nav radio and its integrated screen, and add CarPlay / Android Auto plus your
-own screens, by putting a Raspberry Pi 5, a Carlinkit dongle and two ESP32-S3 boards behind the
-radio. The factory system stays the default and works as stock whenever the added system is
-off, booting or crashed.
+The goal here is to give my car an OEM+ look. I have a Kenwood radio installed in it now, and don't get me wrong it's super awesome, but I'd be lying if I said I didn't miss the original look of the car. So, this project focuses on creating a custom system within my factory head unit, based on a Raspberry Pi and using a Carlinkit CPC200-CCPA to get CarPlay and Android Auto working.
 
 **Status:** planning. Nothing has been opened or built yet. The FastCarPlay changes (two USB
 fixes, a phone-management control socket and a lower-latency decoder setup) are on the fork's
