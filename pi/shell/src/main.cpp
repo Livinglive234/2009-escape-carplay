@@ -17,6 +17,7 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     app.setApplicationName("shell");
+    app.setDesktopFileName("escapi-shell");     // Wayland app_id: glue focuses windows by it
 
     QCommandLineParser parser;
     parser.addHelpOption();

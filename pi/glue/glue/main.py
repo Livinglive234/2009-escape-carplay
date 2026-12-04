@@ -15,6 +15,7 @@ import subprocess
 from dataclasses import asdict
 
 from . import state
+from .links.compositor import Compositor
 from .links.fastcarplay import FastCarPlay
 from .links.gateway import Gateway
 from .links.ionode import IoNode
@@ -33,6 +34,7 @@ DEFAULTS = {
     "require_shell": True,                # Pi ready = FastCarPlay up and the shell rendered
     "phone_store": "/data/glue/phones.json",
     "poweroff_command": ["systemctl", "poweroff"],
+    "focus_command": ["wlrctl", "toplevel", "focus"],
     "tick": 0.1,
 }
 
@@ -45,6 +47,7 @@ def sim_config(run_dir: str) -> dict:
             "key_pipe": os.path.join(run_dir, "keys"),
             "shell_socket": os.path.join(run_dir, "shell.sock"),
             "phone_store": os.path.join(run_dir, "phones.json"),
+            "focus_command": None,
             "poweroff_command": None}
 
 
@@ -56,6 +59,7 @@ class Glue:
         self.queue: asyncio.Queue = asyncio.Queue()
         self.io = IoNode(cfg["io_node"], self.emit, self.now)
         self.gw = Gateway(cfg["gateway"])
+        self.wm = Compositor(cfg["focus_command"])
         self.fcp = FastCarPlay(cfg["fastcarplay_socket"], cfg["key_pipe"], self.emit,
                                on_up=self._fastcarplay_up, on_raw=self._fastcarplay_msg)
         self.shell = Shell(cfg["shell_socket"], self.emit, self.now,
@@ -159,8 +163,8 @@ class Glue:
             case state.ShowPage(page=p):
                 self.shell.send("page", name=p)
             case state.Focus(window=w):
-                # Compositor focus comes with the Pi setup; the shell also shows the page.
-                if w == "carplay":
+                self.wm.focus(w)
+                if w == "carplay":       # the shell knows too (its CarPlay page is a backdrop)
                     self.shell.send("page", name="carplay")
             case state.SetOverlay(on=on):
                 self.shell.send("overlay", on=on)

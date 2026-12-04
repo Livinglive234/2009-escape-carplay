@@ -1,0 +1,12 @@
+[Unit]
+Description=EscaPi shell (Qt/QML screens)
+PartOf=escapi-session.target
+
+[Service]
+Environment=QT_QPA_PLATFORM=wayland
+ExecStart=/opt/escapi/shell/shell
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=escapi-session.target

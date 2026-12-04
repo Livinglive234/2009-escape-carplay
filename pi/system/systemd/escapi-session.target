@@ -1,0 +1,4 @@
+# Started by labwc's autostart once the Wayland session is up; pulls in everything EscaPi runs.
+[Unit]
+Description=EscaPi session
+Wants=escapi-glue.service escapi-shell.service fastcarplay.service

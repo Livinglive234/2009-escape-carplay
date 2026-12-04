@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- labwc for EscaPi: no desktop, no decorations, every window fullscreen on the one output.
+     Install as ~/.config/labwc/rc.xml for the autologin user. glue switches windows with
+     `wlrctl toplevel focus app_id:...` (see pi/glue/glue/links/compositor.py). -->
+<labwc_config>
+  <core>
+    <decoration>client</decoration>
+    <gap>0</gap>
+  </core>
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+  <windowSwitcher show="no" />
+  <keyboard>
+    <default>no</default>
+  </keyboard>
+  <mouse>
+    <default>no</default>
+  </mouse>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="ToggleFullscreen" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

@@ -201,5 +201,33 @@ class KeyPipe(unittest.IsolatedAsyncioTestCase):
                 os.close(fd)
 
 
+class CompositorFocus(unittest.IsolatedAsyncioTestCase):
+    async def test_retries_then_gives_up_and_newer_wins(self):
+        from glue.links.compositor import Compositor
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "calls")
+            script = os.path.join(d, "focus.sh")
+            with open(script, "w") as f:
+                f.write(f'#!/bin/sh\necho "$1" >> {log}\n[ "$1" = app_id:escapi-shell ]\n')
+            os.chmod(script, 0o755)
+            c = Compositor([script])
+            c.RETRIES, c.RETRY_DELAY = 3, 0.01
+            c.focus("carplay")
+            await asyncio.sleep(0.5)
+            c.focus("shell")
+            await asyncio.sleep(0.3)
+            with open(log) as f:
+                calls = f.read().split()
+            self.assertEqual(calls, ["app_id:fastcarplay"] * 3 + ["app_id:escapi-shell"])
+            self.assertEqual(c.window, "shell")
+
+    async def test_sim_and_missing_tool(self):
+        from glue.links.compositor import Compositor
+        Compositor(None).focus("carplay")
+        c = Compositor(["/nonexistent/wlrctl"])
+        c.focus("shell")
+        await asyncio.sleep(0.1)
+
+
 if __name__ == "__main__":
     unittest.main()

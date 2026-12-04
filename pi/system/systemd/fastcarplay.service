@@ -1,0 +1,14 @@
+[Unit]
+Description=FastCarPlay (Carlinkit link)
+PartOf=escapi-session.target
+
+[Service]
+Environment=SDL_VIDEODRIVER=wayland
+# Wayland app_id; glue focuses the CarPlay window by it.
+Environment=SDL_VIDEO_WAYLAND_WMCLASS=fastcarplay
+ExecStart=/opt/escapi/fastcarplay/fastcarplay /etc/escapi/fastcarplay-settings.txt
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=escapi-session.target

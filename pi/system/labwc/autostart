@@ -1,0 +1,4 @@
+# labwc autostart for EscaPi: nothing here. glue, the shell and FastCarPlay are systemd user
+# units ordered after the compositor; this only hands the Wayland session to systemd.
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=labwc
+systemctl --user start escapi-session.target

@@ -97,7 +97,8 @@ pi/glue/
     fastcarplay.py   control socket, key pipe, events
     shell.py         shell socket
     ipod.py          ipod client socket
-    compositor.py    window focus (labwc foreign-toplevel, via wlrctl)
+    compositor.py    window focus (labwc foreign-toplevel, via wlrctl; app ids
+                     `escapi-shell` and `fastcarplay`)
     gps.py           gpsd
   sources.py         source selector (direct select, else Media presses)
   phones.py          phone policy (priority, autoconnect, switching) and its store on /data
@@ -202,8 +203,9 @@ capture file instead of the TC358743, for working on the UI and the detector wit
 pi/
   glue/          Python package (above)
   shell/         Qt 6 / QML app
-  system/        systemd units, udev rules, labwc config, PipeWire/WirePlumber rules,
-                 config.txt fragment, image build script
+  system/        systemd user units (escapi-session.target), labwc rc.xml + autostart,
+                 tmpfiles for /run/glue and /run/fastcarplay; later udev rules,
+                 PipeWire/WirePlumber rules, config.txt fragment, image build script
 firmware/        later: io-node/, gateway/ (ESP-IDF)
 ```
 

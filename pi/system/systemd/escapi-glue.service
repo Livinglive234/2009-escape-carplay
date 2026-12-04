@@ -1,0 +1,15 @@
+[Unit]
+Description=EscaPi glue (state machine)
+PartOf=escapi-session.target
+# Starts first; the shell and FastCarPlay connect to it when they're up.
+Before=escapi-shell.service fastcarplay.service
+
+[Service]
+WorkingDirectory=/opt/escapi/glue
+ExecStart=/usr/bin/python3 -m glue.main --config /etc/escapi/glue.json
+Restart=always
+RestartSec=1
+# If glue stops, its heartbeat to the I/O node stops and the car goes back to stock.
+
+[Install]
+WantedBy=escapi-session.target
