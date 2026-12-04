@@ -64,8 +64,10 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] Intercept board: wheel-side ADC inputs, optoMOS + resistor per button through an
       MCP23017, idle resistance, bypass relay to stock.
 - [ ] Test pass-through mode, swallowing, and a synthetic Media press.
-- [ ] Hold Voice → CarPlay / Android Auto pairing page and `pair`; a short Voice press still starts SYNC voice
-      recognition (on release). Check whether SYNC uses a held Voice press.
+- [ ] Voice: hold → CarPlay / Android Auto pairing page and `pair`; short press with a phone
+      connected → Siri / Google Assistant from any screen (including the factory radio);
+      short press with no phone → SYNC voice recognition. Check whether SYNC uses a held Voice
+      press.
 
 ## 6. Video ([plan §5](plan.md#5-video))
 - [ ] Choose the converter to HDMI and the split for the panel interface.
@@ -86,7 +88,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
       pipe.
 - [ ] Automatic switch to SYNC/USB on CarPlay start and on a call (synthetic Media press until
       the active-source message shows SYNC).
-- [ ] Siri / Google Assistant from the wheel: swallow Voice in the Pi's mode.
+- [ ] Siri / Google Assistant from the wheel on any screen, with the automatic switch to
+      SYNC/USB so the assistant is heard.
 - [ ] AUX fallback only if SYNC rejects the emulated iPod.
 
 ## 9. Console USB router ([plan §9](plan.md#9-console-usb-router))

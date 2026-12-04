@@ -148,6 +148,8 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
   ignition and CAN data.
 - The FastCarPlay control socket: the autoconnect order and the Phones page.
 - The iPod client: SYNC's Seek and play/pause go into FastCarPlay's key pipe.
+- Voice from the wheel (via the I/O node) goes into the key pipe as the Siri key; the I/O node is
+  told whether a phone is connected.
 - USB serial to the cluster node: text, priority, timeout.
 
 **Data for your own screens:**
@@ -367,7 +369,8 @@ so this needs the factory radio back in (or a Kenwood setup that passes SYNC aud
 
 The radio has to be on the **SYNC/USB** source to play the Pi's audio, and it doesn't mix
 sources, so CarPlay's navigation prompts are only heard there.
-- **Automatic switching:** when CarPlay starts (and when a call starts), the I/O node presses
+- **Automatic switching:** when CarPlay starts, when a call starts, and when Voice triggers
+  Siri / Google Assistant, the I/O node presses
   **Media** through the interposer until MS-CAN reports SYNC/USB as the active source. Needs:
   the active-source CAN message, and whether a short Media press cycles sources.
 - **Calls:** CarPlay calls go through the same iPod stream, and SYNC only interrupts other
@@ -428,26 +431,31 @@ car harness C240A/B ──► [ interposer ] ──► ACM (radio)
 ### What the intercept board does
 
 With the SWC lines going through the I/O node **in series** whenever it's running, it decides
-what the radio sees. Only chosen presses are stopped; every other press is reproduced to the
-radio for as long as it's held, so Vol, Seek and the rest work as normal in every mode.
-- **Factory mode:** every press is reproduced, except **holding Voice**.
-- **CarPlay mode:** as factory, plus chosen presses are **swallowed** and sent to the Pi. For
-  example, Voice triggers Siri (or Google Assistant on Android Auto) without SYNC also starting voice
-  recognition.
-- **Synthetic presses:** Media for automatic source switching.
+what the radio sees. Only the Voice button is handled specially; every other press is
+reproduced to the radio as it happens, for as long as it's held, so Vol, Seek and the rest
+work as normal on every screen. Media can also be pressed synthetically, for automatic source
+switching.
 
-**Holding Voice opens CarPlay / Android Auto pairing** (in any mode, once the Pi is up):
-- The I/O node can't know a press will be long until it has lasted a while, so **Voice is held
-  back**: nothing reaches the radio while it's down.
-- Released before the threshold (~1 s): it's a short press, and the I/O node sends a normal
-  Voice tap to the radio. SYNC voice recognition starts as usual, just slightly later (on
-  release instead of on press).
-- Held past the threshold: it's swallowed. The Pi switches the screen to its CarPlay / Android Auto pairing page and
-  sends `pair` to the dongle (see [Phone management](#10-phone-management)).
+**The Voice button** (once the Pi is up):
+
+| Press | A phone is connected to the dongle (CarPlay or Android Auto) | No phone connected |
+|---|---|---|
+| Short (released before ~1 s) | **Siri / Google Assistant**, whatever screen is showing (factory radio, SYNC, the Pi's pages) | Normal Voice tap to the radio: SYNC voice recognition |
+| Held past ~1 s | CarPlay / Android Auto **pairing**: the Pi shows its pairing page and sends `pair` to the dongle | Same |
+
+- The I/O node can't tell a short press from a hold until the press ends or reaches the
+  threshold, so **Voice is held back**: nothing reaches the radio while it's down. A short
+  press acts on release.
+- The Pi tells the I/O node over serial whether a phone is connected (from the control
+  socket's `status` events), so the I/O node knows which way a short press goes.
+- **Siri / Google Assistant from a factory screen:** the screen stays where it is. The
+  assistant's voice comes through the iPod stream, so if the radio isn't on SYNC/USB, the
+  automatic source switch (synthetic Media press) runs first, as for calls.
+- While a phone is connected, the wheel can't start **SYNC** voice recognition (it can still be
+  started from SYNC's screen). If that's ever needed, a double press could be mapped to it.
 - Anything SYNC does on a *held* Voice press is lost (check whether SYNC uses one).
 - Pi not up, or I/O node off: bypass relay off, wheel wired straight to the radio, stock
-  behaviour, no pairing shortcut.
-- Other buttons aren't held back, so they pass through with no extra delay.
+  behaviour.
 
 Circuit, per SWC pair:
 1. **Wheel side:** with the wheel disconnected from the radio, the I/O node supplies its own
