@@ -100,6 +100,7 @@ Item {
     View3D {
         id: view
         anchors.fill: parent
+        camera: cam             // explicit: mapFrom3DScene (tyre labels) needs it, rendering doesn't
         environment: SceneEnvironment {
             backgroundMode: SceneEnvironment.Transparent
             antialiasingMode: SceneEnvironment.MSAA
@@ -121,7 +122,7 @@ Item {
             y: 60
             eulerRotation.y: yaw
             eulerRotation.x: pitch
-            PerspectiveCamera { z: 900; fieldOfView: 35; clipNear: 10; clipFar: 5000 }
+            PerspectiveCamera { id: cam; z: 900; fieldOfView: 35; clipNear: 10; clipFar: 5000 }
         }
 
         // Idle drift on the Car page
