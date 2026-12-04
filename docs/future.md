@@ -5,29 +5,17 @@ each of them; nothing here needs to be bought or wired yet.
 
 ## Rear camera on the screen
 
-The car has an always-on rear camera that currently feeds a mirror display. The goal is to
-switch to it on the integrated screen **at any time**, not only in reverse. The factory nav
-radio has no camera input, so the camera goes through the Pi.
+The car has an always-on rear camera (composite video) that feeds a mirror display through a
+powered splitter already in the car. The goal is a **Camera** button on the Pi's home screen
+that shows it on the integrated screen. The factory nav radio has no camera input, so the
+camera goes through the Pi.
 
-- **Keep the mirror working:** split the camera's video so both the mirror and the Pi get it.
-  For standard composite (analog NTSC) video, use a small powered video distribution amplifier
-  (1 in, 2 out), not a passive Y-cable, so neither picture gets dim or ghosted.
-- **Video into the Pi:** a USB analog capture stick is the simplest input. The Pi 5's second
-  camera connector is the other option (the first is used by the factory-video capture board).
-  Confirm the camera's output type first (composite, or AHD, which needs a different capture
-  device).
-- **Showing it:** a full-screen camera page in your own UI, on top of whatever is showing
-  (CarPlay, your pages, or factory video), and back to where you were on the same key.
-- **Keying to it:** a steering-wheel button through the interposer (for example a long press,
-  so the normal press still works), a tap on the CarPlay icon screen, or a key on the ESP32.
-  Showing it automatically in reverse is optional, since the mirror already covers that.
-- **From factory screens:** the video mux has to switch to the Pi to show the camera. That
-  works the same way as entering CarPlay.
-- **Limit:** the Pi takes several seconds to boot, so the camera isn't available right after
-  key-on. The mirror covers that time.
+- **Video in:** the splitter's spare output into a USB composite capture stick on the Pi.
+- **Camera page:** the Camera button on the Pi home screen opens it full screen; Back returns
+  home. No steering-wheel mapping and no reverse trigger.
+- **Limit:** only available once the Pi has booted. The mirror covers the rest.
 
-**Keep free in the current build:** one USB port on the powered hub (or the Pi 5's second
-camera connector), and a spare steering-wheel button or long-press in the interposer mapping.
+**Keep free in the current build:** one USB port on the powered hub.
 
 ## Ham radio: programming channels on the fly
 
