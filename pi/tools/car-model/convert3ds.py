@@ -135,13 +135,20 @@ def to_scene(p, scale, ground):
 # In model units (front -y, left +x, up z). Door spans run between the wheel arches and the
 # B-pillar; sides are the faces that point sideways and sit near the body's flank.
 
-# Door outlines in the side view, (y, z) in model units, traced from the model along where the
-# real seams are: the A-pillar and window frame, the B-pillar, the sill, the wheel arches. Both
+# Door outlines in the side view, (y, z) in model units, set with outline_editor.html along where
+# the real seams are: the A-pillar and window frame, the B-pillar, the sill, the wheel arches. Both
 # sides use the same outline. Triangles are sliced exactly along these lines.
-FRONT_DOOR = [(-1.08, 1.72), (0.72, 1.84), (0.72, -2.15), (-2.42, -2.15), (-2.48, -1.05),
-              (-2.15, 0.0), (-1.97, 0.45)]
-REAR_DOOR = [(0.80, 1.86), (2.86, 1.86), (2.84, 0.30), (2.74, -0.42), (2.52, -0.86),
-             (2.36, -1.45), (2.34, -2.15), (0.80, -2.15)]
+FRONT_DOOR = [(-0.877, 1.592), (-0.222, 1.698), (0.85, 1.769), (0.779, 1.406), (0.717, 0.936),
+              (0.655, 0.387), (0.584, -0.153), (0.54, -0.676), (0.549, -1.181),
+              (0.593, -1.677), (-2.285, -1.703), (-2.312, -1.322), (-2.48, -0.906),
+              (-2.489, -0.392), (-2.48, 0.131), (-2.43, 0.36), (-2.1, 0.658), (-1.701, 0.954),
+              (-1.223, 1.37)]
+REAR_DOOR = [(0.841, 1.778), (2.534, 1.794), (2.687, 1.725), (2.864, 1.502), (3.004, 1.248),
+              (3.144, 1.001), (3.245, 0.772), (3.366, 0.525), (3.391, 0.131), (3.378, -0.37),
+              (3.277, -0.445), (3.038, -0.561), (2.834, -0.72), (2.63, -0.924),
+              (2.497, -1.136), (2.382, -1.411), (2.311, -1.659), (0.584, -1.677),
+              (0.54, -1.181), (0.54, -0.685), (0.584, -0.153), (0.646, 0.387), (0.717, 0.936),
+              (0.779, 1.406)]
 SIDE_X = 1.5               # door skin and glass are outboard of this
 SIDE_NX = 0.3              # and face at least this much sideways
 LIFTGATE_Y = 5.35          # behind this, above the bumper, facing rearwards
