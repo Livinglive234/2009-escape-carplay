@@ -909,10 +909,11 @@ the Settings page.
   **sweeps smoothly around the car** to that door and the door swings open on the model; it
   sweeps back when it closes. Several open: frame them all. Tesla-like: a continuous camera
   orbit with easing, never a cut.
-- **Model:** a 3D Escape Hybrid in glTF, with doors, liftgate and wheels as separate parts so
-  they can move. Starting point: "Ford Escape Hybrid" by David_Holiday on Sketchfab
-  (CC Attribution, ~41k faces: fine on a Pi 5; credit it in the app and the repo), split into
-  parts; a LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
+- **Model:** DMI's "Ford Escape Hybrid 2008" (41k faces, fine on a Pi 5), cut into body, doors,
+  liftgate, hood and tyres with their hinges by `pi/tools/car-model/convert3ds.py`, loaded by the
+  shell from `/data/escapi/car/`. Its licence forbids redistribution (the Sketchfab "CC BY"
+  label doesn't match the original readme), so it is **never committed**; without it the page
+  uses a stand-in. A LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
 
 ### Door open while moving
 

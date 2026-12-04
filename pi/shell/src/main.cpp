@@ -10,9 +10,11 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QtQml/qqml.h>
 
 #include "glueclient.h"
 #include "musicplayer.h"
+#include "carparts.h"
 
 int main(int argc, char *argv[])
 {
@@ -28,8 +30,10 @@ int main(int argc, char *argv[])
                                "dir", "/data/escapi/logos");
     QCommandLineOption musicOpt("music", "where the USB stick is mounted", "dir",
                                 "/media/escapi-usb");
+    QCommandLineOption carOpt("car", "the Car page's model (made by pi/tools/car-model)", "file",
+                              "/data/escapi/car/escape.carparts");
     QCommandLineOption sizeOpt("size", "window size (panel resolution)", "WxH", "800x480");
-    parser.addOptions({socketOpt, devOpt, logoOpt, musicOpt, sizeOpt});
+    parser.addOptions({socketOpt, devOpt, logoOpt, musicOpt, carOpt, sizeOpt});
     parser.process(app);
 
     const QStringList size = parser.value(sizeOpt).split('x');
@@ -42,6 +46,9 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("glue", &glue);
     engine.rootContext()->setContextProperty("music", &music);
+    engine.rootContext()->setContextProperty("carModelFile", parser.value(carOpt));
+    qmlRegisterType<CarParts>("Escapi", 1, 0, "CarParts");
+    qmlRegisterType<CarMesh>("Escapi", 1, 0, "CarMesh");
     engine.rootContext()->setContextProperty("logoDir", parser.value(logoOpt));
     engine.rootContext()->setContextProperty("devMode", parser.isSet(devOpt));
     engine.rootContext()->setContextProperty("panelWidth", size.value(0).toInt());

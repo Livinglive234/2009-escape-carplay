@@ -11,6 +11,7 @@ qt_add_executable(shell
     src/main.cpp
     src/glueclient.cpp src/glueclient.h
     src/musicplayer.cpp src/musicplayer.h
+    src/carparts.cpp src/carparts.h
 )
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)

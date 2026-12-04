@@ -15,3 +15,8 @@ firmware/*/managed_components/
 firmware/*/sdkconfig
 firmware/*/sdkconfig.old
 firmware/*/dependencies.lock
+
+# Car models and converted part files: not ours to share (pi/tools/car-model/README.md)
+*.3ds
+*.carparts
+*.lwo
