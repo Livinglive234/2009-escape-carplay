@@ -15,11 +15,18 @@ Column {
 
     readonly property string base: kind === "android-auto" ? "android-auto" : "carplay"
     readonly property string name: kind === "android-auto" ? "Android Auto" : "Apple CarPlay"
-    property int attempt: 0                     // 0: svg, 1: png, 2: no file
+    // Files that failed to load, by URL. Keyed by URL rather than an attempt counter so a change
+    // of kind can't inherit the previous kind's progress, and updated via Qt.callLater because
+    // changing the source from inside its own status change is a binding loop (Qt then never
+    // tries the .png).
+    property var failed: ({})
+    readonly property string svgUrl: "file:" + logoDir + "/" + base + ".svg"
+    readonly property string pngUrl: "file:" + logoDir + "/" + base + ".png"
+    readonly property string url: kind === "" ? ""
+                                : !failed[svgUrl] ? svgUrl : !failed[pngUrl] ? pngUrl : ""
 
     visible: kind !== ""
     spacing: 4
-    onKindChanged: attempt = 0
 
     Image {
         id: img
@@ -28,9 +35,12 @@ Column {
         fillMode: Image.PreserveAspectFit
         sourceSize.height: root.logoHeight * 2
         visible: status === Image.Ready
-        source: root.kind === "" || root.attempt >= 2 ? ""
-              : "file:" + logoDir + "/" + root.base + (root.attempt === 0 ? ".svg" : ".png")
-        onStatusChanged: if (status === Image.Error) root.attempt++
+        source: root.url
+        onStatusChanged: if (status === Image.Error) {
+            const bad = root.url
+            Qt.callLater(() => { const f = Object.assign({}, root.failed); f[bad] = true
+                                 root.failed = f })
+        }
     }
     Text {
         visible: root.showLabel || !img.visible
