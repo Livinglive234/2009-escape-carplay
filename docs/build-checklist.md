@@ -87,6 +87,7 @@ Powered (in the car):
 - [ ] Continuity-check every pin before plugging in.
 - [ ] Pass-through test: radio, SYNC and buttons work exactly as stock.
 - [ ] Radio unplugged: wheel-side SWC− to chassis; each button's resistance on both pairs.
+      Which pair Seek− and Voice are on; if the same pair, the reading with both held.
 - [ ] Passive readings from the breakouts (SWI 2 idles at ~5V to ground: divide down).
 - [ ] Intercept board: wheel-side ADC inputs, optoMOS + resistor per button through an
       MCP23017, idle resistance, bypass relay to stock.
@@ -96,6 +97,8 @@ Powered (in the car):
 - [ ] Voice: short press → SYNC voice recognition (on release); hold with a phone connected →
       Siri / Google Assistant from any screen; hold with no phone → CarPlay / Android Auto
       pairing page and `pair`. Check whether SYNC uses a held Voice press.
+- [ ] Seek− + Voice held ~1 s opens the Pi's screens (and goes back to factory); neither press
+      reaches the radio; Seek− alone still seeks.
 
 ## 6. Video ([plan §5](plan.md#5-video))
 - [ ] Choose the converter to HDMI and the split for the panel interface.

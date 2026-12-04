@@ -207,11 +207,11 @@ Jobs:
 | Video mux select, touch switch select | 2 |
 | USB router: 3 selects + 2 VBUS enables | 5 |
 | CAN TX/RX | 2 |
-| Ignition sense, physical button | 2 |
+| Ignition sense | 1 |
 | Pi power button, main buck enable | 2 |
 | Interposer: 2 wheel-side ADC inputs, bypass relay | 3 |
 | Interposer: ~12 optoMOS outputs, through an **MCP23017** I²C expander | 2 |
-| **Total** | **22** |
+| **Total** | **21** |
 
 - Selects that must default to stock use pull resistors and **non-strapping GPIOs**, so they
   can't glitch during the ESP32's own reset.
@@ -228,8 +228,8 @@ Jobs:
 2. The Pi boots (15–30 s). The I/O node ignores switch requests until the Pi says it's ready.
 3. When its UI has rendered a full frame, the Pi sends `READY` over USB serial, then a
    heartbeat every ~250 ms.
-4. Switching to the Pi takes a user action (the SYNC-screen button, a wheel button or the physical
-   button), or the start-up rule below.
+4. Switching to the Pi takes a user action (the SYNC-screen button or the Seek− + Voice wheel
+   combo), or the start-up rule below. There's no physical button.
 5. **Watchdog:** if the heartbeat stops for ~1 s, or on USB disconnect or key-off, the I/O node
    switches everything back to stock.
 
@@ -243,8 +243,8 @@ Jobs:
    start-up), the Pi switches to that phone's CarPlay / Android Auto screen automatically,
    with the automatic switch to the SYNC/USB source. A phone that connects before the Ford
    boot is done waits for it.
-3. **No phone:** the factory screens stay up, as stock, until the SYNC-screen button (or the
-   wheel or physical button) is pressed.
+3. **No phone:** the factory screens stay up, as stock, until the SYNC-screen button is pressed
+   or the Seek− + Voice combo is held.
 - **Later in the drive:** if the phone drops and reconnects (Wi-Fi hiccup), the Pi goes back to
   whatever was showing before the drop; it never takes the screen from a factory page you
   opened on purpose.
@@ -344,7 +344,7 @@ before the SYNC screen arrives instead of after detecting it:
 3. A tap on the button: the I/O node tells the Pi, which switches from "factory + button" to
    its own screens (CarPlay or the home page). No mux switch, so no flicker.
 4. The touch switch moves to the I/O node (USB HID to the Pi).
-5. A "Factory" button on the Pi's screen (or the physical button) returns to the factory
+5. A "Factory" button on the Pi's screen (or the Seek− + Voice combo) returns to the factory
    picture, and the mux goes back to radio direct when you leave the SYNC screen.
 
 **Placing the button:** the factory controller still sees the tap, so put the button over an area
@@ -505,6 +505,19 @@ switching.
   assistant's voice comes through the iPod stream, so if the radio isn't on SYNC/USB, the
   automatic source switch (synthetic Media press) runs first, as for calls.
 - Pairing another phone while one is connected is done from the Phones page.
+
+**Seek− + Voice held together (~1 s): open the Pi's screens** from any factory screen, and
+from the Pi's screens, back to the factory picture. Neither press reaches the radio.
+- **Only if the two can be told apart from single presses.** On one resistor ladder, two
+  buttons held together usually read as just one of them, so a combo on the same pair is
+  undetectable. If Voice (SWC2, per the Maestro guide) and Seek− are on **different pairs**,
+  each pair is read on its own ADC and the combo is easy. Check which pair Seek− is on
+  (build-checklist step 5). If they turn out to share a pair, measure what the pair reads with
+  both held; if it isn't a distinct value, pick another combo across the two pairs.
+- **Timing:** Voice is already held back, so a Seek− within ~0.5 s of it makes a combo instead
+  of Siri or SYNC voice. Seek− is held back ~0.3 s to see whether Voice joins it; on its own
+  it then goes to the radio as normal (a seek ~0.3 s later than stock).
+- The combo wins over the Voice hold: once both are down, Siri and pairing don't fire.
 - Anything SYNC does on a *held* Voice press is lost (check whether SYNC uses one).
 - Pi not up, or I/O node off: bypass relay off, wheel wired straight to the radio, stock
   behaviour.
