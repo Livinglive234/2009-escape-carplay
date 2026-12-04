@@ -149,7 +149,7 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 - The FastCarPlay control socket: the autoconnect order and the Phones page.
 - The iPod client: SYNC's Seek and play/pause go into FastCarPlay's key pipe.
 - A held Voice press from the wheel (via the I/O node) goes into the key pipe as the Siri key
-  told whether a phone is connected.
+  when a phone is connected; the Pi tells the I/O node whether one is.
 - USB serial to the cluster node: text, priority, timeout.
 
 **Data for your own screens:**
