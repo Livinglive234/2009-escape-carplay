@@ -17,8 +17,8 @@ object per line) over Unix sockets or USB serial.
                          └───────────▲───────────────────────────────▲────────────────────┘
                                      │ control socket, key pipe      │ shell socket
  I/O node  ──USB serial──┐           │ events (call/nav/siri)        │
- gateway   ──USB serial──┼──►  glue (Python)  ◄──────────────────────┘
- cluster   ──USB serial──┘     │      │   ▲
+ gateway   ──USB serial──┴──►  glue (Python)  ◄──────────────────────┘
+                               │      │   ▲
                                │      │   └── gpsd (GPS)
                  ipod client ◄─┘      └──► PipeWire (routing to iPodUSB)
                  (Go, iAP)                 
@@ -94,7 +94,6 @@ pi/glue/
   links/
     ionode.py        I/O node serial
     gateway.py       top-display gateway serial
-    cluster.py       cluster node serial
     fastcarplay.py   control socket, key pipe, events
     shell.py         shell socket
     ipod.py          ipod client socket
@@ -129,7 +128,7 @@ uses its own `event` / `cmd` form.
   select, if decoded).
 - Gateway → Pi: `status` {forwarding, relay, errors}.
 
-**Cluster node:** `text` {text, priority, timeout}.
+**Cluster node:** later, see [future.md](future.md#cluster-messages).
 
 **FastCarPlay:** the existing control socket (`docs/control-socket.md` in the fork), plus new
 `audio` events (in the fork's `main`): `{"event":"audio","kind":"call","start":true,"code":4}`,
@@ -189,7 +188,7 @@ capture file instead of the TC358743, for working on the UI and the detector wit
 - **config.txt / EEPROM:** `usb_max_current_enable=1`, `dtoverlay=gpio-poweroff` (halt
   signal), `POWER_OFF_ON_HALT=1`, `dtoverlay=dwc2,dr_mode=peripheral` on USB-C (ipod-gadget),
   the TC358743 overlay, the panel's output mode (DPI or HDMI timing).
-- **udev:** stable names `/dev/io-node`, `/dev/can-gw`, `/dev/cluster-node` by USB serial
+- **udev:** stable names `/dev/io-node`, `/dev/can-gw`, by USB serial
   number; the Carlinkit rule for FastCarPlay.
 - **Updates:** from a USB stick in Pi mode (signed bundle) or over SSH on the bench; also
   flashes the ESP32s with esptool.
@@ -205,7 +204,7 @@ pi/
   shell/         Qt 6 / QML app
   system/        systemd units, udev rules, labwc config, PipeWire/WirePlumber rules,
                  config.txt fragment, image build script
-firmware/        later: io-node/, gateway/, cluster-node/ (ESP-IDF)
+firmware/        later: io-node/, gateway/ (ESP-IDF)
 ```
 
 FastCarPlay stays in its own fork; the ipod client gets a small fork for the glue socket.
@@ -230,4 +229,4 @@ FastCarPlay stays in its own fork; the ipod client gets a small fork for the glu
   flicker-free; fallback is the shell hiding itself over FastCarPlay.
 - Whether Qt Multimedia's V4L2 path is fast enough for the capture view, or the shell needs its
   own V4L2 + dmabuf import.
-- Name of the software (used for the SYNC-screen button and the shell).
+- Name: **EscaPi** for now (the SYNC-screen button and the shell).

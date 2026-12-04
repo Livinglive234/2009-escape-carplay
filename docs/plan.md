@@ -17,7 +17,7 @@ Contents:
 8. [Steering-wheel buttons and the interposer harness](#8-steering-wheel-buttons-and-the-interposer-harness)
 9. [Console USB router](#9-console-usb-router)
 10. [Phone management](#10-phone-management)
-11. [Cluster messages](#11-cluster-messages)
+11. [CAN logging](#11-can-logging)
 12. [Top display](#12-top-display)
 13. [Power and install](#13-power-and-install)
 14. [Open questions](#14-open-questions)
@@ -39,8 +39,8 @@ Contents:
   stuck high or low, the alive line falls and everything drops to stock within a fraction of a
   second. The ESP32's own hardware
   watchdog resets it on a hang, which also returns every pin to its stock default.
-- **CAN.** MS-CAN transmit is fine where a feature needs it (the top-display gateway, the
-  cluster node). Each transmitting node has a hardware fallback (bypass relay or TX cut) to
+- **CAN.** MS-CAN transmit is fine where a feature needs it (the top-display gateway, and the I/O node
+  if a feature needs it). Each transmitting node has a hardware fallback (bypass relay or TX cut) to
   stock. Nothing transmits on HS-CAN (powertrain).
 - **No cut factory wires.** Everything connects through a plug-in interposer harness or the
   existing console USB cable, so removing it returns the car to stock.
@@ -87,17 +87,16 @@ encoder.
 
 ### USB ports
 
-The Pi 5 has 4 USB-A ports plus USB-C (the iPod link to SYNC). The system needs five USB-A
+The Pi 5 has 4 USB-A ports plus USB-C (the iPod link to SYNC). The system needs four USB-A (more later)
 devices, so a **powered USB hub** is part of the core build:
 
 1. Carlinkit dongle
 2. USB mic
 3. I/O node (ESP32-S3)
-4. Cluster node (XIAO ESP32S3)
-5. Console USB router, Pi path (USB sticks, keyboard)
-6. Later: rear camera capture stick (see [future.md](future.md))
+4. Console USB router, Pi path (USB sticks, keyboard)
+5. Later: rear camera capture stick and the cluster node (see [future.md](future.md))
 
-Put the low-bandwidth devices (mic, both ESP32s, the console path) on the hub and keep the
+Put the low-bandwidth devices (mic, the ESP32s, the console path) on the hub and keep the
 Carlinkit on a Pi port.
 
 ### Software
@@ -146,7 +145,6 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 - The iPod client: SYNC's Seek and play/pause go into FastCarPlay's key pipe.
 - A held Voice press from the wheel (via the I/O node) goes into the key pipe as the Siri key
   when a phone is connected; the Pi tells the I/O node whether one is.
-- USB serial to the cluster node: text, priority, timeout.
 
 **Data for your own screens:**
 - **MS-CAN** (through the I/O node): ignition, lights, doors, active audio source,
@@ -178,7 +176,7 @@ Jobs:
 - **Switches:** video mux, touch switch and USB router selects, with the watchdog.
 - **Steering-wheel interposer:** reads the wheel's buttons and drives the radio side (see
   [Steering-wheel buttons](#8-steering-wheel-buttons-and-the-interposer-harness)).
-- **MS-CAN:** built-in TWAI controller in listen-only mode (it only needs to read) plus an SN65HVD230 transceiver, on MS-CAN
+- **MS-CAN:** built-in TWAI controller in normal mode (it reads, ACKs, and can send where a feature needs it) plus an SN65HVD230 transceiver, on MS-CAN
   (125 kbit/s) from the interposer.
 - **Power:** ignition sense, the Pi's power button and the main buck converter's enable (see
   [Power and install](#13-power-and-install)).
@@ -726,29 +724,16 @@ AutoKit in the car: that would change the firmware under FastCarPlay without war
 
 ---
 
-## 11. Cluster messages
+## 11. CAN logging
 
-The separate cluster project patches the cluster firmware to show text received on a custom
-CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN → cluster.
-
-- **Separate node:** a **XIAO ESP32S3** with its own SN65HVD230. The I/O node only reads.
-  The cluster node's firmware only ever sends the one custom ID, rate-limited (at most ~10
-  frames/s), with a physical jumper on its TX line to cut transmit in hardware.
-- **Bus:** MS-CAN if the cluster listens there (check diagram set 14). Avoid HS-CAN.
-- **Picking the ID:** log every ID over long drives (startup, shutdown, all hybrid modes) and
-  choose one that never appears, with a high number (low priority).
-- **Format:** longer text split into frames with a sequence number, plus a timeout so the
-  cluster drops the text if the Pi stops refreshing it. The cluster's own warnings always win
-  (enforced in the cluster firmware).
-- **Pi side:** the node is a USB serial port; the Pi sends text, priority and timeout.
-- **Bench:** 1–2 junkyard clusters with the same part number. Back up flash and EEPROM before
-  any change (CH341A with a SOIC clip for 24Cxx/93Cxx; the MCU's programmer once the chip is
-  identified).
 - **Early logging** uses the **OBDLink EX** at the OBD port: it switches to MS-CAN (pins 3/11)
   and has a monitor-all mode. Its output is text over USB serial, so log to a file and convert
   it for SavvyCAN with a small script. Check it keeps up with the bus; MS-CAN at 125 kbit/s is
-  usually fine. If it drops frames, the XIAO with GVRET-compatible firmware (such as ESP32RET)
+  usually fine. If it drops frames, an ESP32-S3 with GVRET-compatible firmware (such as ESP32RET)
   on an OBD splitter feeds SavvyCAN directly.
+
+
+Cluster text is a later project: see [future.md](future.md#cluster-messages).
 
 ---
 
@@ -871,7 +856,6 @@ anything. First test in the car: replay one captured frame and see the display c
 | SWC ladder values, which buttons on which pair, SWC− to chassis | Meter, radio unplugged | Intercept board |
 | Do type 17, the type-18 rewrite, 1013 and 1011 work on the CPC200-CCPA? | Bench, two phones | Phone management (else fallback) |
 | Which dongle port takes a wired phone | Bench | USB router wiring |
-| Which bus the cluster listens on | Diagram set 14, logging | Cluster node |
 | Does TC358743 capture accept the panel's timing? | In the car, after the converter is chosen | Capture chain |
 | Is the mux switch visible on the panel (design A)? | Test on the real panel | A or B |
 | Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |

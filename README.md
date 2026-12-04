@@ -26,12 +26,9 @@ Audio
 Inputs
   touch panel --> touch switch --> factory controller (default) | I/O node -> Pi (USB HID)
   steering wheel --> interposer --> I/O node (pass / swallow / synthesize) --> ACM
-  MS-CAN (listen-only) --> I/O node: ignition, active source, button messages
+  MS-CAN <--> I/O node: ignition, active source, button messages
   ACM MS-CAN --> gateway (in the interposer) --> car: our text on the top display
   console USB port --> USB router --> SYNC (default) | Pi hub | Carlinkit (wired phone)
-
-Cluster (separate project)
-  Pi --> cluster node --> MS-CAN custom ID --> patched cluster firmware
 ```
 
 ## Decisions
@@ -51,7 +48,7 @@ Cluster (separate project)
   other SYNC button; tapping it opens the Pi's screens.
 - **I/O node:** an ESP32-S3-DevKitC-1 (any variant with PSRAM; see plan §4) handles touch,
   the steering-wheel interposer, the video, touch and USB switches, ignition and Pi power, and
-  listen-only MS-CAN.
+  MS-CAN.
 - **Steering-wheel buttons:** an analog resistor ladder into the radio. A plug-in
   **interposer harness** puts the I/O node in series, so it can pass, swallow or synthesize
   presses (hold Voice for Siri / Google Assistant when a phone is connected, or for CarPlay /
@@ -63,8 +60,7 @@ Cluster (separate project)
 - **Top display** (clock/compass/climate): an MS-CAN gateway in the interposer sits between the
   ACM and the car and swaps our text into the ACM's top-display frames while the Pi's screens
   are up; a relay joins the bus straight through when it's off.
-- **CAN:** MS-CAN transmit where a feature needs it (the gateway; the cluster project's XIAO
-  ESP32S3 node, one custom ID), each with a hardware fallback to stock. Nothing on HS-CAN.
+- **CAN:** MS-CAN transmit where a feature needs it (the gateway, and the I/O node if a feature needs it), each with a hardware fallback to stock. Nothing on HS-CAN.
 - **Fail-safe everywhere:** every switch defaults to stock when unpowered, and a heartbeat
   watchdog returns them to stock if the Pi stops.
 - The car currently has a Kenwood DMX957XR on an iDatalink Maestro (FO1). Keep it working until

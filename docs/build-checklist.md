@@ -6,8 +6,7 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 
 ## 0. Safety
 - [ ] Disconnect the 12V battery and wait a few minutes before unplugging the radio.
-- [ ] The factory radio is only ever powered in the car, never on the bench. A junkyard cluster
-      (cluster project) may be bench-powered from a regulated 12V supply.
+- [ ] The factory radio is only ever powered in the car, never on the bench.
 - [ ] Nothing here touches the hybrid high-voltage system. Never transmit on HS-CAN.
 - [ ] Never tap wiring at the steering wheel or clockspring (airbag circuits).
 - [ ] For long sessions with the ignition on, use a battery maintainer. If using Ready mode to
@@ -34,12 +33,12 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] Glue service: autoconnect order. Phones page: priority, autoconnect per phone, switch,
       forget, pair.
 
-## 2. MS-CAN logging ([plan §11](plan.md#11-cluster-messages))
+## 2. MS-CAN logging ([plan §11](plan.md#11-can-logging))
 - [ ] OBDLink EX on the OBD port, switched to MS-CAN, in monitor-all mode, logging to a file on
       a laptop. Convert the logs for SavvyCAN with a small script.
 - [ ] If the EX drops frames on a busy bus, or for very long logs: XIAO ESP32S3 + SN65HVD230
       (terminator removed) as a GVRET sniffer on an OBD splitter, straight into SavvyCAN.
-- [ ] Log ignition and key states, and every ID over long drives (for the cluster ID later).
+- [ ] Log ignition and key states, and every ID over long drives.
 - [ ] With the factory radio in: find the active-source message; log every source's ID (AM, FM, CD, SiriusXM, AUX, SYNC/USB) and the Media cycle
       order; log every wheel button in FM,
       SYNC/USB and during a SYNC call.
@@ -160,10 +159,3 @@ Powered (in the car):
 - [ ] Heartbeat watchdog: every switch back to stock if the Pi stops.
 - [ ] Powered USB hub, enclosure, cooling, mounting, strain relief. Check temperatures in
       summer before closing the dash.
-
-## 11. Cluster messages (separate project, [plan §11](plan.md#11-cluster-messages))
-- [ ] Which bus the cluster listens on (diagram set 14); prefer MS-CAN.
-- [ ] Pick an unused, low-priority ID from the long-drive logs.
-- [ ] Junkyard cluster on the bench; back up flash and EEPROM before any change.
-- [ ] Cluster node (XIAO ESP32S3): one ID, rate-limited, hardware TX cut-off.
-- [ ] Cluster firmware: own warnings always override; text times out without refresh.

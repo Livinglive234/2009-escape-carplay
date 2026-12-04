@@ -15,7 +15,7 @@ Rectangle {
 
     FordButton {
         visible: glue.overlay
-        text: "Escape Pi"          // placeholder until the software is named
+        text: "EscaPi"
         implicitWidth: 150
         implicitHeight: 48
         // Over a spot that's dead on every SYNC screen; position from the screen photos.

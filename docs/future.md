@@ -94,3 +94,32 @@ cameras. **Receive only:** never jam, connect to or interfere with any device.
 
 **Keep free in the current build:** one USB port on the powered hub (and one more for a GPS
 receiver if not already added).
+
+## Cluster messages
+
+A separate project: patch the cluster firmware to show text received on a custom CAN ID, with
+the Pi supplying the text (Pi → USB → cluster node → MS-CAN → cluster). Glue would gain a
+`cluster` link (`text` {text, priority, timeout}).
+
+- **Separate node:** a **XIAO ESP32S3** with its own SN65HVD230. The I/O node only reads.
+  The cluster node's firmware only ever sends the one custom ID, rate-limited (at most ~10
+  frames/s), with a physical jumper on its TX line to cut transmit in hardware.
+- **Bus:** MS-CAN if the cluster listens there (check diagram set 14). Avoid HS-CAN.
+- **Picking the ID:** log every ID over long drives (startup, shutdown, all hybrid modes) and
+  choose one that never appears, with a high number (low priority).
+- **Format:** longer text split into frames with a sequence number, plus a timeout so the
+  cluster drops the text if the Pi stops refreshing it. The cluster's own warnings always win
+  (enforced in the cluster firmware).
+- **Pi side:** the node is a USB serial port; the Pi sends text, priority and timeout.
+- **Bench:** 1–2 junkyard clusters with the same part number. Back up flash and EEPROM before
+  any change (CH341A with a SOIC clip for 24Cxx/93Cxx; the MCU's programmer once the chip is
+  identified).
+
+**To do then:** which bus the cluster listens on (diagram set 14, prefer MS-CAN); pick an
+unused, low-priority ID from the long-drive logs; back up a junkyard cluster's flash and
+EEPROM before any change; cluster node with one ID, rate-limited, hardware TX cut-off; cluster
+firmware where its own warnings always override and text times out without refresh.
+
+**Parts:** Seeed XIAO ESP32S3 (or Waveshare ESP32-S3-Zero) with an SN65HVD230 from the pack;
+1–2 junkyard clusters with the same part number; CH341A programmer with a SOIC clip
+(24Cxx/93Cxx), and the MCU's own programmer.
