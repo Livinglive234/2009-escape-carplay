@@ -682,9 +682,19 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 - **Ignition sense:** C240A 15 through an optocoupler.
 - **Start-up:** ignition on → I/O node enables the buck converter and presses the Pi's power
   button.
-- **Shut-down:** ignition off → I/O node tells the Pi → Pi shuts down cleanly and halts → the I/O
-  node sees it gone and cuts the buck converter. Optionally keep the Pi up for a few minutes
-  after key-off (a fuel stop) to skip the 15–30 s boot.
+- **Shut-down:** ignition off → the I/O node waits a few minutes (a fuel stop: key back on and
+  CarPlay is already up, no 15–30 s boot) → it tells the Pi to shut down → the Pi shuts down
+  cleanly and halts → the I/O node sees it gone and cuts the buck converter, then deep-sleeps
+  until the next ignition on.
+  - **Halt detection:** the Pi's `gpio-poweroff` overlay drives a GPIO at the very end of
+    shutdown; the I/O node watches that pin.
+  - **Backup timeout:** if the signal never comes (the Pi hangs), cut power anyway after ~60 s.
+    This is why the NVMe drive or a read-only root filesystem is preferred: an occasional hard
+    cut must not corrupt anything.
+  - **Low battery:** if the 12V battery falls below ~11.8V during the wait, skip the rest of the
+    wait and shut down now.
+  - **Pi 5 EEPROM:** set `POWER_OFF_ON_HALT=1` so a halted Pi 5 drops to near zero instead of
+    ~1 W while it waits to be cut.
 - **Protection:** inline fuse on every 12V feed, TVS for load dumps, series resistors and TVS on
   every input wired to the car.
 - **Heat:** behind the radio gets hot in summer, with the disc drive and amp nearby. Official
