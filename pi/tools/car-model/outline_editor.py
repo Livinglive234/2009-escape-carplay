@@ -97,7 +97,7 @@ def render(verts, faces, face_mat, view):
 
 def mesh_payload(verts, faces, face_mat):
     """The model's triangles for the in-browser 3D preview, plus the cut's constants."""
-    keep = [i for i, m in enumerate(face_mat) if m not in ("Interieur", "Siege")]
+    keep = [i for i, m in enumerate(face_mat) if m != "Siege"]
     mats = sorted({face_mat[i] for i in keep})
     index = {m: k for k, m in enumerate(mats)}
     pos = bytearray()
@@ -112,7 +112,10 @@ def mesh_payload(verts, faces, face_mat):
         "mats": mats, "colors": colors,
         "k": {"part_mats": sorted(cv.PART_MATS), "side_x": cv.SIDE_X,
               "liftgate_from_y": cv.LIFTGATE_FROM_Y, "hood_lip_y": cv.HOOD_LIP_Y,
-              "top_z": cv.TOP_Z},
+              "top_z": cv.TOP_Z, "door_inner_x": cv.DOOR_INNER_X,
+              "liftgate_inner_y": cv.LIFTGATE_INNER_Y, "hood_inner_z": cv.HOOD_INNER_Z,
+              "mirror_y": cv.MIRROR_Y, "mirror_z": cv.MIRROR_Z, "mirror_x": cv.MIRROR_X,
+              "mirror_far_x": cv.MIRROR_FAR_X},
     }
 
 
@@ -231,7 +234,17 @@ function cut(){
   const rest=mat==="Pneu"?"tyre_"+(c[1]<0?"f":"r")+(c[0]>0?"l":"r"):"body";
   const movable=!["Pneu","Jante","Interieur","Siege","Dessous"].includes(mat)&&!mat.startsWith("Feux")&&!mat.startsWith("Phare");
   const side=c[0]>0?"l":"r";let res=null;
-  if(!movable)res=[[null,tri]];
+  const xs=tri.map(p=>Math.abs(p[0]));
+  if(!movable||mat==="Siege")res=[[null,tri]];
+  else if(K.mirror_y[0]<c[1]&&c[1]<K.mirror_y[1]&&K.mirror_z[0]<c[2]&&c[2]<K.mirror_z[1]&&
+   (Math.abs(c[0])>K.mirror_far_x||((mat==="Miroir"||mat==="Plastique_noir")&&Math.abs(c[0])>K.mirror_x)))
+   res=[["door_f"+side,tri]];
+  else if(Math.min(...xs)>K.door_inner_x&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2])))
+   res=sliceBy(tri,[["door_f"+side,o.front],["door_r"+side,o.rear]],1,2);
+  else if(Math.min(...tri.map(p=>p[1]))>K.liftgate_inner_y&&tri.some(p=>inside(o.liftgate,p[0],p[2])))
+   res=sliceBy(tri,[["liftgate",o.liftgate]],0,2);
+  else if(Math.min(...tri.map(p=>p[2]))>K.hood_inner_z&&Math.max(...tri.map(p=>p[2]))<K.top_z.hood[1]&&
+   tri.some(p=>inside(o.hood,p[0],p[1])))res=sliceBy(tri,[["hood",o.hood]],0,1);
   else if(Math.abs(n[0])===big&&Math.abs(c[0])>K.side_x&&PARTMATS.has(mat))
    res=sliceBy(tri,[["door_f"+side,o.front],["door_r"+side,o.rear],["liftgate",o.liftgate_side],["hood",o.hood_side]],1,2);
   else if(n[1]===big&&c[1]>K.liftgate_from_y)res=sliceBy(tri,[["liftgate",o.liftgate]],0,2);

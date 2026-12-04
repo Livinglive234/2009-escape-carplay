@@ -149,6 +149,19 @@ REAR_DOOR = [(0.841, 1.778), (2.534, 1.794), (2.687, 1.725), (2.864, 1.502), (3.
              (0.584, -0.153), (0.646, 0.387), (0.717, 0.936), (0.779, 1.406)]
 SIDE_X = 1.5               # door skin and glass are outboard of this
 SIDE_NX = 0.3              # and face at least this much sideways
+# Volumes: each part takes everything within its thickness, whatever way it faces (inner trim,
+# edges, the underside): doors outboard of DOOR_INNER_X inside their side outline, the liftgate
+# behind LIFTGATE_INNER_Y inside its back outline, the hood above HOOD_INNER_Z inside its top
+# outline. Seats never move.
+DOOR_INNER_X = 1.95
+LIFTGATE_INNER_Y = 5.55
+HOOD_INNER_Z = 0.0
+# The outside mirrors go whole with their front door: mirror glass and housing beyond MIRROR_X,
+# or anything beyond MIRROR_FAR_X, in this box (y, z).
+MIRROR_Y = (-2.4, -1.0)
+MIRROR_Z = (0.3, 1.35)
+MIRROR_X = 2.45
+MIRROR_FAR_X = 2.75
 # Liftgate outline seen from behind, (x, z): x is the car's left (+) / right (-). Faces behind
 # LIFTGATE_FROM_Y that point rearwards are sliced along it (badges, plate and glass included).
 LIFTGATE = [(-1.795, -0.932), (1.789, -0.941), (1.835, -0.67), (1.881, -0.445), (1.927, -0.096),
@@ -339,8 +352,27 @@ def main(src, dst, outlines=None):
         big = max(abs(nx), abs(ny), abs(nz))
         movable = mat not in ("Pneu", "Jante", "Interieur", "Siege", "Dessous") and \
             not mat.startswith("Feux") and not mat.startswith("Phare")
-        if not movable:
+        xs = [abs(p[0][0]) for p in corners]
+        if not movable or mat == "Siege":
             emit(rest, mat, corners)
+        elif (MIRROR_Y[0] < centre[1] < MIRROR_Y[1] and MIRROR_Z[0] < centre[2] < MIRROR_Z[1]
+              and (abs(centre[0]) > MIRROR_FAR_X
+                   or (mat in ("Miroir", "Plastique_noir") and abs(centre[0]) > MIRROR_X))):
+            emit("door_f" + door_side, mat, corners)        # mirror: whole, with the door
+        elif min(xs) > DOOR_INNER_X and any(
+                inside(FRONT_DOOR, p[0][1], p[0][2]) or inside(REAR_DOOR, p[0][1], p[0][2])
+                for p in corners):
+            polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR}
+            for which, tri in slice_by(corners, polys, (1, 2)):
+                emit(which or rest, mat, tri)
+        elif min(p[0][1] for p in corners) > LIFTGATE_INNER_Y and any(
+                inside(LIFTGATE, p[0][0], p[0][2]) for p in corners):
+            for which, tri in slice_by(corners, {"liftgate": LIFTGATE}, (0, 2)):
+                emit(which or rest, mat, tri)
+        elif min(p[0][2] for p in corners) > HOOD_INNER_Z and max(p[0][2] for p in corners) \
+                < TOP_Z["hood"][1] and any(inside(HOOD, p[0][0], p[0][1]) for p in corners):
+            for which, tri in slice_by(corners, {"hood": HOOD}, (0, 1)):
+                emit(which or rest, mat, tri)
         elif abs(nx) == big and abs(centre[0]) > SIDE_X and mat in PART_MATS:
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR,
                      "liftgate": LIFTGATE_SIDE, "hood": HOOD_SIDE}
