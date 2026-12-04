@@ -36,7 +36,7 @@ for the dongle and a mic. The proper 5V/5A supply comes with the install.
 
 | Item | Approx. | Where |
 |---|---|---|
-| ESP32-S3-DevKitC-1-**N16R8** (WROOM-1; an N8, N8R2 or N8R8 is fine if found; **not** the WROOM-2 N32R16V): I/O node | $15–20 | Buy |
+| ESP32-S3 DevKitC-1-style board with a **WROOM-1** module (Espressif or a clone, e.g. "ESP32-S3 N16R8"; **not** a WROOM-2 N32R16V/N32R8V): I/O node | $10–20 | Buy |
 | Optional: OBD-II splitter or breakout, only if sniffing with the XIAO alongside the OBDLink (MS-CAN on pins 3/11) | $10–20 | Optional |
 | USB-C power/data splitter (iPod test from the Pi 5) | $10–15 | Buy |
 | Optional: Pi Zero 2 W + micro-USB OTG data cable (known-good iPod test rig) | $20 | Optional |
