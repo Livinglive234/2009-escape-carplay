@@ -140,6 +140,8 @@ Powered (in the car):
 - [ ] Bench-test Mux C with the Kenwood: Stock, Pi hub and Carlinkit paths.
 - [ ] Phone detection → Carlinkit; back to the Pi hub on unplug, with the timeout fallback.
 - [ ] Mux S (SYNC ↔ console or Pi), separate VBUS switching, ESD protection.
+- [ ] Music player page: stick music through the iPod stream; "Send to SYNC" and "Back to Pi"
+      buttons; key-on starts in Pi mode.
 
 ## 10. Power and install ([plan §13](plan.md#13-power-and-install))
 - [ ] Always-on low-quiescent regulator for the I/O node from C240A 1, fused.

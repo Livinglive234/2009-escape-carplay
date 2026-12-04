@@ -585,8 +585,12 @@ SYNC (APIM) ─────┤ Mux S: SYNC → [ console | Pi 5 USB-C (iPod) ]  
 - **Unplugging a wired phone:** the Pi can't see the console port then, so FastCarPlay's
   `on-disconnect-script` switches Mux C back to the Pi hub. Fallback: if no phone session starts
   within ~10 s of switching, go back to the Pi hub.
-- **"Send to SYNC"** in the UI switches to Stock, for an iPod or phone on SYNC itself. CarPlay
-  audio stops while in this mode.
+- **USB stick music:** the Pi is the default. A **music player page** on the Pi plays it through
+  the iPod stream, so CarPlay nav prompts and calls still come through.
+- **"Send to SYNC"**, a button on the music player page, switches to Stock: the stick (or an
+  iPod or phone) goes to SYNC itself, with SYNC's own menus and voice commands. CarPlay audio
+  stops while in this mode. In Stock the Pi can't see the console port, so a **"Back to Pi"**
+  button on the same page returns, and every key-on starts in Pi mode again.
 
 Hardware:
 - **Muxes:** USB 2.0 high-speed switch ICs (TS3USB221, FSUSB42). Mux S is 2:1; Mux C is two
