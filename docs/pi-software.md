@@ -100,7 +100,7 @@ pi/glue/
     compositor.py    window focus (labwc foreign-toplevel, via wlrctl)
     gps.py           gpsd
   sources.py         source selector (direct select, else Media presses)
-  store.py           phones, settings (JSON on /data)
+  phones.py          phone policy (priority, autoconnect, switching) and its store on /data
   sim.py, fakes/     fake I/O node, radio, FastCarPlay and shell for running on a laptop
 ```
 
@@ -137,10 +137,10 @@ still to confirm on this dongle). Keys go through
 the key pipe.
 
 **Shell (Unix socket `/run/user/…/shell.sock`, glue is the server):**
-- Glue → shell: `page` {name}, `overlay` {on|off}, `phones` {list}, `status` {phone, source,
+- Glue → shell: `page` {name}, `overlay` {on|off}, `phones` {dongle, connected, connecting,
+  phones: [{address, name, autoconnect, inrange, connected}] in priority order}, `status` {phone, source,
   call…}, `music` {library, now playing}.
-- Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone-action`
-  {connect|forget|reorder…}, `music-action` {…}, `ford-boot-done`.
+- Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music-action` {…}, `ford-boot-done`.
 
 **ipod client:** glue → client `track` {title, artist, album} (what SYNC and the top display
 show); client → glue `key` {play|pause|next|prev}.
@@ -214,7 +214,7 @@ FastCarPlay stays in its own fork; the ipod client gets a small fork for the glu
 ## 8. Build order
 
 1. **glue `state.py` + tests**, with the fakes (done): the rules above run on a laptop.
-2. **FastCarPlay hook** for `audio` events (done); glue's FastCarPlay link (done); phones policy.
+2. **FastCarPlay hook** for `audio` events (done); glue's FastCarPlay link (done); phones policy (done).
 3. **Shell skeleton**: home, phones and pairing pages on a desktop window (written, not yet built).
 4. **On the Pi with the HDMI test screen:** labwc, FastCarPlay + shell, window switching,
    systemd units.

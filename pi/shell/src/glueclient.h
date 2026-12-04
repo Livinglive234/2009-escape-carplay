@@ -12,8 +12,9 @@ class GlueClient : public QObject
     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
     Q_PROPERTY(QString page READ page NOTIFY pageChanged)
     Q_PROPERTY(bool overlay READ overlay NOTIFY overlayChanged)
-    Q_PROPERTY(QVariantList paired READ paired NOTIFY phonesChanged)
-    Q_PROPERTY(QStringList inRange READ inRange NOTIFY phonesChanged)
+    // Each phone: {address, name, autoconnect, inrange, connected}, highest priority first
+    Q_PROPERTY(QVariantList phones READ phones NOTIFY phonesChanged)
+    Q_PROPERTY(QString connecting READ connecting NOTIFY phonesChanged)
     Q_PROPERTY(QString connectedPhone READ connectedPhone NOTIFY phonesChanged)
     Q_PROPERTY(bool dongle READ dongle NOTIFY phonesChanged)
 
@@ -23,8 +24,8 @@ public:
     bool connected() const { return m_socket.state() == QLocalSocket::ConnectedState; }
     QString page() const { return m_page; }
     bool overlay() const { return m_overlay; }
-    QVariantList paired() const { return m_paired; }
-    QStringList inRange() const { return m_inRange; }
+    QVariantList phones() const { return m_phones; }
+    QString connecting() const { return m_connecting; }
     QString connectedPhone() const { return m_connectedPhone; }
     bool dongle() const { return m_dongle; }
 
@@ -32,6 +33,8 @@ public:
     Q_INVOKABLE void ready();                       // first full frame rendered
     Q_INVOKABLE void button(const QString &name);   // factory, a page name, send-to-sync...
     Q_INVOKABLE void phone(const QString &action, const QString &address = QString());
+    Q_INVOKABLE void setAutoconnect(const QString &address, bool on);
+    Q_INVOKABLE void movePhone(const QString &address, int to);   // new priority index
     Q_INVOKABLE void syncScreen(bool on);           // until the C++ detector exists
     Q_INVOKABLE void syncButtonTap();
     Q_INVOKABLE void fordBootDone();
@@ -56,8 +59,8 @@ private:
 
     QString m_page = QStringLiteral("home");
     bool m_overlay = false;
-    QVariantList m_paired;
-    QStringList m_inRange;
+    QVariantList m_phones;
+    QString m_connecting;
     QString m_connectedPhone;
     bool m_dongle = false;
 };

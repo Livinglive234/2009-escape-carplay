@@ -1,5 +1,5 @@
 // Paired phones: connected and in-range marked; tap to switch, forget, pair a new one.
-// Priority order and the per-phone autoconnect flag come with glue's phone policy.
+// Listed in priority order (glue connects the first one in range with Auto on); arrows reorder.
 import QtQuick
 import QtQuick.Layouts
 
@@ -31,11 +31,13 @@ Rectangle {
             Layout.fillHeight: true
             clip: true
             spacing: 8
-            model: glue.paired
+            model: glue.phones
             delegate: Rectangle {
                 required property var modelData
-                readonly property bool isConnected: modelData.name === glue.connectedPhone
-                readonly property bool near: glue.inRange.indexOf(modelData.address) >= 0
+                required property int index
+                readonly property bool isConnected: modelData.connected
+                readonly property bool near: modelData.inrange
+                readonly property bool isConnecting: glue.connecting === modelData.address
                 width: ListView.view.width
                 height: 64
                 radius: Theme.radius
@@ -46,11 +48,22 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: 8
                     ColumnLayout {
+                        spacing: 2
+                        FordButton { text: "▲"; implicitWidth: 44; implicitHeight: 26
+                                     enabled: index > 0
+                                     onClicked: glue.movePhone(modelData.address, index - 1) }
+                        FordButton { text: "▼"; implicitWidth: 44; implicitHeight: 26
+                                     enabled: index < glue.phones.length - 1
+                                     onClicked: glue.movePhone(modelData.address, index + 1) }
+                    }
+                    ColumnLayout {
                         Layout.fillWidth: true
                         Text { text: modelData.name; color: Theme.text
                                font.family: Theme.font; font.pixelSize: Theme.fontSize }
                         Text {
-                            text: isConnected ? "Connected" : (near ? "In range" : "Not in range")
+                            text: isConnected ? "Connected"
+                                  : isConnecting ? "Connecting…"
+                                  : (near ? "In range" : "Not in range")
                             color: isConnected ? Theme.accent : Theme.textDim
                             font.family: Theme.font; font.pixelSize: 14
                         }
@@ -61,6 +74,11 @@ Rectangle {
                         enabled: isConnected || near
                         onClicked: isConnected ? glue.phone("disconnect")
                                                : glue.phone("connect", modelData.address)
+                    }
+                    FordButton {
+                        text: modelData.autoconnect ? "Auto: on" : "Auto: off"
+                        implicitWidth: 120; implicitHeight: 44
+                        onClicked: glue.setAutoconnect(modelData.address, !modelData.autoconnect)
                     }
                     FordButton {
                         text: "Forget"; implicitWidth: 100; implicitHeight: 44

@@ -19,6 +19,7 @@ from .links.fastcarplay import FastCarPlay
 from .links.gateway import Gateway
 from .links.ionode import IoNode
 from .links.shell import Shell
+from .phones import PhonePolicy, PhoneStore
 from .sources import SourceSelector
 
 log = logging.getLogger("glue")
@@ -30,6 +31,7 @@ DEFAULTS = {
     "key_pipe": "/run/fastcarplay/keys",
     "shell_socket": "/run/glue/shell.sock",
     "require_shell": True,                # Pi ready = FastCarPlay up and the shell rendered
+    "phone_store": "/data/glue/phones.json",
     "poweroff_command": ["systemctl", "poweroff"],
     "tick": 0.1,
 }
@@ -42,6 +44,7 @@ def sim_config(run_dir: str) -> dict:
             "fastcarplay_socket": os.path.join(run_dir, "fastcarplay.sock"),
             "key_pipe": os.path.join(run_dir, "keys"),
             "shell_socket": os.path.join(run_dir, "shell.sock"),
+            "phone_store": os.path.join(run_dir, "phones.json"),
             "poweroff_command": None}
 
 
@@ -54,14 +57,16 @@ class Glue:
         self.io = IoNode(cfg["io_node"], self.emit, self.now)
         self.gw = Gateway(cfg["gateway"])
         self.fcp = FastCarPlay(cfg["fastcarplay_socket"], cfg["key_pipe"], self.emit,
-                               on_up=self._check_ready, on_raw=self._fastcarplay_msg)
+                               on_up=self._fastcarplay_up, on_raw=self._fastcarplay_msg)
         self.shell = Shell(cfg["shell_socket"], self.emit, self.now,
                            on_ready=self._check_ready, on_phone_action=self._phone_action)
-        self.phones = {"paired": [], "inrange": [], "connected": None, "dongle": False}
+        self.store = PhoneStore(cfg["phone_store"])
+        self.phones = PhonePolicy(phones=self.store.load())
         self.sources = SourceSelector(press_media=lambda: self.io.press("media"),
                                       direct=self.gw.select_source,
                                       on_fail=lambda s: self.emit(state.SourceFailed(s)))
         self._pi_ready_sent = False
+        self._last_phones = None
 
     def now(self) -> float:
         return self.loop.time()
@@ -77,32 +82,31 @@ class Glue:
 
     # --- phones: FastCarPlay's events to the shell, the shell's actions to FastCarPlay ---
 
+    def _fastcarplay_up(self) -> None:
+        self._phone_cmds(self.phones.start(self.now()))
+        self._check_ready()
+
     def _fastcarplay_msg(self, msg: dict) -> None:
-        ev = msg.get("event")
-        if ev == "paired":
-            self.phones["paired"] = msg.get("phones", [])
-        elif ev == "inrange":
-            self.phones["inrange"] = msg.get("addresses", [])
-        elif ev == "status":
-            self.phones["dongle"] = bool(msg.get("dongle"))
-            self.phones["connected"] = msg.get("name") if msg.get("phone") else None
-        elif ev in ("phone", "dongle"):
-            if msg.get("connected") is False or msg.get("online") is False:
-                self.phones["connected"] = None
-            if ev == "dongle":
-                self.phones["dongle"] = bool(msg.get("online"))
-        else:
-            return
-        self.shell.send("phones", **self.phones)
+        self._phone_cmds(self.phones.on_event(msg, self.now()))
 
     def _phone_action(self, msg: dict) -> None:
-        action, address = msg.get("action"), msg.get("address")
-        if action in ("connect", "forget") and address:
-            self.fcp.command(action, address=address)
-        elif action in ("disconnect", "pair", "inrange", "list", "scan"):
-            self.fcp.command(action)
-        else:
-            log.warning("unknown phone action %s", msg)
+        self._phone_cmds(self.phones.on_action(msg, self.now()))
+
+    def _phone_cmds(self, cmds: list) -> None:
+        """Carry out the phone policy's commands, save the list if it changed, update the shell."""
+        for cmd, fields in cmds:
+            log.info("  phones -> %s %s", cmd, json.dumps(fields) if fields else "")
+            self.fcp.command(cmd, **fields)
+        if self.phones.changed:
+            self.phones.changed = False
+            try:
+                self.store.save(self.phones.phones)
+            except OSError as e:
+                log.error("can't save phones: %s", e)
+        snap = self.phones.snapshot()
+        if snap != self._last_phones:
+            self._last_phones = snap
+            self.shell.send("phones", **snap)
 
     async def run(self) -> None:
         tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self._ticks(),
@@ -117,6 +121,8 @@ class Glue:
     async def _events(self) -> None:
         while True:
             ev = await self.queue.get()
+            if isinstance(ev, state.Tick):
+                self._phone_cmds(self.phones.tick(ev.now))
             if isinstance(ev, state.SourceChanged):
                 self.sources.source_changed(ev.source)
             self.brain.settings.direct_source_select = self.gw.direct_source_select

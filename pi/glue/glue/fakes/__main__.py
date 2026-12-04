@@ -115,6 +115,8 @@ class Fakes:
         elif cmd == "connect":
             match = [p for p in self.paired if p["address"] == addr]
             if match:
+                if self.phone:
+                    fcp(event="phone", connected=False)      # the dongle drops the current one
                 self.phone = {"name": match[0]["name"], "wifi": 1}
                 fcp(**self._status())
         elif cmd == "disconnect":

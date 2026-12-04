@@ -76,10 +76,8 @@ void GlueClient::onLine(const QByteArray &line)
             emit overlayChanged();
         }
     } else if (t == "phones") {
-        m_paired = msg.value("paired").toArray().toVariantList();
-        m_inRange.clear();
-        for (const auto &a : msg.value("inrange").toArray())
-            m_inRange << a.toString();
+        m_phones = msg.value("phones").toArray().toVariantList();
+        m_connecting = msg.value("connecting").toString();
         m_connectedPhone = msg.value("connected").toString();
         m_dongle = msg.value("dongle").toBool();
         emit phonesChanged();
@@ -103,6 +101,16 @@ void GlueClient::phone(const QString &action, const QString &address)
     if (!address.isEmpty())
         msg.insert("address", address);
     send(msg);
+}
+
+void GlueClient::setAutoconnect(const QString &address, bool on)
+{
+    send({{"t", "phone"}, {"action", "autoconnect"}, {"address", address}, {"on", on}});
+}
+
+void GlueClient::movePhone(const QString &address, int to)
+{
+    send({{"t", "phone"}, {"action", "move"}, {"address", address}, {"to", to}});
 }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }

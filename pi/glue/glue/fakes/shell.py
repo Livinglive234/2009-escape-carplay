@@ -4,7 +4,8 @@
 
 Commands: ready, boot (Ford boot done), sync on|off, tap (SYNC-screen button),
 button <name> (factory, home, carplay, phones, music, send-to-sync, back-to-pi...),
-phone <action> [address] (connect, forget, disconnect, pair, inrange), quit
+phone <action> [address] (connect, forget, disconnect, pair, inrange, search),
+auto <address> on|off, move <address> <index>, quit
 """
 
 import asyncio
@@ -41,6 +42,10 @@ async def main(run_dir: str) -> None:
                 case ["sync", on]: send(t="sync-screen", on=on == "on")
                 case ["tap"]: send(t="sync-button")
                 case ["button", name]: send(t="button", name=name)
+                case ["auto", addr, onoff]:
+                    send(t="phone", action="autoconnect", address=addr, on=onoff == "on")
+                case ["move", addr, to]:
+                    send(t="phone", action="move", address=addr, to=int(to))
                 case ["phone", action, *addr]:
                     send(t="phone", action=action, **({"address": addr[0]} if addr else {}))
                 case ["quit"]: os._exit(0)
