@@ -78,7 +78,8 @@ Rectangle {
                                    font.family: Theme.font; font.pixelSize: 17 }
                             Text { width: parent.width; elide: Text.ElideRight
                                    visible: modelData.folder !== "" && modelData.folder !== "."
-                                   text: modelData.folder; color: Theme.textDim
+                                   text: modelData.folder
+                                   color: index === music.current ? Theme.text : Theme.textDim
                                    font.family: Theme.font; font.pixelSize: 13 }
                         }
                         MouseArea { anchors.fill: parent; onClicked: music.play(index) }
@@ -130,13 +131,16 @@ Rectangle {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    FordButton { Layout.fillWidth: true; implicitHeight: 56; text: "⏮"
-                                 enabled: music.available; onClicked: music.prev() }
                     FordButton { Layout.fillWidth: true; implicitHeight: 56
-                                 text: music.playing ? "⏸" : "▶"
-                                 enabled: music.available; onClicked: music.toggle() }
-                    FordButton { Layout.fillWidth: true; implicitHeight: 56; text: "⏭"
-                                 enabled: music.available; onClicked: music.next() }
+                                 enabled: music.available; onClicked: music.prev()
+                                 MediaIcon { anchors.centerIn: parent; kind: "prev" } }
+                    FordButton { Layout.fillWidth: true; implicitHeight: 56
+                                 enabled: music.available; onClicked: music.toggle()
+                                 MediaIcon { anchors.centerIn: parent
+                                             kind: music.playing ? "pause" : "play" } }
+                    FordButton { Layout.fillWidth: true; implicitHeight: 56
+                                 enabled: music.available; onClicked: music.next()
+                                 MediaIcon { anchors.centerIn: parent; kind: "next" } }
                 }
             }
         }

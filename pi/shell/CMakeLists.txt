@@ -39,6 +39,7 @@ qt_add_qml_module(shell
         qml/CarPlayPage.qml
         qml/FactoryView.qml
         qml/DevBar.qml
+        qml/MediaIcon.qml
 )
 
 target_link_libraries(shell PRIVATE Qt6::Quick Qt6::Network Qt6::Multimedia)
