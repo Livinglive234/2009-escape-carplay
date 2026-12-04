@@ -1,0 +1,312 @@
+import unittest
+
+from glue.state import (
+    Brain, Settings,
+    PiReady, FordBootDone, PhoneConnected, PhoneDisconnected, SyncLead, SyncScreen,
+    SyncButtonTap, WheelCombo, VoiceHold, ShellButton, AudioEvent, SourceChanged, UsbDetect,
+    Ignition, KeyOffWaitOver, Tick,
+    IoReady, SetMux, SetTouch, Focus, ShowPage, SetOverlay, SelectSource, SendKey,
+    DonglePair, SetUsb, PhoneStatus, Shutdown,
+    FACTORY, OVERLAY, PI, CARPLAY, HOME, PAIRING, SYNC_USB,
+)
+
+
+def ready(**settings) -> Brain:
+    b = Brain(settings=Settings(**settings))
+    b.handle(PiReady())
+    return b
+
+
+def has(out, cmd) -> bool:
+    return cmd in out
+
+
+class StartUp(unittest.TestCase):
+    def test_pi_ready_goes_factory(self):
+        b = Brain()
+        out = b.handle(PiReady())
+        self.assertEqual(b.display, FACTORY)
+        self.assertTrue(has(out, IoReady()))
+        self.assertTrue(has(out, SetMux("radio")))
+
+    def test_phone_before_ford_boot_waits_for_it(self):
+        b = ready()
+        b.handle(PhoneConnected())
+        self.assertEqual(b.display, FACTORY)
+        out = b.handle(FordBootDone(now=10))
+        self.assertEqual((b.display, b.page), (PI, CARPLAY))
+        self.assertTrue(has(out, Focus("carplay")))
+        self.assertTrue(has(out, SetMux("pi")))
+
+    def test_phone_after_ford_boot_auto_shows(self):
+        b = ready()
+        b.handle(FordBootDone(now=10))
+        b.handle(SourceChanged("fm"))
+        out = b.handle(PhoneConnected())
+        self.assertEqual((b.display, b.page), (PI, CARPLAY))
+        self.assertTrue(has(out, SelectSource(SYNC_USB)))
+
+    def test_no_phone_stays_factory(self):
+        b = ready()
+        b.handle(FordBootDone(now=10))
+        b.handle(Tick(now=500))
+        self.assertEqual(b.display, FACTORY)
+
+    def test_phone_after_startup_window_does_not_take_screen(self):
+        b = ready()
+        b.handle(FordBootDone(now=10))
+        b.handle(Tick(now=10 + 121))
+        b.handle(PhoneConnected())
+        self.assertEqual(b.display, FACTORY)
+
+    def test_ford_boot_before_pi_ready(self):
+        b = Brain()
+        b.handle(FordBootDone(now=5))
+        b.handle(PhoneConnected())
+        self.assertNotEqual(b.display, PI)      # Pi not ready yet
+        b.handle(PiReady())
+        self.assertEqual((b.display, b.page), (PI, CARPLAY))
+
+    def test_nothing_switches_before_pi_ready(self):
+        b = Brain()
+        self.assertEqual(b.handle(WheelCombo()), [])
+        self.assertEqual(b.handle(SyncLead(now=1)), [])
+
+
+class SyncScreens(unittest.TestCase):
+    def test_early_switch_then_sync_screen(self):
+        b = ready()
+        out = b.handle(SyncLead(now=1.0))
+        self.assertEqual(b.display, OVERLAY)
+        self.assertTrue(has(out, SetMux("pi")))
+        self.assertTrue(has(out, SetTouch("factory")))
+        b.handle(SyncScreen(True))
+        b.handle(Tick(now=5.0))
+        self.assertEqual(b.display, OVERLAY)
+
+    def test_early_switch_falls_back(self):
+        b = ready()
+        b.handle(SyncLead(now=1.0))
+        b.handle(Tick(now=1.5))
+        self.assertEqual(b.display, OVERLAY)
+        out = b.handle(Tick(now=2.1))
+        self.assertEqual(b.display, FACTORY)
+        self.assertTrue(has(out, SetMux("radio")))
+
+    def test_late_detection_still_switches(self):
+        b = ready()
+        b.handle(SyncScreen(True))
+        self.assertEqual(b.display, OVERLAY)
+
+    def test_leaving_sync_goes_radio_direct(self):
+        b = ready()
+        b.handle(SyncScreen(True))
+        b.handle(SyncScreen(False))
+        self.assertEqual(b.display, FACTORY)
+
+    def test_button_tap_opens_carplay_or_home(self):
+        b = ready()
+        b.handle(SyncScreen(True))
+        b.handle(SyncButtonTap())
+        self.assertEqual((b.display, b.page), (PI, HOME))
+        b = ready()
+        b.handle(PhoneConnected())
+        b.handle(Tick(now=1000))      # past any start-up window concerns (no Ford boot yet)
+        b.handle(SyncScreen(True))
+        out = b.handle(SyncButtonTap())
+        self.assertEqual((b.display, b.page), (PI, CARPLAY))
+        self.assertTrue(has(out, SetTouch("pi")))
+
+    def test_tap_ignored_off_sync_screens(self):
+        b = ready()
+        self.assertEqual(b.handle(SyncButtonTap()), [])
+
+
+class Wheel(unittest.TestCase):
+    def test_combo_toggles(self):
+        b = ready()
+        b.handle(WheelCombo())
+        self.assertEqual(b.display, PI)
+        b.handle(WheelCombo())
+        self.assertEqual(b.display, FACTORY)
+
+    def test_combo_back_to_overlay_on_sync_screen(self):
+        b = ready()
+        b.handle(SyncScreen(True))
+        b.handle(WheelCombo())
+        b.handle(WheelCombo())
+        self.assertEqual(b.display, OVERLAY)
+
+    def test_voice_hold_with_phone_is_siri_with_cut_in(self):
+        b = ready()
+        b.handle(PhoneConnected())
+        b.handle(SourceChanged("cd"))
+        out = b.handle(VoiceHold())
+        self.assertTrue(has(out, SendKey("siri")))
+        self.assertTrue(has(out, SelectSource(SYNC_USB)))
+        out = b.handle(AudioEvent("siri", start=False))
+        self.assertTrue(has(out, SelectSource("cd")))
+
+    def test_voice_hold_without_phone_pairs(self):
+        b = ready()
+        out = b.handle(VoiceHold())
+        self.assertEqual((b.display, b.page), (PI, PAIRING))
+        self.assertTrue(has(out, DonglePair()))
+
+
+class Calls(unittest.TestCase):
+    def setUp(self):
+        self.b = ready()
+        self.b.handle(PhoneConnected())
+        self.b.handle(Tick(now=1000))
+        self.b.handle(SourceChanged("siriusxm"))
+
+    def test_call_cuts_in_and_returns(self):
+        out = self.b.handle(AudioEvent("call", start=True))
+        self.assertTrue(has(out, SelectSource(SYNC_USB)))
+        self.b.handle(SourceChanged(SYNC_USB))
+        out = self.b.handle(AudioEvent("call", start=False))
+        self.assertTrue(has(out, SelectSource("siriusxm")))
+
+    def test_source_change_during_call_is_undone(self):
+        self.b.handle(AudioEvent("call", start=True))
+        self.b.handle(SourceChanged(SYNC_USB))
+        out = self.b.handle(SourceChanged("fm"))
+        self.assertTrue(has(out, SelectSource(SYNC_USB)))
+        out = self.b.handle(AudioEvent("call", start=False))
+        self.assertTrue(has(out, SelectSource("siriusxm")))   # where it was before the call
+
+    def test_call_shows_call_screen_and_restores(self):
+        self.assertEqual(self.b.display, FACTORY)
+        self.b.handle(AudioEvent("call", start=True))
+        self.assertEqual((self.b.display, self.b.page), (PI, CARPLAY))
+        self.b.handle(AudioEvent("call", start=False))
+        self.assertEqual(self.b.display, FACTORY)
+
+    def test_call_already_on_sync_usb_returns_nowhere(self):
+        b = ready()
+        b.handle(PhoneConnected())
+        b.handle(SourceChanged(SYNC_USB))
+        b.handle(AudioEvent("call", start=True))
+        out = b.handle(AudioEvent("call", start=False))
+        self.assertFalse(any(isinstance(c, SelectSource) for c in out))
+
+    def test_nav_needs_direct_select(self):
+        out = self.b.handle(AudioEvent("nav", start=True))
+        self.assertEqual(out, [])
+        b = ready(direct_source_select=True)
+        b.handle(SourceChanged("fm"))
+        out = b.handle(AudioEvent("nav", start=True))
+        self.assertTrue(has(out, SelectSource(SYNC_USB)))
+        out = b.handle(AudioEvent("nav", start=False))
+        self.assertTrue(has(out, SelectSource("fm")))
+
+    def test_nav_during_call_does_not_return_early(self):
+        b = ready(direct_source_select=True)
+        b.handle(PhoneConnected())
+        b.handle(SourceChanged("fm"))
+        b.handle(AudioEvent("call", start=True))
+        b.handle(SourceChanged(SYNC_USB))
+        b.handle(AudioEvent("nav", start=True))
+        out = b.handle(AudioEvent("nav", start=False))
+        self.assertFalse(any(isinstance(c, SelectSource) for c in out))
+        out = b.handle(AudioEvent("call", start=False))
+        self.assertTrue(has(out, SelectSource("fm")))
+
+
+class SourceTracking(unittest.TestCase):
+    def test_call_right_after_carplay_start_returns_to_sync_usb(self):
+        # CarPlay start asked for SYNC/USB, but MS-CAN hasn't confirmed it yet
+        b = ready()
+        b.handle(FordBootDone(now=0))
+        b.handle(SourceChanged("fm"))
+        b.handle(PhoneConnected())
+        b.handle(AudioEvent("call", start=True))
+        out = b.handle(AudioEvent("call", start=False))
+        self.assertFalse(any(isinstance(c, SelectSource) for c in out))
+
+    def test_sources_passed_on_the_way_are_not_fought(self):
+        # Media presses step FM -> CD -> SiriusXM -> SYNC/USB; the steps aren't user changes
+        b = ready()
+        b.handle(PhoneConnected())
+        b.handle(SourceChanged("fm"))
+        b.handle(AudioEvent("call", start=True))
+        for step in ("cd", "siriusxm"):
+            self.assertEqual(b.handle(SourceChanged(step)), [])
+        b.handle(SourceChanged(SYNC_USB))
+        self.assertTrue(has(b.handle(SourceChanged("fm")), SelectSource(SYNC_USB)))
+
+
+class Phones(unittest.TestCase):
+    def test_drop_and_reconnect_returns_to_carplay(self):
+        b = ready()
+        b.handle(PhoneConnected())
+        b.handle(ShellButton(CARPLAY))
+        out = b.handle(PhoneDisconnected())
+        self.assertEqual(b.page, HOME)
+        self.assertTrue(has(out, PhoneStatus(False)))
+        b.handle(PhoneConnected())
+        self.assertEqual(b.page, CARPLAY)
+
+    def test_reconnect_never_takes_factory_screen(self):
+        b = ready()
+        b.handle(FordBootDone(now=0))
+        b.handle(Tick(now=500))
+        b.handle(PhoneConnected())
+        b.handle(PhoneDisconnected())
+        b.handle(PhoneConnected())
+        self.assertEqual(b.display, FACTORY)
+
+    def test_carplay_page_needs_a_phone(self):
+        b = ready()
+        self.assertEqual(b.handle(ShellButton(CARPLAY)), [])
+
+
+class Usb(unittest.TestCase):
+    def test_wired_phone_and_timeout(self):
+        b = ready()
+        out = b.handle(UsbDetect("phone", now=0))
+        self.assertTrue(has(out, SetUsb("wired-phone")))
+        out = b.handle(Tick(now=11))
+        self.assertTrue(has(out, SetUsb("pi")))
+
+    def test_wired_phone_session_keeps_router(self):
+        b = ready()
+        b.handle(UsbDetect("phone", now=0))
+        b.handle(PhoneConnected(wired=True))
+        self.assertEqual(b.handle(Tick(now=11)), [])
+        out = b.handle(PhoneDisconnected())
+        self.assertTrue(has(out, SetUsb("pi")))
+
+    def test_send_to_sync_and_back(self):
+        b = ready()
+        self.assertTrue(has(b.handle(ShellButton("send-to-sync")), SetUsb("stock")))
+        self.assertEqual(b.handle(UsbDetect("phone", now=0)), [])   # Pi can't see the port
+        self.assertTrue(has(b.handle(ShellButton("back-to-pi")), SetUsb("pi")))
+
+
+class Power(unittest.TestCase):
+    def test_key_off_wait_then_shutdown(self):
+        b = ready()
+        b.handle(WheelCombo())
+        out = b.handle(Ignition(False))
+        self.assertTrue(has(out, SetMux("radio")))
+        self.assertTrue(has(b.handle(KeyOffWaitOver()), Shutdown()))
+
+    def test_fuel_stop(self):
+        b = ready()
+        b.handle(Ignition(False))
+        self.assertEqual(b.handle(Ignition(True)), [])
+        self.assertEqual(b.handle(KeyOffWaitOver()), [])
+
+    def test_key_on_starts_in_pi_usb_mode(self):
+        b = ready()
+        b.handle(ShellButton("send-to-sync"))
+        b.handle(Ignition(False))
+        b.handle(KeyOffWaitOver())
+        b2 = Brain()
+        self.assertTrue(has(b2.handle(Ignition(True)), SetUsb("pi")))
+
+
+if __name__ == "__main__":
+    unittest.main()

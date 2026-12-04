@@ -1,0 +1,433 @@
+"""The glue service's state machine.
+
+Pure logic: `Brain.handle(event)` takes one event and returns the commands to carry out. No I/O,
+no clock (time arrives in `Tick` events and on events that need it), so every rule is a unit
+test. The rules follow docs/pi-software.md §2 and docs/plan.md.
+
+Targets Python 3.11 (Raspberry Pi OS Bookworm).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+# --- Values ---------------------------------------------------------------------------------
+
+# Display
+BOOTING = "booting"            # Pi not ready: radio direct
+FACTORY = "factory"            # radio direct
+OVERLAY = "factory-overlay"    # Pi shows the captured factory picture, button on SYNC screens
+PI = "pi"                      # Pi's own screens or CarPlay, touch to the Pi
+
+# Pi pages
+CARPLAY = "carplay"
+HOME = "home"
+MUSIC = "music"
+PHONES = "phones"
+SETTINGS = "settings"
+PAIRING = "pairing"
+
+# Audio sources (names as the MS-CAN decoder will report them)
+SYNC_USB = "sync-usb"
+
+# USB router
+USB_PI = "pi"
+USB_WIRED_PHONE = "wired-phone"
+USB_STOCK = "stock"
+
+# Power
+ON = "ignition-on"
+KEY_OFF_WAIT = "key-off-wait"
+SHUTTING_DOWN = "shutting-down"
+
+
+@dataclass
+class Settings:
+    early_switch_timeout: float = 1.0      # s without a SYNC screen after an early switch
+    startup_window: float = 120.0          # s after the Ford boot in which a phone auto-shows
+    wired_phone_timeout: float = 10.0      # s for a wired phone session to start
+    call_screen: bool = True               # show CarPlay's call screen on a call
+    direct_source_select: bool = False     # gateway can switch sources instantly
+    nav_cut_in: bool = True                # nav prompts on other sources (needs the above)
+
+
+# --- Events ---------------------------------------------------------------------------------
+
+@dataclass
+class PiReady: pass                         # shell rendered and FastCarPlay up
+
+@dataclass
+class FordBootDone:                         # shell: factory screen steady, warning accepted
+    now: float
+
+@dataclass
+class PhoneConnected:
+    name: str = ""
+    kind: str = "carplay"                   # carplay | android-auto
+    wired: bool = False
+
+@dataclass
+class PhoneDisconnected: pass
+
+@dataclass
+class SyncLead:                             # a way into SYNC was just taken (touch, wheel, CAN)
+    now: float
+    reason: str = ""
+
+@dataclass
+class SyncScreen:                           # shell's detector: a SYNC screen is / isn't showing
+    on: bool
+
+@dataclass
+class SyncButtonTap: pass                   # tap on our button on a SYNC screen
+
+@dataclass
+class WheelCombo: pass                      # Seek- + Voice held
+
+@dataclass
+class VoiceHold: pass                       # Voice held past the threshold (no combo)
+
+@dataclass
+class ShellButton:                          # factory | send-to-sync | back-to-pi | a page name
+    name: str
+
+@dataclass
+class AudioEvent:                           # from the FastCarPlay hook
+    kind: str                               # call | nav | siri | media
+    start: bool
+
+@dataclass
+class SourceChanged:                        # active source, from MS-CAN
+    source: str
+
+@dataclass
+class UsbDetect:                            # something plugged into the console port (Pi mode)
+    kind: str                               # phone | storage | keyboard | other
+    now: float
+
+@dataclass
+class Ignition:
+    on: bool
+
+@dataclass
+class KeyOffWaitOver: pass                  # I/O node: the key-off wait is over (or battery low)
+
+@dataclass
+class Tick:
+    now: float
+
+
+# --- Commands -------------------------------------------------------------------------------
+
+@dataclass
+class IoReady: pass                         # tell the I/O node the Pi is ready (starts heartbeat)
+
+@dataclass
+class SetMux:
+    to: str                                 # radio | pi
+
+@dataclass
+class SetTouch:
+    to: str                                 # factory | pi
+
+@dataclass
+class Focus:
+    window: str                             # carplay | shell
+
+@dataclass
+class ShowPage:
+    page: str                               # a Pi page, or "factory-view"
+
+@dataclass
+class SetOverlay:
+    on: bool
+
+@dataclass
+class SelectSource:
+    source: str                             # the audio link picks direct CAN or Media presses
+
+@dataclass
+class SendKey:
+    key: str                                # to FastCarPlay's key pipe, e.g. "siri"
+
+@dataclass
+class DonglePair: pass
+
+@dataclass
+class SetUsb:
+    mode: str
+
+@dataclass
+class PhoneStatus:                          # to the I/O node: which way a Voice hold goes
+    connected: bool
+
+@dataclass
+class Shutdown: pass
+
+
+# --- The machine ----------------------------------------------------------------------------
+
+@dataclass
+class Brain:
+    settings: Settings = field(default_factory=Settings)
+
+    display: str = BOOTING
+    page: str = HOME
+    pi_ready: bool = False
+    ford_boot_done_at: Optional[float] = None
+    startup_open: bool = True               # a phone connecting now may still auto-show
+
+    phone: bool = False
+    phone_wired: bool = False
+
+    source: Optional[str] = None            # active audio source
+    wanted_source: Optional[str] = None     # last source we asked for, until MS-CAN confirms it
+    saved_source: Optional[str] = None      # where to return after cut-ins
+    cut_ins: set = field(default_factory=set)   # active reasons: call, nav, siri
+    call_took_screen: Optional[tuple] = None    # (display, page) to restore after a call
+
+    early_deadline: Optional[float] = None  # early switch waiting for a SYNC screen
+    sync_screen: bool = False
+
+    before_drop: Optional[str] = None       # page shown when the phone dropped
+    usb: str = USB_PI
+    usb_wired_deadline: Optional[float] = None
+    power: str = ON
+
+    # -- entry point --
+
+    def handle(self, ev) -> list:
+        out: list = []
+        name = "_on_" + type(ev).__name__
+        getattr(self, name)(ev, out)
+        return out
+
+    # -- display --
+
+    def _show(self, display: str, out: list, page: Optional[str] = None) -> None:
+        """Move to a display state and emit everything that goes with it, in one place."""
+        if page is not None:
+            self.page = page
+        self.display = display
+        self.early_deadline = None
+        if display in (FACTORY, BOOTING):
+            out += [SetOverlay(False), SetTouch("factory"), SetMux("radio")]
+        elif display == OVERLAY:
+            out += [Focus("shell"), ShowPage("factory-view"), SetOverlay(True),
+                    SetTouch("factory"), SetMux("pi")]
+        elif display == PI:
+            if self.page == CARPLAY:
+                out += [SetOverlay(False), Focus("carplay")]
+            else:
+                out += [SetOverlay(False), ShowPage(self.page), Focus("shell")]
+            out += [SetTouch("pi"), SetMux("pi")]
+            self.startup_open = False   # the user (or the start-up rule) has taken over
+
+    def _open_pi(self, out: list) -> None:
+        page = CARPLAY if self.phone else (self.page if self.page != CARPLAY else HOME)
+        self._show(PI, out, page)
+        if page == CARPLAY:
+            self._carplay_audio(out)
+
+    def _carplay_audio(self, out: list) -> None:
+        """CarPlay on screen: the radio goes to SYNC/USB (no return)."""
+        if self._current_source() != SYNC_USB and not self.cut_ins:
+            self._select(SYNC_USB, out)
+
+    # -- audio cut-in --
+
+    def _current_source(self) -> Optional[str]:
+        """The source the radio is on, or about to be on if we just asked for one."""
+        return self.wanted_source or self.source
+
+    def _select(self, source: str, out: list) -> None:
+        self.wanted_source = source
+        out.append(SelectSource(source))
+
+    def _cut_in(self, reason: str, out: list) -> None:
+        current = self._current_source()
+        if not self.cut_ins:
+            self.saved_source = current if current != SYNC_USB else None
+        self.cut_ins.add(reason)
+        if current != SYNC_USB:
+            self._select(SYNC_USB, out)
+
+    def _cut_out(self, reason: str, out: list) -> None:
+        if reason not in self.cut_ins:
+            return
+        self.cut_ins.discard(reason)
+        if not self.cut_ins and self.saved_source:
+            self._select(self.saved_source, out)
+            self.saved_source = None
+
+    # -- handlers --
+
+    def _on_PiReady(self, ev, out):
+        self.pi_ready = True
+        out.append(IoReady())
+        self._show(FACTORY, out)
+        self._maybe_autoshow(out)
+
+    def _on_FordBootDone(self, ev, out):
+        if self.ford_boot_done_at is None:
+            self.ford_boot_done_at = ev.now
+        self._maybe_autoshow(out)
+
+    def _maybe_autoshow(self, out):
+        if (self.pi_ready and self.ford_boot_done_at is not None and self.startup_open
+                and self.phone and self.display in (FACTORY, OVERLAY)):
+            self._show(PI, out, CARPLAY)
+            self._carplay_audio(out)
+
+    def _on_PhoneConnected(self, ev, out):
+        self.phone = True
+        self.phone_wired = ev.wired
+        out.append(PhoneStatus(True))
+        if ev.wired:
+            self.usb_wired_deadline = None
+        if self.before_drop == CARPLAY and self.display == PI and self.page == HOME:
+            self._show(PI, out, CARPLAY)        # back to what was showing before the drop
+            self._carplay_audio(out)
+        self.before_drop = None
+        self._maybe_autoshow(out)
+
+    def _on_PhoneDisconnected(self, ev, out):
+        self.phone = False
+        out.append(PhoneStatus(False))
+        for reason in ("call", "nav", "siri"):
+            self._cut_out(reason, out)
+        if self.display == PI and self.page == CARPLAY:
+            self.before_drop = CARPLAY
+            self._show(PI, out, HOME)
+        if self.phone_wired and self.usb == USB_WIRED_PHONE:
+            self.usb = USB_PI
+            out.append(SetUsb(USB_PI))
+        self.phone_wired = False
+
+    def _on_SyncLead(self, ev, out):
+        if self.display == FACTORY and self.pi_ready:
+            self._show(OVERLAY, out)
+            self.early_deadline = ev.now + self.settings.early_switch_timeout
+
+    def _on_SyncScreen(self, ev, out):
+        self.sync_screen = ev.on
+        if ev.on:
+            self.early_deadline = None
+            if self.display == FACTORY and self.pi_ready:
+                self._show(OVERLAY, out)
+        elif self.display == OVERLAY:
+            self._show(FACTORY, out)
+
+    def _on_SyncButtonTap(self, ev, out):
+        if self.display == OVERLAY:
+            self._open_pi(out)
+
+    def _on_WheelCombo(self, ev, out):
+        if not self.pi_ready:
+            return
+        if self.display == PI:
+            self._show(OVERLAY if self.sync_screen else FACTORY, out)
+        else:
+            self._open_pi(out)
+
+    def _on_VoiceHold(self, ev, out):
+        if not self.pi_ready:
+            return
+        if self.phone:
+            out.append(SendKey("siri"))
+            self._cut_in("siri", out)
+        else:
+            self._show(PI, out, PAIRING)
+            out.append(DonglePair())
+
+    def _on_ShellButton(self, ev, out):
+        if ev.name == "factory":
+            self._show(OVERLAY if self.sync_screen else FACTORY, out)
+        elif ev.name == "send-to-sync":
+            self.usb = USB_STOCK
+            out.append(SetUsb(USB_STOCK))
+        elif ev.name == "back-to-pi":
+            self.usb = USB_PI
+            out.append(SetUsb(USB_PI))
+        elif ev.name in (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING):
+            if ev.name == CARPLAY and not self.phone:
+                return
+            self._show(PI, out, ev.name)
+            if ev.name == CARPLAY:
+                self._carplay_audio(out)
+
+    def _on_AudioEvent(self, ev, out):
+        if ev.kind == "call":
+            if ev.start:
+                self._cut_in("call", out)
+                if self.settings.call_screen and not (self.display == PI and self.page == CARPLAY):
+                    self.call_took_screen = (self.display, self.page)
+                    self._show(PI, out, CARPLAY)
+            else:
+                self._cut_out("call", out)
+                if self.call_took_screen and self.display == PI and self.page == CARPLAY:
+                    display, page = self.call_took_screen
+                    if display == OVERLAY and not self.sync_screen:
+                        display = FACTORY
+                    self._show(display, out, page)
+                self.call_took_screen = None
+        elif ev.kind == "nav":
+            if not (self.settings.direct_source_select and self.settings.nav_cut_in):
+                return
+            if ev.start:
+                if self._current_source() != SYNC_USB or self.cut_ins:
+                    self._cut_in("nav", out)
+            else:
+                self._cut_out("nav", out)
+        elif ev.kind == "siri" and not ev.start:
+            self._cut_out("siri", out)
+
+    def _on_SourceChanged(self, ev, out):
+        self.source = ev.source
+        if self.wanted_source == ev.source:
+            self.wanted_source = None           # arrived
+        elif self.wanted_source is not None:
+            return                              # still stepping through sources on the way
+        if self.cut_ins and ev.source != SYNC_USB:
+            self._select(SYNC_USB, out)         # any other source would cut the call audio
+
+    def _on_UsbDetect(self, ev, out):
+        if self.usb == USB_PI and ev.kind == "phone":
+            self.usb = USB_WIRED_PHONE
+            self.usb_wired_deadline = ev.now + self.settings.wired_phone_timeout
+            out.append(SetUsb(USB_WIRED_PHONE))
+
+    def _on_Ignition(self, ev, out):
+        if ev.on:
+            if self.power == KEY_OFF_WAIT:
+                self.power = ON                 # fuel stop: nothing restarts
+                return
+            self.power = ON
+            self.usb = USB_PI
+            out.append(SetUsb(USB_PI))
+        else:
+            self.power = KEY_OFF_WAIT
+            self.cut_ins.clear()
+            self.saved_source = None
+            self.wanted_source = None
+            if self.display not in (BOOTING, FACTORY):
+                self._show(FACTORY, out)
+
+    def _on_KeyOffWaitOver(self, ev, out):
+        if self.power == KEY_OFF_WAIT:
+            self.power = SHUTTING_DOWN
+            out.append(Shutdown())
+
+    def _on_Tick(self, ev, out):
+        if (self.early_deadline is not None and ev.now >= self.early_deadline
+                and self.display == OVERLAY and not self.sync_screen):
+            self._show(FACTORY, out)
+        if (self.ford_boot_done_at is not None and self.startup_open
+                and ev.now - self.ford_boot_done_at >= self.settings.startup_window):
+            self.startup_open = False
+        if (self.usb_wired_deadline is not None and ev.now >= self.usb_wired_deadline
+                and self.usb == USB_WIRED_PHONE and not self.phone_wired):
+            self.usb = USB_PI
+            self.usb_wired_deadline = None
+            out.append(SetUsb(USB_PI))
