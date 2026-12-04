@@ -432,16 +432,17 @@ what the radio sees. Only chosen presses are stopped; every other press is repro
 radio for as long as it's held, so Vol, Seek and the rest work as normal in every mode.
 - **Factory mode:** every press is reproduced, except **holding Voice**.
 - **CarPlay mode:** as factory, plus chosen presses are **swallowed** and sent to the Pi. For
-  example, Voice triggers Siri without SYNC also starting voice recognition.
+  example, Voice triggers Siri (or Google Assistant on Android Auto) without SYNC also starting voice
+  recognition.
 - **Synthetic presses:** Media for automatic source switching.
 
-**Holding Voice opens CarPlay pairing** (in any mode, once the Pi is up):
+**Holding Voice opens CarPlay / Android Auto pairing** (in any mode, once the Pi is up):
 - The I/O node can't know a press will be long until it has lasted a while, so **Voice is held
   back**: nothing reaches the radio while it's down.
 - Released before the threshold (~1 s): it's a short press, and the I/O node sends a normal
   Voice tap to the radio. SYNC voice recognition starts as usual, just slightly later (on
   release instead of on press).
-- Held past the threshold: it's swallowed. The Pi switches the screen to its pairing page and
+- Held past the threshold: it's swallowed. The Pi switches the screen to its CarPlay / Android Auto pairing page and
   sends `pair` to the dongle (see [Phone management](#10-phone-management)).
 - Anything SYNC does on a *held* Voice press is lost (check whether SYNC uses one).
 - Pi not up, or I/O node off: bypass relay off, wheel wired straight to the radio, stock
@@ -587,7 +588,8 @@ JSON lines back:
 connect (switch); reorder priority; autoconnect toggle per phone; forget; pair a new phone with
 on-screen instructions. Big buttons, one tap to switch while driving.
 
-**Pairing shortcut:** holding the wheel's Voice button opens the pairing page and puts the
+**Pairing shortcut:** holding the wheel's Voice button opens the CarPlay / Android Auto
+pairing page and puts the
 dongle in pairing mode, from any screen (see
 [Steering-wheel buttons](#8-steering-wheel-buttons-and-the-interposer-harness)).
 
