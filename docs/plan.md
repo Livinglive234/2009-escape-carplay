@@ -877,3 +877,5 @@ anything. First test in the car: replay one captured frame and see the display c
 | Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |
 | Does the top display show the iPod's track title? | Real iPod on SYNC | Simple cases without the gateway |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |
+| Is there a message that selects the ACM's source directly? How fast does it switch? | CAN logging while changing sources; replay through the gateway | Direct source select, nav-prompt cut-ins |
+| Dongle audio command codes (call, nav, Siri, media, alert) on the CPC200-CCPA | Log FastCarPlay's `audio` events during each | Call / Siri cut-ins |

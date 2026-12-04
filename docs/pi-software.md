@@ -71,8 +71,9 @@ events and carry out commands.
 | "Factory" button in the shell | Display `factory` |
 | Wheel Voice held, phone connected | Siri key to FastCarPlay; audio cut-in if not on SYNC/USB |
 | Wheel Voice held, no phone | Page `pairing`, `pair` to the dongle |
+| FastCarPlay `siri` start / stop | Same as a call: save, hold SYNC/USB, return |
 | FastCarPlay `call-start` | Save source, cut in to SYNC/USB, hold it there; optional call screen; caller to top display |
-| Source changes during a call | Switch straight back to SYNC/USB |
+| Source changes during a call or Siri | Switch straight back to SYNC/USB (during a nav prompt the driver's pick wins) |
 | FastCarPlay `call-stop` | Return to `saved_source` |
 | `nav-start` / `nav-stop` (only if direct source select works) | Cut in / return |
 | Phone drops and reconnects | Return to what was shown before the drop |
@@ -99,8 +100,9 @@ pi/glue/
     ipod.py          ipod client socket
     compositor.py    window focus (labwc foreign-toplevel, via wlrctl)
     gps.py           gpsd
+  sources.py         source selector (direct select, else Media presses)
   store.py           phones, settings (JSON on /data)
-  sim/               fake I/O node, gateway and FastCarPlay for running on a laptop
+  sim.py, fakes/     fake I/O node, radio, FastCarPlay and shell for running on a laptop
 ```
 
 `state.py` takes events and returns commands, with no I/O, so every rule above is a unit test.
@@ -212,9 +214,9 @@ FastCarPlay stays in its own fork; the ipod client gets a small fork for the glu
 
 ## 8. Build order
 
-1. **glue `state.py` + tests**, with the `sim/` fakes: the rules above run on a laptop.
-2. **FastCarPlay hook** for `audio` events; glue's FastCarPlay link; phones policy.
-3. **Shell skeleton**: home, phones and pairing pages on a desktop window.
+1. **glue `state.py` + tests**, with the fakes (done): the rules above run on a laptop.
+2. **FastCarPlay hook** for `audio` events (done); glue's FastCarPlay link (done); phones policy.
+3. **Shell skeleton**: home, phones and pairing pages on a desktop window (written, not yet built).
 4. **On the Pi with the HDMI test screen:** labwc, FastCarPlay + shell, window switching,
    systemd units.
 5. **iPod path** (after the SYNC iPod test): ipod client fork, PipeWire routing, music page.
