@@ -1,20 +1,11 @@
 # Car model for the Car page
 
-**Current way:** `build_car.py`. The shell is the "2008 Ford Escape XLT" (ActsOfDoge, Sketchfab
-Standard licence: use and modify, don't redistribute), split into parts in Blender; the cabin
-(seats, dashboard, console) comes from DMI's Escape Hybrid. In Blender: import the XLT's glTF,
-separate each moving part's faces (Edit Mode, face select, P > Selection) and name the objects
-`door_fl`, `door_fr`, `door_rl`, `door_rr`, `hood`, `liftgate` (extra pieces may add a suffix:
-`door_fl.glass`, `door_fl.mirror`). The car's left (driver's side, `door_fl`) is Blender's -X.
-Export glTF (.glb), then:
-
-```
-python3 -I build_car.py escape_split.glb "Ford Escape Hybrid 2008.3ds" escape.carparts
-```
-
-It paints the car, sets the hinges, adds thickness to the moving parts and jambs to the body
-(`--no-thickness` if you used Solidify in Blender), fits the cabin, and writes the part file.
-The older route below (cutting DMI's merged mesh by outlines) is kept for reference.
+**In use:** DMI's Escape Hybrid, cut by `convert3ds.py` with its outline defaults (refine them in
+the outline editor, below). **Alternative:** `build_car.py` builds from the "2008 Ford Escape XLT"
+(ActsOfDoge, Sketchfab Standard licence) split into named parts in Blender (`door_fl`,
+`door_fr`, `door_rl`, `door_rr`, `hood`, `liftgate`; the driver's side is Blender's -X), with the
+DMI cabin inside, thickness and jambs added. Tried and working, but the XLT's panel lines are
+less well drawn, so the DMI cut is the one used.
 
 The Car page (plan §14) animates a 3D Escape Hybrid: doors, liftgate and hood swing open, tyres
 turn amber when low. `convert3ds.py` cuts a `.3ds` model into those parts, with hinges, and
