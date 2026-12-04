@@ -1,6 +1,8 @@
 # References
 
 - FastCarPlay (chosen CarPlay client): https://github.com/niellun/FastCarPlay
+- FastCarPlay fork for this build (`escape` branch): https://github.com/Livinglive234/FastCarPlay
+- mbt28/FastCarPlay (source of the two USB fixes on our branch; now native, no dongle): https://github.com/mbt28/FastCarPlay
 - carlinkit-cxx (alternative, worth watching): https://github.com/jwinarske/carlinkit-cxx
 - react-carplay (originally planned, replaced): https://github.com/rhysmorgan134/react-carplay
 - node-carplay: https://github.com/rhysmorgan134/node-carplay

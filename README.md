@@ -37,8 +37,9 @@ Cluster (separate project)
 - **CarPlay host:** Carlinkit CPC200-CCPA with [FastCarPlay](https://github.com/niellun/FastCarPlay)
   (native C++) on a **Raspberry Pi 5, 4 GB**. The dongle supports wired and wireless CarPlay
   and Android Auto. FastCarPlay was chosen over react-carplay for its low load, fast start, USB
-  encryption support, connect/disconnect scripts and key pipe. It gets a small extension for
-  phone management: an editable autoconnect list and switching between wireless phones.
+  encryption support, connect/disconnect scripts and key pipe. Our changes live on the
+  `escape` branch of a fork ([Livinglive234/FastCarPlay](https://github.com/Livinglive234/FastCarPlay)),
+  including phone management: an editable autoconnect list and switching between wireless phones.
 - **Not using DiPlay** or a port of it: it relies on an accessory identity extracted from
   third-party firmware.
 - **Audio:** over SYNC's USB port, with the Pi emulating an iPod
@@ -88,4 +89,5 @@ Cluster (separate project)
 - [docs/connectors.md](docs/connectors.md): factory connector pinouts
 - [docs/hardware.md](docs/hardware.md): radio identification and research notes
 - [docs/service-manual/README.md](docs/service-manual/README.md): index of the local Ford workshop manual pages (content gitignored)
+- [docs/future.md](docs/future.md): for later (rear camera, ham radio)
 - [docs/links.md](docs/links.md): references
