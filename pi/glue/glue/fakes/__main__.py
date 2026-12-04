@@ -20,6 +20,7 @@ HELP = """\
 I/O node:     ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
+gateway:      gw select on|off   (direct source select, enables the nav setting)
 other:        state   help   quit"""
 
 
@@ -28,6 +29,8 @@ class Fakes:
         self.dir = run_dir
         self.io_clients: list[asyncio.StreamWriter] = []
         self.fcp_clients: list[asyncio.StreamWriter] = []
+        self.gw_clients: list[asyncio.StreamWriter] = []
+        self.gw_select = False
         self.source = "fm"
         self.away: set = set()                 # paired phones out of range
         self.phone: dict | None = None
@@ -80,9 +83,18 @@ class Fakes:
             self.fcp_clients.remove(w)
 
     async def _gateway_client(self, r, w) -> None:
-        # Stand-in for the CAN gateway: accepts glue's connection and prints what it sends.
-        while line := await r.readline():
-            print(f"[gateway] <- {line.decode().strip()}")
+        # Stand-in for the CAN gateway: accepts glue's connection, prints what it sends, and
+        # reports its status (`gw select on|off` toggles direct source select).
+        self.gw_clients.append(w)
+        self._send([w], self._gw_status())
+        try:
+            while line := await r.readline():
+                print(f"[gateway] <- {line.decode().strip()}")
+        finally:
+            self.gw_clients.remove(w)
+
+    def _gw_status(self) -> dict:
+        return {"t": "status", "forwarding": True, "source-select": self.gw_select}
 
     async def _keys(self) -> None:
         path = os.path.join(self.dir, "keys")
@@ -191,6 +203,9 @@ class Fakes:
                 self.phone = {"name": name, "wifi": 0 if "wired" in rest else 1,
                               "method": "AndroidAuto" if "aa" in rest else "CarPlay"}
                 fcp(**self._status())
+            case ["gw", "select", ("on" | "off") as v]:
+                self.gw_select = v == "on"
+                self._send(self.gw_clients, self._gw_status())
             case ["dongle", "off"]:
                 self.phone = None
                 fcp(event="dongle", online=False)
