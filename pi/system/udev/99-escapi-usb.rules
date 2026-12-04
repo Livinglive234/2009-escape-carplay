@@ -1,0 +1,5 @@
+# USB stick on the Pi's side of the console port: mount read-only at /media/escapi-usb for the
+# shell's music player (shell --music). systemd-mount unmounts it when the stick goes away
+# (unplugged, or the router hands the port to SYNC).
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", \
+  RUN{program}+="/usr/bin/systemd-mount --no-block --collect -o ro,nosuid,nodev,noexec $devnode /media/escapi-usb"

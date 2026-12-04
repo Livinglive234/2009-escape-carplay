@@ -43,12 +43,17 @@ public:
     Q_INVOKABLE void syncScreen(bool on);           // until the C++ detector exists
     Q_INVOKABLE void syncButtonTap();
     Q_INVOKABLE void fordBootDone();
+    // The Pi's music player, for glue (SYNC's display and the iPod track)
+    void music(const QString &title, const QString &artist, const QString &album,
+               qint64 durationMs, qint64 positionMs, bool playing);
 
 signals:
     void connectedChanged();
     void pageChanged();
     void overlayChanged();
     void phonesChanged();
+    void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
+    void musicPause();                     // the phone started playing media
 
 private:
     void send(const QJsonObject &obj);

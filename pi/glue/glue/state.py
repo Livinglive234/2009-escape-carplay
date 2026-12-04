@@ -101,6 +101,10 @@ class AudioEvent:                           # from the FastCarPlay hook
     start: bool
 
 @dataclass
+class MusicPlaying:                         # the Pi's own player started or stopped
+    on: bool
+
+@dataclass
 class SourceChanged:                        # active source, from MS-CAN
     source: str
 
@@ -373,6 +377,10 @@ class Brain:
             self._show(PI, out, ev.name)
             if ev.name == CARPLAY:
                 self._carplay_audio(out)
+
+    def _on_MusicPlaying(self, ev, out):
+        if ev.on:
+            self._carplay_audio(out)            # the Pi's music plays through SYNC/USB too
 
     def _on_AudioEvent(self, ev, out):
         if ev.kind == "call":

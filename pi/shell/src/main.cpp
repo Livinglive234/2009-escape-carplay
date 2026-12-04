@@ -12,6 +12,7 @@
 #include <QQuickWindow>
 
 #include "glueclient.h"
+#include "musicplayer.h"
 
 int main(int argc, char *argv[])
 {
@@ -25,15 +26,22 @@ int main(int argc, char *argv[])
     QCommandLineOption devOpt("dev", "show the developer bar");
     QCommandLineOption logoOpt("logos", "folder with carplay.svg/png and android-auto.svg/png",
                                "dir", "/data/escapi/logos");
+    QCommandLineOption musicOpt("music", "where the USB stick is mounted", "dir",
+                                "/media/escapi-usb");
     QCommandLineOption sizeOpt("size", "window size (panel resolution)", "WxH", "800x480");
-    parser.addOptions({socketOpt, devOpt, logoOpt, sizeOpt});
+    parser.addOptions({socketOpt, devOpt, logoOpt, musicOpt, sizeOpt});
     parser.process(app);
 
     const QStringList size = parser.value(sizeOpt).split('x');
     GlueClient glue(parser.value(socketOpt));
+    MusicPlayer music(parser.value(musicOpt));
+    QObject::connect(&music, &MusicPlayer::nowPlaying, &glue, &GlueClient::music);
+    QObject::connect(&glue, &GlueClient::musicKey, &music, &MusicPlayer::key);
+    QObject::connect(&glue, &GlueClient::musicPause, &music, &MusicPlayer::pause);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("glue", &glue);
+    engine.rootContext()->setContextProperty("music", &music);
     engine.rootContext()->setContextProperty("logoDir", parser.value(logoOpt));
     engine.rootContext()->setContextProperty("devMode", parser.isSet(devOpt));
     engine.rootContext()->setContextProperty("panelWidth", size.value(0).toInt());

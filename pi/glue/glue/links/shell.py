@@ -1,8 +1,10 @@
 """The shell (Qt/QML UI). Glue is the server; the shell connects to a Unix socket.
 
 Shell -> glue: hello, ready, button {name}, phone {action, address}, ford-boot-done,
-               sync-screen {on, screen}
-Glue -> shell: page {name}, overlay {on}, status {...}, phones {paired, inrange, connected}
+               sync-screen {on, screen}, music {title, artist, album, duration_ms,
+               position_ms, playing}
+Glue -> shell: page {name}, overlay {on}, status {...}, phones {...}, music-key {key},
+               music-pause
 """
 
 from __future__ import annotations
@@ -36,9 +38,11 @@ def shell_events(msg: dict, now: float) -> list:
 
 class Shell:
     def __init__(self, path: str, emit: Callable[[object], None], now: Callable[[], float],
-                 on_ready: Callable[[], None], on_phone_action: Callable[[dict], None]):
+                 on_ready: Callable[[], None], on_phone_action: Callable[[dict], None],
+                 on_music: Optional[Callable[[dict], None]] = None):
         self.path, self.emit, self.now = path, emit, now
         self.on_ready, self.on_phone_action = on_ready, on_phone_action
+        self.on_music = on_music
         self._writer: Optional[asyncio.StreamWriter] = None
         self.ready = False
         self.last: dict[str, dict] = {}       # last message of each type, replayed on connect
@@ -85,6 +89,8 @@ class Shell:
             self.on_ready()
         elif t == "phone":
             self.on_phone_action(msg)
+        elif t == "music" and self.on_music:
+            self.on_music(msg)
         for ev in shell_events(msg, self.now()):
             self.emit(ev)
 
@@ -92,6 +98,10 @@ class Shell:
         msg = {"t": t, **fields}
         self.last[t] = msg
         self._write(msg)
+
+    def notify(self, t: str, **fields) -> None:
+        """A one-off message, not replayed to a shell that connects later."""
+        self._write({"t": t, **fields})
 
     def _write(self, msg: dict) -> None:
         if self._writer is not None:

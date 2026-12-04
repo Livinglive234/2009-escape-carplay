@@ -66,9 +66,12 @@ class Glue:
         self.fcp = FastCarPlay(cfg["fastcarplay_socket"], cfg["key_pipe"], self.emit,
                                on_up=self._fastcarplay_up, on_raw=self._fastcarplay_msg)
         self.shell = Shell(cfg["shell_socket"], self.emit, self.now,
-                           on_ready=self._check_ready, on_phone_action=self._phone_action)
+                           on_ready=self._check_ready, on_phone_action=self._phone_action,
+                           on_music=self._pi_music)
         # SYNC's play/pause/next/prev go to the phone; the phone's track goes back to SYNC.
-        self.ipod = Ipod(cfg["ipod_socket"], on_key=self.fcp.key)
+        self.ipod = Ipod(cfg["ipod_socket"], on_key=self._sync_key)
+        self._pi_playing = False
+        self._phone_playing = False
         self.store = PhoneStore(cfg["phone_store"])
         self.phones = PhonePolicy(phones=self.store.load())
         self.sources = SourceSelector(press_media=lambda: self.io.press("media"),
@@ -100,11 +103,40 @@ class Glue:
         if ev == "media" and isinstance(msg.get("json"), str):
             self.ipod.media(msg["json"])
         elif ev == "audio" and msg.get("kind") == "media":
-            self.ipod.playing(bool(msg.get("start")))
+            self._phone_playing = bool(msg.get("start"))
+            self.ipod.playing(self._phone_playing)
+            if self._phone_playing:
+                # The phone took over: the Pi's player pauses, SYNC shows the phone's track.
+                if self._pi_playing:
+                    self.shell.notify("music-pause")
+                self.ipod.set_active("phone")
         self._phone_cmds(self.phones.on_event(msg, self.now()))
 
     def _phone_action(self, msg: dict) -> None:
         self._phone_cmds(self.phones.on_action(msg, self.now()))
+
+    # --- the two players behind SYNC: the phone and the Pi's own ---
+
+    SHELL_KEYS = {"play": "play", "pause": "pause", "play-toggle": "toggle", "next": "next",
+                  "previous": "prev"}
+
+    def _sync_key(self, key: str) -> None:
+        """SYNC's play controls go to whichever player SYNC is showing."""
+        if self.ipod.active == "pi":
+            self.shell.notify("music-key", key=self.SHELL_KEYS.get(key, key))
+        else:
+            self.fcp.key(key)
+
+    def _pi_music(self, msg: dict) -> None:
+        playing = bool(msg.get("playing"))
+        started = playing and not self._pi_playing
+        self._pi_playing = playing
+        if started:
+            if self._phone_playing:
+                self.fcp.key("pause")
+            self.ipod.set_active("pi")
+            self.emit(state.MusicPlaying(True))
+        self.ipod.pi_track(msg)
 
     def _phone_cmds(self, cmds: list) -> None:
         """Carry out the phone policy's commands, save the list if it changed, update the shell."""

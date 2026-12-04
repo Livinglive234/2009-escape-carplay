@@ -138,10 +138,10 @@ still to confirm on this dongle). Keys go through
 the key pipe.
 
 **Shell (Unix socket `/run/user/…/shell.sock`, glue is the server):**
-- Glue → shell: `page` {name}, `overlay` {on|off}, `phones` {dongle, connected, connecting,
+- Glue → shell: `music-key` {key}, `music-pause`, `page` {name}, `overlay` {on|off}, `phones` {dongle, connected, connecting,
   phones: [{address, name, autoconnect, inrange, connected}] in priority order}, `status` {phone, source,
   call…}, `music` {library, now playing}.
-- Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music-action` {…}, `ford-boot-done`.
+- Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music` {title, artist, album, duration_ms, position_ms, playing}, `ford-boot-done`.
 
 **ipod client (Unix socket `/run/glue/ipod.sock`, glue is the server):** glue → client `track`
 {title, artist, album, duration_ms, position_ms, playing}: what SYNC and the top display show,
@@ -170,6 +170,12 @@ colours, button shapes). Native resolution of the panel, no scaling.
   The files are trademarks, so they are not in the repo: put `carplay.svg`/`.png` and
   `android-auto.svg`/`.png` in `/data/escapi/logos/` (`--logos DIR` to change). Without them
   the shell shows the names as text.
+- **Music player** (C++ `MusicPlayer`, Qt Multimedia): plays the stick mounted at
+  `/media/escapi-usb` (udev rule in `pi/system/udev/`, read-only) into PipeWire's default sink,
+  the emulated iPod. It reports now playing to glue (`music`); glue shows that track on SYNC
+  while the Pi's player is the active one, sends SYNC's play controls to it (`music-key`), and
+  pauses it when the phone starts playing (`music-pause`). Starting it pauses the phone and puts
+  the radio on SYNC/USB.
 - **Input:** touch comes in as a normal touchscreen (the I/O node's USB HID) when in `pi`.
 
 Code: `pi/shell/` (CMake, Qt 6 Quick, Multimedia for V4L2). Runs on a laptop with a recorded

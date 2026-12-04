@@ -39,6 +39,15 @@ class NowPlaying:
         self.track = {"title": IDLE_TITLE, "artist": "", "album": "", "duration_ms": 0,
                       "position_ms": 0, "playing": False}
 
+    def set(self, title: str, artist: str, album: str, duration_ms: int, position_ms: int,
+            playing: bool) -> bool:
+        """The Pi's own player. Returns True if anything but the position changed."""
+        before = {k: v for k, v in self.track.items() if k != "position_ms"}
+        self.track = {"title": title or IDLE_TITLE, "artist": artist, "album": album,
+                      "duration_ms": max(0, int(duration_ms)),
+                      "position_ms": max(0, int(position_ms)), "playing": bool(playing)}
+        return {k: v for k, v in self.track.items() if k != "position_ms"} != before
+
     def media(self, raw: str) -> bool:
         """A FastCarPlay `media` event's JSON text. Returns True if the shown track changed
         (title, artist, album or duration; the position alone doesn't count)."""
@@ -68,10 +77,15 @@ class NowPlaying:
 
 
 class Ipod:
+    """`on_key` gets SYNC's keys as FastCarPlay key names. Two players feed SYNC: the phone
+    (`media`, `playing`) and the Pi's own (`pi_track`); `active` says whose track SYNC sees."""
+
     def __init__(self, path: str, on_key: Callable[[str], None],
                  on_sync: Optional[Callable[[bool], None]] = None):
         self.on_key, self.on_sync = on_key, on_sync
-        self.now = NowPlaying()
+        self.phone = NowPlaying()
+        self.pi = NowPlaying()
+        self.active = "phone"
         self.server = JsonServer("ipod", path, self._on_line, hello={"t": "hello", "v": PROTOCOL})
         self.send_track()
 
@@ -88,16 +102,33 @@ class Ipod:
             self.on_sync(bool(msg.get("playing")))
 
     def media(self, raw: str) -> None:
-        if self.now.media(raw):
+        if self.phone.media(raw) and self.active == "phone":
             self.send_track()
 
     def playing(self, playing: bool) -> None:
-        if self.now.set_playing(playing):
+        if self.phone.set_playing(playing) and self.active == "phone":
             self.send_track()
 
     def phone_gone(self) -> None:
-        self.now.clear()
-        self.send_track()
+        self.phone.clear()
+        if self.active == "phone":
+            self.send_track()
+
+    def pi_track(self, msg: dict) -> None:
+        changed = self.pi.set(str(msg.get("title", "")), str(msg.get("artist", "")),
+                              str(msg.get("album", "")), msg.get("duration_ms") or 0,
+                              msg.get("position_ms") or 0, bool(msg.get("playing")))
+        if changed and self.active == "pi":
+            self.send_track()
+
+    def set_active(self, who: str) -> None:
+        if who != self.active:
+            self.active = who
+            self.send_track()
+
+    @property
+    def now(self) -> NowPlaying:
+        return self.pi if self.active == "pi" else self.phone
 
     def send_track(self) -> None:
         self.server.send({"t": "track", **self.now.track})

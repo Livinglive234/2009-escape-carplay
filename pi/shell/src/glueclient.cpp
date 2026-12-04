@@ -75,6 +75,10 @@ void GlueClient::onLine(const QByteArray &line)
             m_overlay = on;
             emit overlayChanged();
         }
+    } else if (t == "music-key") {
+        emit musicKey(msg.value("key").toString());
+    } else if (t == "music-pause") {
+        emit musicPause();
     } else if (t == "phones") {
         m_phones = msg.value("phones").toArray().toVariantList();
         m_connecting = msg.value("connecting").toString();
@@ -115,6 +119,13 @@ void GlueClient::setAutoconnect(const QString &address, bool on)
 void GlueClient::movePhone(const QString &address, int to)
 {
     send({{"t", "phone"}, {"action", "move"}, {"address", address}, {"to", to}});
+}
+
+void GlueClient::music(const QString &title, const QString &artist, const QString &album,
+                       qint64 durationMs, qint64 positionMs, bool playing)
+{
+    send({{"t", "music"}, {"title", title}, {"artist", artist}, {"album", album},
+          {"duration_ms", durationMs}, {"position_ms", positionMs}, {"playing", playing}});
 }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }
