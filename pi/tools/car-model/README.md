@@ -44,5 +44,7 @@ python -I convert3ds.py "Ford Escape Hybrid 2008.3ds" escape.carparts outlines.j
 Run the editor again with `outlines.json` as a third argument to keep adjusting from where you
 left off. The editor page contains a picture of the model: keep it off the repo too.
 
-The editor has a tab for each view. For another model (a LIDAR scan of the car, say), the
+The editor has a tab for each view, and a 3D panel (bottom right; drag its title bar to move it)
+that recuts the model as you drag: spin it, zoom it, tick **open parts** to swing every part on
+its hinge, or **paint colours** to see it painted. For another model (a LIDAR scan of the car, say), the
 facing limits at the top of `convert3ds.py` may need adjusting too.

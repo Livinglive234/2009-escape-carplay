@@ -159,12 +159,12 @@ LIFTGATE_FROM_Y = 4.8
 # Where the liftgate and hood wrap round the sides: outlines in the side view, (y, z) as the doors.
 # Side-facing faces are cut by these; the hood's front lip (facing forward) by HOOD_SIDE too.
 LIFTGATE_SIDE = [(5.45, 1.95), (6.65, 1.95), (6.65, -1.05), (5.8, -1.05), (5.6, 0.4)]
-HOOD_SIDE = [(-6.65, 0.35), (-4.5, 0.5), (-2.45, 0.62), (-2.45, 0.25), (-4.5, 0.05),
-             (-6.65, -0.3)]
+HOOD_SIDE = [(-6.3, 0.32), (-4.5, 0.5), (-2.45, 0.62), (-2.45, 0.4), (-4.5, 0.3),
+             (-6.3, 0.12)]
 HOOD_LIP_Y = -5.2          # forward-facing faces ahead of this can be the hood's lip
 # Hood outline seen from above, (x, y): y towards the front is negative. Upward faces in
 # TOP_Z["hood"] are sliced along it.
-HOOD = [(-2.2, -6.25), (2.2, -6.25), (2.45, -4.5), (2.45, -2.45), (-2.45, -2.45), (-2.45, -4.5)]
+HOOD = [(-1.95, -6.2), (1.95, -6.2), (2.15, -4.5), (2.2, -2.5), (-2.2, -2.5), (-2.15, -4.5)]
 # Seen from above, (x, y): the parts' top surfaces. The car's left is +x.
 LIFTGATE_TOP = [(-2.2, 5.85), (2.2, 5.85), (2.35, 6.65), (-2.35, 6.65)]
 DOOR_TOPS = {
