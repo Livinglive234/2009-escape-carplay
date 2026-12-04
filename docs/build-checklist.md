@@ -49,14 +49,31 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [ ] If SYNC refuses it: try a fake one-track library; otherwise plan the AUX fallback.
 
 ## 4. Radio teardown ([plan §5](plan.md#5-video), [§6](plan.md#6-touch))
+
+The radio is out of the car now, so the unpowered work happens on the bench. Every
+measurement with the radio running happens **in the car**, never on the bench:
+1. Battery disconnected, radio plugged into its harness, pulled forward out of the dash (dash
+   trim off and protected with tape or a towel). Use harness extensions if the leads are short.
+2. Covers off as needed; the board supported, nothing resting on the dash metal.
+3. Reconnect the battery, ignition to run (battery maintainer on for long sessions).
+4. Probe with the scope, logic analyzer or meter; clip grounds to the radio's ground only.
+5. Ignition off and battery disconnected before moving or re-seating anything.
+
+Unpowered (bench):
 - [x] Radio part number: 9L8T-18K931-BC / NA6W-4202BF.
 - [ ] Photograph the unit, rear connectors, every board and every ribbon cable.
 - [ ] LCD panel part number and datasheet: interface, resolution, timing, colour depth.
 - [ ] Path from the main board to the panel (direct, or through a driver board).
-- [ ] Touch lines and connector; touch type; drive voltage.
+- [ ] Touch lines and connector; touch type.
+- [ ] Free space near the disc drive.
+
+Powered (in the car):
+- [ ] Touch drive voltage.
 - [ ] Factory touch controller's drive phases (logic analyzer, ideally a scope).
-- [ ] Free space, 3.3V/5V rails (for powering the mux and touch switch from the radio side),
-      heat near the disc drive.
+- [ ] Panel video signals and timing.
+- [ ] 3.3V/5V rails (for powering the mux and touch switch from the radio side); heat after a
+      long run.
+- [ ] GPS antenna bias voltage (plan §3).
 - [ ] Photograph every SYNC screen, day and night: icon style and a dead spot for it.
 
 ## 5. Interposer harness ([plan §8](plan.md#8-steering-wheel-buttons-and-the-interposer-harness))
@@ -74,7 +91,7 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 
 ## 6. Video ([plan §5](plan.md#5-video))
 - [ ] Choose the converter to HDMI and the split for the panel interface.
-- [ ] TC358743 capture on the Pi 5: check it accepts the panel's timing.
+- [ ] TC358743 capture on the Pi 5 (in the car, radio running): check it accepts the panel's timing.
 - [ ] Pi output at the panel's exact native timing (DPI direct, or HDMI → converter).
 - [ ] Mux powered from the radio side, default radio direct; switch during vertical blanking.
 - [ ] SYNC screen detection (template match, day and night), per-frame gating of the icon.

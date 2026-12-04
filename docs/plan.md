@@ -702,9 +702,9 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 
 | Question | How to answer | Blocks |
 |---|---|---|
-| Panel part number, interface, resolution, timing | Teardown | Video hardware, Pi output |
-| Touch type and drive voltage | Teardown, meter / logic analyzer | Touch switch, I/O node pins |
-| Factory touch drive phases | Logic analyzer or scope | Passive icon taps |
+| Panel part number, interface, resolution, timing | Teardown; timing in the car | Video hardware, Pi output |
+| Touch type and drive voltage | Teardown; voltage in the car, meter / logic analyzer | Touch switch, I/O node pins |
+| Factory touch drive phases | Logic analyzer or scope, in the car | Passive icon taps |
 | Does SYNC accept the emulated iPod? What iAP answers does it need? | iPod test, trace | Audio path (else AUX) |
 | Active-source message on MS-CAN; what the ACM sends SYNC per button | CAN logging | Auto source switching |
 | Does a short Media press cycle sources? | Try it while logging | Auto source switching |
@@ -712,5 +712,5 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
 | Do type 17, the type-18 rewrite, 1013 and 1011 work on the CPC200-CCPA? | Bench, two phones | Phone management (else fallback) |
 | Which dongle port takes a wired phone | Bench | USB router wiring |
 | Which bus the cluster listens on | Diagram set 14, logging | Cluster node |
-| Does TC358743 capture accept the panel's timing? | Bench, after the converter is chosen | Capture chain |
+| Does TC358743 capture accept the panel's timing? | In the car, after the converter is chosen | Capture chain |
 | Is the mux switch visible on the panel (design A)? | Test on the real panel | A or B |
