@@ -129,8 +129,8 @@ in), so the teardown can use it on the bench.
 1. **Pi 5 4 GB kit** (cooler, 27 W supply, microSD): ~$90–120
 2. **Carlinkit CPC200-CCPA**, if not already owned: ~$80–130
 3. **Battery maintainer**: ~$40–70
-4. **Oscilloscope**: handheld/USB (~$60–100) covers this project; a bench scope (Rigol DHO800 /
-   Siglent class, ~$400–600) if someone's feeling generous
+4. **Oscilloscope: FNIRSI 1014D** (2-channel, tablet style, ~$150). Capture the four touch
+   lines two at a time
 
 Buy Phase 2 and the cheap tools now: all under ~$200, and CAN logging can start with the
 Kenwood still installed.
