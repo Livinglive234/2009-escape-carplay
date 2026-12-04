@@ -91,6 +91,8 @@ Powered (in the car):
 - [ ] Intercept board: wheel-side ADC inputs, optoMOS + resistor per button through an
       MCP23017, idle resistance, bypass relay to stock.
 - [ ] Test pass-through mode, swallowing, and a synthetic Media press.
+- [ ] Fail-safe: buttons work as stock with the I/O node unpowered, with the Pi off, and with the
+      I/O node's firmware frozen (the alive line drops the relay).
 - [ ] Voice: short press → SYNC voice recognition (on release); hold with a phone connected →
       Siri / Google Assistant from any screen; hold with no phone → CarPlay / Android Auto
       pairing page and `pair`. Check whether SYNC uses a held Voice press.

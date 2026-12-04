@@ -31,6 +31,14 @@ Contents:
   exactly as from the factory whenever the added system is off, booting or crashed.
 - **Watchdog.** The Pi sends a heartbeat to the I/O node. If it stops for about a second, the
   I/O node puts everything back to stock.
+- **Held by a live signal.** Every bypass relay and switch select that leaves stock (the
+  interposer's bypass relay, the gateway's relay, the video, touch and USB selects) is held
+  by firmware that's running, not by a pin left high. The ESP32 toggles one pin (~1 kHz) into a
+  small charge pump; its output is an "alive" line that every relay coil and every non-stock
+  select is gated by (AND gate or the switch IC's enable). If the ESP32 freezes with any pin
+  stuck high or low, the alive line falls and everything drops to stock within a fraction of a
+  second. The ESP32's own hardware
+  watchdog resets it on a hang, which also returns every pin to its stock default.
 - **CAN.** MS-CAN transmit is fine where a feature needs it (the top-display gateway, the
   cluster node). Each transmitting node has a hardware fallback (bypass relay or TX cut) to
   stock. Nothing transmits on HS-CAN (powertrain).
@@ -512,8 +520,10 @@ Circuit, per SWC pair:
 3. **Idle:** always present what the wheel shows with nothing pressed, so the radio doesn't see
    a fault or set a DTC.
 4. **Bypass relay:** 4PDT (or two DPDT). **De-energised, it connects the wheel straight to the
-   radio.** The I/O node energises it only when running and drops it on watchdog timeout or
-   key-off.
+   radio.** The I/O node energises it only once the Pi is up, and drops it on watchdog timeout
+   or key-off. The coil is gated by the "alive" line (see [Ground rules](#1-ground-rules)), so
+   a frozen I/O node also drops it. While it's off, every press goes to the radio exactly as
+   stock, and the optoMOS outputs are disconnected from the radio.
 
 **Check before building:** with the radio unplugged, measure wheel-side SWC− to chassis. If
 it's grounded, reference the input circuit to chassis; if floating, to the I/O node. Measure
