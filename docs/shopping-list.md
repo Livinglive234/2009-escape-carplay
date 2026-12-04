@@ -92,7 +92,7 @@ These depend on the panel interface ([plan §5](plan.md#5-video)). Don't buy the
 
 - 12V→5V 5A automotive buck converter with an enable pin, and a low-quiescent always-on
   regulator
-- Inline fuses, fuse taps, TVS, automotive wire and connectors, a heavy ground lead
+- Inline fuses, TVS, automotive wire and connectors, a heavy ground lead
 - **Powered USB hub** (required: the system has more USB devices than the Pi has ports)
 - USB-C data-only cable or adapter (VBUS cut) for the Pi → SYNC link
 - Enclosure, mounting hardware

@@ -119,7 +119,7 @@ Powered (in the car):
 
 ## 10. Power and install ([plan §12](plan.md#12-power-and-install))
 - [ ] Always-on low-quiescent regulator for the I/O node from C240A 1, fused.
-- [ ] 12V→5V 5A buck converter with enable, own fused feed and heavy ground; Pi on GPIO 5V,
+- [ ] 12V→5V 5A buck converter with enable, fed from C240A 1 via the interposer with a ~5 A inline fuse, heavy ground to the radio's chassis ground point; Pi on GPIO 5V,
       `usb_max_current_enable=1`.
 - [ ] Ignition sense (C240A 15, optocoupler); power-button start; clean shutdown and cut-off.
 - [ ] Heartbeat watchdog: every switch back to stock if the Pi stops.

@@ -445,7 +445,7 @@ car harness C240A/B ──► [ interposer ] ──► ACM (radio)
 |---|---|
 | C240A 1 (battery, 20 A F39) | Always-on regulator for the I/O node, with its own inline fuse |
 | C240A 15 (start/run, 5 A F28) | Ignition sense only (optocoupler). Don't draw power from it |
-| C240A 13 (ground) | Signal ground. The Pi's buck converter gets its own heavy ground to chassis |
+| C240A 13 (ground) | Ground. Also a short heavy lead to the radio's chassis ground point (see §12) |
 | C240B 15/16 (MS-CAN) | Both ESP32 nodes |
 | C240A 16–19 (SWC2, SWC1) | Through the intercept board |
 | C240B 6/7/8 (AUX) | Available if the AUX fallback is ever needed |
@@ -677,7 +677,13 @@ CAN ID. This system supplies the text: Pi → USB → cluster node → MS-CAN �
   fused. The I/O node sleeps at key-off and wakes on ignition. Pick a board without an
   always-on power LED.
 - **Main supply for the Pi:** an automotive 12V→5V 5A buck converter **with an enable pin**,
-  on its own fused feed from the battery (roughly 2.5 A at 12V), not from the ignition pin.
+  fed from C240A 1 (the radio's 20 A battery circuit, F39) through the interposer, with its own
+  ~5 A inline fuse on the branch (roughly 2.5 A at 12V), never from the ignition pin. Fallback:
+  a separate fused feed from the battery if sharing with the radio causes whine or brownouts.
+- **Ground:** C240A 13 plus a short, heavy lead to the same chassis point the radio grounds to
+  (the metal behind the radio). Everything (Pi, hub, buck converter, video boards) grounds at
+  that one point: the video goes into the radio, so a single ground reference avoids loops and
+  noise on the picture and audio.
   Feeds the Pi through GPIO 5V with `usb_max_current_enable=1`.
 - **Ignition sense:** C240A 15 through an optocoupler.
 - **Start-up:** ignition on → I/O node enables the buck converter and presses the Pi's power
