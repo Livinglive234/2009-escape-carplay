@@ -4,7 +4,7 @@ Parts and tools in the order they are needed (see [build-checklist.md](build-che
 rough; check current ones. **Wishlist** = good gift items. **Buy** = cheap, get it now.
 
 Already owned:
-- **12V bench supply** (fixed voltage): bench power for the ESP32s, the radio or cluster, and
+- **12V bench supply** (fixed voltage): bench power for the ESP32s, a junkyard cluster, and
   later the buck converter tests.
 - **Simpson 260:** 12V feeds, fuses, continuity and the steering-wheel ladder voltages. See the
   notes at the end.

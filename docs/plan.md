@@ -163,8 +163,9 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
   antenna from the radio's port only, the other output DC-blocked) between the antenna lead and
   the radio, feeding a USB GPS receiver with an external-antenna input. The radio keeps its nav
   fix. The connector is a **pink FAKRA**; confirm its colour code (likely D bordeaux or H
-  violet; a code Z universal jack mates with any) and measure the radio's antenna bias voltage
-  during the teardown. Fallback: a USB GPS puck under the dash.
+  violet; a code Z universal jack mates with any) and measure the antenna bias voltage in
+  the car (radio installed, ignition on, antenna lead unplugged at the radio: centre pin to
+  shell of the radio's jack, without shorting them). Fallback: a USB GPS puck under the dash.
 
 ---
 

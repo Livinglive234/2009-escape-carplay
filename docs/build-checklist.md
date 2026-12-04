@@ -6,7 +6,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 
 ## 0. Safety
 - [ ] Disconnect the 12V battery and wait a few minutes before unplugging the radio.
-- [ ] Bench-power the radio or cluster from a regulated 12V supply, never from the car.
+- [ ] The factory radio is only ever powered in the car, never on the bench. A junkyard cluster
+      (cluster project) may be bench-powered from a regulated 12V supply.
 - [ ] Nothing here touches the hybrid high-voltage system. Never transmit on HS-CAN.
 - [ ] Never tap wiring at the steering wheel or clockspring (airbag circuits).
 - [ ] For long sessions with the ignition on, use a battery maintainer. If using Ready mode to
