@@ -162,7 +162,7 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
   ideas in future.md), share the **factory roof GPS antenna**: an active GPS splitter (DC to the
   antenna from the radio's port only, the other output DC-blocked) between the antenna lead and
   the radio, feeding a USB GPS receiver with an external-antenna input. The radio keeps its nav
-  fix. Confirm the connector (likely blue FAKRA C) and the radio's antenna bias voltage during
+  fix. The connector is a pink FAKRA (colour code to confirm: likely D bordeaux or H violet; a code Z universal jack mates with any) and the radio's antenna bias voltage during
   the teardown. Fallback: a USB GPS puck under the dash.
 
 ---
