@@ -22,6 +22,8 @@ Rectangle {
         anchors.centerIn: parent
         width: parent.width - 12
         horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap         // long labels ("Apple CarPlay / Android Auto") take two lines
+        maximumLineCount: 2
         elide: Text.ElideRight
         color: Theme.text
         font.family: Theme.font
