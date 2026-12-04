@@ -2,9 +2,11 @@
 
 Shell -> glue: hello, ready, button {name}, phone {action, address}, ford-boot-done,
                sync-screen {on, screen}, music {title, artist, album, duration_ms,
-               position_ms, playing}, setting {name, value}
+               position_ms, playing}, setting {name, value},
+               volume-set {main | nav | siri}, volume-level {level} (from the capture)
 Glue -> shell: page {name}, overlay {on}, status {...}, phones {...}, music-key {key},
-               music-pause, settings {values, nav_available, version}
+               music-pause, settings {values, nav_available, version},
+               volume {level, max, call, nav, siri} (open / refresh the volume popup)
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ class Shell:
         self.on_ready, self.on_phone_action = on_ready, on_phone_action
         self.on_music = on_music
         self.on_setting: Optional[Callable[[dict], None]] = None
+        self.on_volume: Optional[Callable[[dict], None]] = None
         self._writer: Optional[asyncio.StreamWriter] = None
         self.ready = False
         self.last: dict[str, dict] = {}       # last message of each type, replayed on connect
@@ -94,6 +97,8 @@ class Shell:
             self.on_music(msg)
         elif t == "setting" and self.on_setting:
             self.on_setting(msg)
+        elif t in ("volume-set", "volume-level") and self.on_volume:
+            self.on_volume(msg)
         for ev in shell_events(msg, self.now()):
             self.emit(ev)
 

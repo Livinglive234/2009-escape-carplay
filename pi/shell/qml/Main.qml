@@ -40,6 +40,9 @@ Window {
         }
     }
 
+    // Its own always-on-top window, so it shows over the CarPlay window too.
+    VolumePopup {}
+
     DevBar {
         id: dev
         visible: devMode

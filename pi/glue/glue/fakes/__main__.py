@@ -17,7 +17,7 @@ import sys
 SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
-I/O node:     ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
+I/O node:     vol <0-30> (radio knob)   ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 gateway:      gw select on|off   (direct source select, enables the nav setting)
@@ -32,6 +32,7 @@ class Fakes:
         self.gw_clients: list[asyncio.StreamWriter] = []
         self.gw_select = False
         self.source = "fm"
+        self.volume = 10                       # the radio's volume (0-30)
         self.away: set = set()                 # paired phones out of range
         self.phone: dict | None = None
         self.paired = [{"address": "AA:BB:CC:DD:EE:01", "name": "iPhone"},
@@ -63,6 +64,7 @@ class Fakes:
         self._send(self.io_clients, {"t": "hello", "v": 1})
         self._send(self.io_clients, {"t": "ign", "on": True})
         self._send(self.io_clients, {"t": "source", "source": self.source})
+        self._send(self.io_clients, {"t": "volume", "level": self.volume})
         try:
             while line := await r.readline():
                 self._from_glue_to_io(json.loads(line))
@@ -124,6 +126,13 @@ class Fakes:
             asyncio.get_running_loop().call_later(
                 0.3, self._send, self.io_clients, {"t": "source", "source": self.source})
             return
+        elif t == "wheel" and msg.get("button") in ("vol-up", "vol-down"):
+            step = 1 if msg["button"] == "vol-up" else -1
+            self.volume = max(0, min(30, self.volume + step))
+            print(f"[radio] {msg['button']} press -> volume {self.volume}")
+            asyncio.get_running_loop().call_later(
+                0.05, self._send, self.io_clients, {"t": "volume", "level": self.volume})
+            return
         print(f"[io-node] <- {msg}")
 
     def _fastcarplay_cmd(self, msg: dict) -> None:
@@ -183,6 +192,10 @@ class Fakes:
                 io(t="wheel", button="voice", ev="hold")
             case ["voice"]:
                 io(t="wheel", button="voice", ev="down")
+            case ["vol", level] if level.isdigit():
+                # the driver turns the radio's knob
+                self.volume = max(0, min(30, int(level)))
+                io(t="volume", level=self.volume)
             case ["source", name]:
                 self.source = name
                 io(t="source", source=name)

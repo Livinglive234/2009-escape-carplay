@@ -170,9 +170,14 @@ static void test_disabled_and_synth(void)
     H[1] = BTN_NONE;
     run(20);
     CHECK(wheel_press(&W, BTN_MEDIA, 150, T));
+    CHECK(wheel_press(&W, BTN_VOL_UP, 100, T));          // same pair: queued behind Media
     run(10);
     CHECK(W.present[0] == BTN_MEDIA);
-    run(200);
+    run(160);
+    CHECK(W.present[0] == BTN_NONE);                     // the gap between the two
+    run(100);
+    CHECK(W.present[0] == BTN_VOL_UP);
+    run(120);
     CHECK(W.present[0] == BTN_NONE);
     H[0] = BTN_VOL_UP;
     run(10);

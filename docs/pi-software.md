@@ -76,6 +76,9 @@ events and carry out commands.
 | Source changes during a call or Siri | Switch straight back to SYNC/USB (during a nav prompt the driver's pick wins) |
 | FastCarPlay `call-stop` | Return to `saved_source` |
 | `nav-start` / `nav-stop` (only if direct source select works) | Cut in / return |
+| Volume reading changes, on our screens | Volume popup (or the top display, as a fallback) |
+| Call starts / ends | Radio stepped to the call volume / back to the music volume (Vol presses) |
+| Popup: main bar / nav / Siri | Vol presses / FastCarPlay `gain aux` / `gain main` while Siri is active |
 | Phone drops and reconnects | Return to what was shown before the drop |
 | Console USB: phone plugged (Pi mode) | Router `wired-phone` |
 | Music page "Send to SYNC" / "Back to Pi" | Router `stock` / `pi` |
@@ -101,6 +104,7 @@ pi/glue/
                      `escapi-shell` and `fastcarplay`)
     gps.py           gpsd
   sources.py         source selector (direct select, else Media presses)
+  volume.py          volume: popup, call volume, nav / Siri levels (pure, tested)
   phones.py          phone policy (priority, autoconnect, switching) and its store on /data
   sim.py, fakes/     fake I/O node, radio, FastCarPlay and shell for running on a laptop
 ```

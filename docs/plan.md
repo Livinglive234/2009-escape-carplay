@@ -461,6 +461,28 @@ sources, so CarPlay's navigation prompts are only heard there.
   doesn't hold it: a source you pick during a prompt is kept.)
 - Choosing AM/FM, CD or SiriusXM on the factory screen works as normal.
 
+### Volume
+
+Everything plays through the radio's one volume, so the radio's knob and the wheel's Vol buttons
+stay the volume control on every screen. On our screens, the factory volume popup is hidden
+behind the Pi's picture, so the Pi shows its own, Pioneer-style:
+
+- **Reading the volume:** from MS-CAN once the logs show the ACM's volume frame; until then (or
+  as a backup) the shell reads the factory volume popup off the captured picture, which the
+  radio keeps drawing even while the Pi's screens are up.
+- **The popup:** turning the volume on our screens (knob or wheel) opens it, over CarPlay too.
+  It shows the level; dragging its bar or −/+ moves the radio's volume with synthetic Vol presses,
+  each one checked against the next reading. **More** opens two more sliders:
+  - **Navigation** and **Siri / Assistant**, set relative to the main volume and **mixed on the
+    Pi** (FastCarPlay's per-stream gain: nav prompts are its aux stream, Siri the main stream
+    while Siri is active). 100% is as loud as the music; they can be quieter, not louder.
+- **Calls have their own volume:** when a call starts, the radio is stepped to the volume last
+  used during a call; turning it during a call sets the new call volume (saved on /data); when
+  the call ends, the radio goes back to the volume from before the call.
+- On factory screens the radio shows its own volume as stock; nothing changes there.
+- **Fallback, if the volume can't be read reliably for the popup:** show volume changes on the
+  top display (through the gateway) instead.
+
 ### AUX fallback
 
 Only if SYNC refuses the emulated iPod: the radio's AUX input (C240B 6/7/8) with a USB DAC
@@ -860,6 +882,7 @@ anything. First test in the car: replay one captured frame and see the display c
 | Is the mux switch visible on the panel (design A)? | Test on the real panel | A or B |
 | Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |
 | Does the top display show the iPod's track title? | Real iPod on SYNC | Simple cases without the gateway |
+| Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |
 | Is there a message that selects the ACM's source directly? How fast does it switch? | CAN logging while changing sources; replay through the gateway | Direct source select, nav-prompt cut-ins |
 | Dongle audio command codes (call, nav, Siri, media, alert) on the CPC200-CCPA | Log FastCarPlay's `audio` events during each | Call / Siri cut-ins |

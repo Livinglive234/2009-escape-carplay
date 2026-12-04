@@ -34,6 +34,8 @@ typedef enum {
 #define COMBO_WINDOW_MS    500
 #define COMBO_MS          1000
 #define TAP_MS             150
+#define PRESS_GAP_MS        80   // between queued synthetic presses on one pair
+#define PRESS_QUEUE          8
 
 typedef struct {
     button_t button;
@@ -71,6 +73,9 @@ typedef struct {
     uint32_t combo_since;
     button_t synth[WHEEL_PAIRS];       // synthetic press on each pair, until synth_until
     uint32_t synth_until[WHEEL_PAIRS];
+    uint32_t synth_free_at[WHEEL_PAIRS];   // end of the gap after the last synthetic press
+    struct { button_t b; uint32_t ms; } queue[WHEEL_PAIRS][PRESS_QUEUE];  // waiting presses
+    int queued[WHEEL_PAIRS];
 
     // output: what the radio is shown on each pair (BTN_NONE = idle)
     button_t present[WHEEL_PAIRS];
@@ -88,7 +93,9 @@ button_t ladder_decode(const ladder_t *ladder, float ohms);
 void wheel_init(wheel_t *w, const ladder_t *ladders, const int8_t pair_of[BTN_COUNT]);
 // Call every few ms with the decoded button on each pair.
 void wheel_update(wheel_t *w, uint32_t now_ms, const button_t held[WHEEL_PAIRS]);
-// A synthetic press from the Pi. Ignored while a real button is held on that pair.
+// A synthetic press from the Pi. Queued behind other synthetic presses on the same pair (one
+// button at a time per pair, with a gap); refused while a real button is held on that pair or the
+// queue is full.
 bool wheel_press(wheel_t *w, button_t b, uint32_t ms, uint32_t now_ms);
 void wheel_enable(wheel_t *w, bool on);
 // Take the events produced since the last call (returns how many were copied).

@@ -23,6 +23,7 @@ from .links.ipod import Ipod
 from .links.shell import Shell
 from .phones import PhonePolicy, PhoneStore
 from .store import load_json, save_json
+from .volume import Volume
 from .sources import SourceSelector
 
 log = logging.getLogger("glue")
@@ -37,6 +38,9 @@ DEFAULTS = {
     "require_shell": True,                # Pi ready = FastCarPlay up and the shell rendered
     "phone_store": "/data/glue/phones.json",
     "settings_store": "/data/glue/settings.json",
+    "volume_store": "/data/glue/volume.json",
+    "volume_max": 30,                     # the radio's top volume step (check on the car)
+    "volume_top_fallback": False,         # show volume changes on the top display instead
     "version": "dev",                     # set by the image build
     "poweroff_command": ["systemctl", "poweroff"],
     "focus_command": ["wlrctl", "toplevel", "focus"],
@@ -54,6 +58,7 @@ def sim_config(run_dir: str) -> dict:
             "ipod_socket": os.path.join(run_dir, "ipod.sock"),
             "phone_store": os.path.join(run_dir, "phones.json"),
             "settings_store": os.path.join(run_dir, "settings.json"),
+            "volume_store": os.path.join(run_dir, "volume.json"),
             "focus_command": None,
             "poweroff_command": None}
 
@@ -87,6 +92,10 @@ class Glue:
             if isinstance(saved.get(name), bool):
                 setattr(self.brain.settings, name, saved[name])
         self.shell.on_setting = self._setting
+        self.shell.on_volume = self._shell_volume
+        self.volume = Volume(max_level=cfg["volume_max"])
+        self.volume.load(load_json(cfg["volume_store"], {}))
+        self.io.listeners.append(self._io_msg)
         self._nav_available = None
         self._last_phones = None
 
@@ -105,6 +114,7 @@ class Glue:
     # --- phones: FastCarPlay's events to the shell, the shell's actions to FastCarPlay ---
 
     def _fastcarplay_up(self) -> None:
+        self._volume_cmds(self.volume.start())
         self._phone_cmds(self.phones.start(self.now()))
         self._check_ready()
 
@@ -147,6 +157,46 @@ class Glue:
             self.ipod.set_active("pi")
             self.emit(state.MusicPlaying(True))
         self.ipod.pi_track(msg)
+
+    # --- volume ---
+
+    def _io_msg(self, msg: dict) -> None:
+        # The radio's volume, once the node (or glue) decodes it from MS-CAN.
+        if msg.get("t") == "volume" and isinstance(msg.get("level"), int):
+            self._volume_cmds(self.volume.on_level(msg["level"], self.now()))
+
+    def _shell_volume(self, msg: dict) -> None:
+        t = msg.get("t")
+        if t == "volume-level" and isinstance(msg.get("level"), int):
+            # read off the captured factory picture
+            self._volume_cmds(self.volume.on_level(msg["level"], self.now()))
+        elif t == "volume-set":
+            if isinstance(msg.get("main"), int):
+                self._volume_cmds(self.volume.set_main(msg["main"], self.now()))
+            for which in ("nav", "siri"):
+                if isinstance(msg.get(which), (int, float)):
+                    self._volume_cmds(self.volume.set_relative(which, msg[which]))
+
+    def _volume_cmds(self, cmds: list) -> None:
+        for cmd in cmds:
+            match cmd:
+                case ("press", button):
+                    self.io.press(button, ms=100)
+                case ("gain", stream, value):
+                    self.fcp.command("gain", stream=stream, value=round(value, 3))
+                case ("save",):
+                    try:
+                        save_json(self.cfg["volume_store"], self.volume.saved())
+                    except OSError as e:
+                        log.error("can't save volume: %s", e)
+                case ("popup", info):
+                    # Only on our screens: on factory screens the radio shows its own.
+                    if self.brain.display != state.PI:
+                        continue
+                    if self.cfg["volume_top_fallback"]:
+                        self.gw.top([f"Volume {info['level']}"], timeout=2.0)
+                    else:
+                        self.shell.notify("volume", **info)
 
     # --- Settings page ---
 
@@ -201,6 +251,11 @@ class Glue:
             ev = await self.queue.get()
             if isinstance(ev, state.Tick):
                 self._phone_cmds(self.phones.tick(ev.now))
+                self._volume_cmds(self.volume.tick(ev.now))
+            elif isinstance(ev, state.AudioEvent) and ev.kind == "call":
+                self._volume_cmds(self.volume.call(ev.start, self.now()))
+            elif isinstance(ev, state.AudioEvent) and ev.kind == "siri":
+                self._volume_cmds(self.volume.siri_on(ev.start))
             if isinstance(ev, state.SourceChanged):
                 self.sources.source_changed(ev.source)
             self.brain.settings.direct_source_select = self.gw.direct_source_select

@@ -51,6 +51,8 @@ public:
     Q_INVOKABLE void syncButtonTap();
     Q_INVOKABLE void fordBootDone();
     Q_INVOKABLE void setSetting(const QString &name, bool value);
+    Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
+    Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)
     void music(const QString &title, const QString &artist, const QString &album,
                qint64 durationMs, qint64 positionMs, bool playing);
@@ -63,6 +65,8 @@ signals:
     void settingsChanged();
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
+    // The radio's volume changed on our screens: {level, max, call, nav, siri}
+    void volume(const QVariantMap &info);
 
 private:
     void send(const QJsonObject &obj);

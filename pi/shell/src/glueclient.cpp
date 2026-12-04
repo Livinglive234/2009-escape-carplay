@@ -80,6 +80,8 @@ void GlueClient::onLine(const QByteArray &line)
         m_navAvailable = msg.value("nav_available").toBool();
         m_version = msg.value("version").toString();
         emit settingsChanged();
+    } else if (t == "volume") {
+        emit volume(msg.toVariantMap());
     } else if (t == "music-key") {
         emit musicKey(msg.value("key").toString());
     } else if (t == "music-pause") {
@@ -131,6 +133,16 @@ void GlueClient::music(const QString &title, const QString &artist, const QStrin
 {
     send({{"t", "music"}, {"title", title}, {"artist", artist}, {"album", album},
           {"duration_ms", durationMs}, {"position_ms", positionMs}, {"playing", playing}});
+}
+
+void GlueClient::setVolume(int level)
+{
+    send({{"t", "volume-set"}, {"main", level}});
+}
+
+void GlueClient::setRelativeVolume(const QString &which, double value)
+{
+    send({{"t", "volume-set"}, {which, value}});
 }
 
 void GlueClient::setSetting(const QString &name, bool value)

@@ -31,6 +31,8 @@ qt_add_qml_module(shell
         qml/Theme.qml
         qml/FordButton.qml
         qml/SystemLogo.qml
+        qml/VolumePopup.qml
+        qml/LevelSlider.qml
         qml/HomePage.qml
         qml/PhonesPage.qml
         qml/PairingPage.qml

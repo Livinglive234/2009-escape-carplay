@@ -56,6 +56,7 @@ static void tap(wheel_t *w, button_t b, uint32_t now)
         return;
     w->synth[p] = b;
     w->synth_until[p] = now + TAP_MS;
+    w->synth_free_at[p] = now + TAP_MS + PRESS_GAP_MS;
 }
 
 void wheel_init(wheel_t *w, const ladder_t *ladders, const int8_t pair_of[BTN_COUNT])
@@ -160,6 +161,13 @@ void wheel_update(wheel_t *w, uint32_t now, const button_t held[WHEEL_PAIRS])
                     ? !((b == BTN_VOICE && w->voice != HB_PASSED) ||
                         (b == BTN_SEEK_DOWN && w->seek != HB_PASSED))
                     : b != BTN_NONE;
+        // Start the next queued synthetic press once the last one and its gap are over.
+        if (w->queued[p] && b == BTN_NONE && (int32_t)(now - w->synth_free_at[p]) >= 0) {
+            w->synth[p] = w->queue[p][0].b;
+            w->synth_until[p] = now + w->queue[p][0].ms;
+            w->synth_free_at[p] = w->synth_until[p] + PRESS_GAP_MS;
+            memmove(&w->queue[p][0], &w->queue[p][1], (--w->queued[p]) * sizeof w->queue[p][0]);
+        }
         if (pass) {
             w->present[p] = b;
         } else if (w->synth[p] != BTN_NONE && (int32_t)(w->synth_until[p] - now) > 0) {
@@ -176,10 +184,12 @@ bool wheel_press(wheel_t *w, button_t b, uint32_t ms, uint32_t now)
     if (b <= BTN_NONE || b >= BTN_COUNT)
         return false;
     int p = w->pair_of[b];
-    if (p < 0 || w->phys[p] != BTN_NONE)
+    if (p < 0 || w->phys[p] != BTN_NONE || w->queued[p] >= PRESS_QUEUE)
         return false;
-    w->synth[p] = b;
-    w->synth_until[p] = now + (ms ? ms : TAP_MS);
+    (void)now;
+    w->queue[p][w->queued[p]].b = b;
+    w->queue[p][w->queued[p]].ms = ms ? ms : TAP_MS;
+    w->queued[p]++;
     return true;
 }
 
