@@ -42,18 +42,17 @@ def render(verts, faces, face_mat):
     """Left side (+x towards the viewer), front of the car on the left, shaded so panel shapes
     show. Interior left out."""
     s = min(W / (Y1 - Y0), H / (Z1 - Z0))
-    img = bytearray(bytes((12, 12, 16)) * W * H)
+    img = bytearray(bytes((30, 31, 36)) * W * H)
     zb = [-1e18] * (W * H)
     for fi, (a, b, c) in enumerate(faces):
         mat = face_mat[fi]
         if mat in ("Interieur", "Siege"):
             continue
         n = cv.norm(cv.cross(cv.sub(verts[b], verts[a]), cv.sub(verts[c], verts[a])))
-        # Dark body with strong shading, so panel shapes and creases stand out under the bright
-        # outlines; glass a deeper blue.
-        shade = max(0.12, min(1.0, 0.15 + 0.85 * abs(n[0]) ** 1.5 + 0.2 * n[2]))
-        base = (40, 60, 105) if mat.startswith("Vitre") else (150, 155, 170)
-        col = bytes(int(ch * shade) for ch in base)
+        # Painted like the Car page (convert3ds.PALETTE, --paint), shaded so creases show.
+        shade = max(0.3, min(1.15, 0.4 + 0.75 * abs(n[0]) ** 1.3 + 0.2 * n[2]))
+        rgb = (cv.rgba(cv.PALETTE.get(mat) or cv.PAINT) if mat in cv.PALETTE else (0.6, 0.6, 0.6, 1))[:3]
+        col = bytes(min(255, int(255 * ch * shade)) for ch in rgb)
         P = [((verts[i][1] - Y0) * s, (Z1 - verts[i][2]) * s, verts[i][0]) for i in (a, b, c)]
         (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = P
         area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
@@ -97,7 +96,7 @@ PAGE = r"""<!doctype html><meta charset="utf-8"><title>Door outlines</title>
 const S=__S__, Y0=__Y0__, Z1=__Z1__;
 const start=__OUTLINES__;
 let doors=JSON.parse(JSON.stringify(start));
-const colors={front:"#00d4ff",rear:"#ffb020"};
+const colors={front:"#ff3fb4",rear:"#ffb020"};   // pink / amber: clear on the blue paint
 let drag=null;   // {name, i} while a point is being dragged
 const svg=document.getElementById("svg"), NS="http://www.w3.org/2000/svg";
 const toPx=([y,z])=>[(y-Y0)*S,(Z1-z)*S], toModel=(x,py)=>[+(x/S+Y0).toFixed(3),+(Z1-py/S).toFixed(3)];
@@ -149,6 +148,11 @@ def main(src, dst, outlines=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4):
+    args = sys.argv[1:]
+    if "--paint" in args:
+        i = args.index("--paint")
+        cv.PAINT = args[i + 1]
+        del args[i:i + 2]
+    if len(args) not in (2, 3):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)
+    main(args[0], args[1], args[2] if len(args) == 3 else None)
