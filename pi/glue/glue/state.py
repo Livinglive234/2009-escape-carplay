@@ -31,6 +31,9 @@ PAIRING = "pairing"
 # Audio sources (names as the MS-CAN decoder will report them)
 SYNC_USB = "sync-usb"
 
+# Cut-ins that hold the radio on SYNC/USB against any source change until they end
+HOLD_SYNC = frozenset({"call", "siri"})
+
 # USB router
 USB_PI = "pi"
 USB_WIRED_PHONE = "wired-phone"
@@ -403,18 +406,19 @@ class Brain:
             self.wanted_source = None           # arrived
             return
         if self.wanted_source is not None:
-            # Still stepping through sources on the way. During a call, make sure the way
-            # leads to SYNC/USB (a switch elsewhere may have been in progress).
-            if "call" in self.cut_ins and self.wanted_source != SYNC_USB:
+            # Still stepping through sources on the way. During a call or Siri, make sure the
+            # way leads to SYNC/USB (a switch elsewhere may have been in progress).
+            if self.cut_ins & HOLD_SYNC and self.wanted_source != SYNC_USB:
                 self._select(SYNC_USB, out)
             return
         if not self.cut_ins or ev.source == SYNC_USB:
             return
-        if "call" in self.cut_ins:
-            self._select(SYNC_USB, out)         # any other source would cut the call audio
+        if self.cut_ins & HOLD_SYNC:
+            # Any other source would cut the call audio or Siri's voice: back to SYNC/USB.
+            self._select(SYNC_USB, out)
         else:
-            # The driver picked a source during a Siri or nav cut-in: theirs wins, and it is
-            # not undone when the cut-in ends.
+            # The driver picked a source during a nav prompt: theirs wins, and it is not
+            # undone when the prompt ends.
             self.cut_ins.clear()
             self.saved_source = None
 
@@ -422,7 +426,7 @@ class Brain:
         if self.wanted_source != ev.source:
             return                              # a newer request has replaced it
         self.wanted_source = None               # go by what MS-CAN last reported
-        if ("call" in self.cut_ins and self.source != SYNC_USB
+        if (self.cut_ins & HOLD_SYNC and self.source != SYNC_USB
                 and not self.call_source_retried):
             self.call_source_retried = True
             self._select(SYNC_USB, out)         # one more try: the call must be heard

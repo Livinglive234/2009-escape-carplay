@@ -350,12 +350,21 @@ class ReviewFixes(unittest.TestCase):
         b.handle(SourceChanged(SYNC_USB))
         self.assertTrue(has(b.handle(SourceChanged("am")), SelectSource(SYNC_USB)))
 
-    def test_driver_source_during_siri_wins(self):
+    def test_source_change_during_siri_goes_back_to_sync(self):
         b = self._phone_on_fm()
         b.handle(VoiceHold())
         b.handle(SourceChanged(SYNC_USB))
+        self.assertTrue(has(b.handle(SourceChanged("cd")), SelectSource(SYNC_USB)))
+        b.handle(SourceChanged(SYNC_USB))
+        self.assertTrue(has(b.handle(AudioEvent("siri", False)), SelectSource("fm")))
+
+    def test_driver_source_during_nav_wins(self):
+        b = self._phone_on_fm()
+        b.settings.direct_source_select = True
+        b.handle(AudioEvent("nav", True))
+        b.handle(SourceChanged(SYNC_USB))
         self.assertEqual(b.handle(SourceChanged("cd")), [])
-        self.assertEqual(b.handle(AudioEvent("siri", False)), [])
+        self.assertEqual(b.handle(AudioEvent("nav", False)), [])
 
     def test_phone_drop_mid_call_forgets_the_screen(self):
         b = self._phone_on_fm()

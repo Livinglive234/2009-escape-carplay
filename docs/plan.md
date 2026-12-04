@@ -458,6 +458,9 @@ sources, so CarPlay's navigation prompts are only heard there.
   - **Calls:** ring and call heard at once instead of after a few presses.
   - Test it in the car with each source: time a switch both ways, and check it comes back as it
     was (same station, same SiriusXM channel, CD resuming where it was) with no long mute. If a switch isn't close to instant, keep these off.
+- **While Siri / Google Assistant is active,** the source is held on SYNC/USB like during a call:
+  a source change is switched straight back, since the assistant is speaking. (A nav prompt
+  doesn't hold it: a source you pick during a prompt is kept.)
 - Choosing AM/FM, CD or SiriusXM on the factory screen works as normal.
 
 ### AUX fallback
