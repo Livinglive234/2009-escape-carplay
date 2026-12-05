@@ -55,6 +55,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("panelHeight", size.value(1).toInt());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.addImportPath("qrc:/");      // the Shell module is embedded at qrc:/Shell, wherever the binary is
     engine.loadFromModule("Shell", "Main");
 
     // "Ready" once the first full frame is on screen.

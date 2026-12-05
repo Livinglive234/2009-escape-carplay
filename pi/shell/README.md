@@ -18,6 +18,12 @@ Needs Qt 6.4+ (Quick, Network) and CMake.
 cmake -B build -S . && cmake --build build
 ```
 
+On macOS: `brew install qt cmake`, then
+`cmake -B build-mac -S . -DCMAKE_PREFIX_PATH=$(brew --prefix qt) && cmake --build build-mac`;
+the binary is `build-mac/bin/shell` (in `bin/` because macOS's case-insensitive filesystem
+would clash `shell` with the QML module's `Shell` folder). Much faster than WSL's software
+rendering, but no guide to frame rates on the Pi.
+
 With glue and the fakes running (see `pi/glue/README.md`):
 
 ```bash

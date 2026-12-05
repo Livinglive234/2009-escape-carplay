@@ -66,5 +66,11 @@ qt_add_qml_module(shell
         qml/road.frag
 )
 
+# macOS filesystems ignore case: the binary "shell" would collide with the QML module's "Shell"
+# folder in the build tree, so put the binary in bin/ there.
+if(APPLE)
+    set_target_properties(shell PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
 target_link_libraries(shell PRIVATE Qt6::Quick Qt6::Network Qt6::Multimedia Qt6::Quick3D)
 install(TARGETS shell RUNTIME DESTINATION bin)
