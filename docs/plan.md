@@ -917,6 +917,11 @@ the Settings page.
   circumference, about 2.2 m for 235/70R16) and a **road texture scrolls** under the car at the
   same rate, so tyres and road stay in step. Eases to a stop with the car. Speed from MS-CAN
   (`CarSpeed`), already in glue.
+- **Interior lights:** the map, dome and cargo lamps on the model glow warm and dimly light the
+  cabin while the car's interior lights are on (fade in 0.4 s, out 1.2 s). Driven by a `dome`
+  light state for now; later perhaps door open below 10 mph instead. Source: the GEM drives the
+  lamps; if it doesn't broadcast their state on MS-CAN, wire the lamp circuit to an I/O node
+  input (optocoupler, or divider with a clamp) and average it, since the lamp is PWM-dimmed.
 - **Reverse:** reverse engaged while the Car page is open sweeps into the rear camera
   ([future.md](future.md#rear-camera-on-the-screen)); a tap on the rear plate opens it any time.
 - **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); a tap on a tyre
@@ -981,6 +986,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Maestro's MS-CAN requests for TPMS and gauges; door, lock, speed and RAP frames | Log with the Kenwood + Maestro installed, each screen up, doors and locks worked | Car screen, gauges, RAP |
 | Liftgate glass and liftgate as separate MS-CAN signals? | Log while opening the glass, then the gate | Glass-only opening on the Car screen |
 | Light, turn-signal, hazard, reverse and brake states: which frames, which bus | Log while working each light; brake pedal pressed and released | Lights on the model |
+| Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |
