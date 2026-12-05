@@ -1011,6 +1011,11 @@ until a door is closed and opened again, or the car stops and moves off; it goes
 5 mph. Only while our screens
 are live (on factory screens the car's own chime and cluster warn as stock).
 
+**On the Car page** there is no full-screen warning: the page stays up with the door opening on
+the model as usual, its background turns dark red (the warning's red) and a pulsing amber ⚠
+shows top right. Tapping the ⚠ dismisses it until another door opens or the car stops; it also
+ends when the doors close or the car slows below 5 mph.
+
 ### Door locks
 
 **Lock / Unlock** on the Car screen, if the body module accepts it over MS-CAN: FORScan can

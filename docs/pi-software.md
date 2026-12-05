@@ -190,7 +190,8 @@ colors, button shapes). Native resolution of the panel, no scaling.
   the radio on SYNC/USB.
 - **Car pages** (plan §14): `car` (3D model, doors, tires, lights, rolling road), `reverse`
   (rear camera), `performance` (launch screen), `codes` (trouble codes), `gauges`,
-  `door-warning`. Need `qml6-module-qtquick3d-helpers` (bloom, procedural meshes).
+  `door-warning` (full screen over any page except `car`, which instead turns dark red with a
+  pulsing ⚠ that dismisses on tap). Need `qml6-module-qtquick3d-helpers` (bloom, procedural meshes).
 - **Input:** touch comes in as a normal touchscreen (the I/O node's USB HID) when in `pi`.
 
 Code: `pi/shell/` (CMake, Qt 6 Quick, Multimedia for V4L2). Runs on a laptop with a recorded
