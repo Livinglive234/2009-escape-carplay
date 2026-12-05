@@ -151,6 +151,9 @@ toggle(f, "SYNC playing", on => send(`playing ${onoff(on)}`, "ipod"));
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="address to listen on, e.g. this machine's Tailscale IP (no login: only "
+                         "use a private network)")
     ap.add_argument("--car-fifo", default="/tmp/simrun/in")
     ap.add_argument("--ipod-fifo", default="/tmp/simrun/ipin")
     ap.add_argument("--no-browser", action="store_true", help="don't open the page")
@@ -204,9 +207,9 @@ def main():
             except (OSError, KeyError, ValueError) as e:
                 self.reply(200, json.dumps({"ok": False, "error": str(e)}), "application/json")
 
-    url = f"http://127.0.0.1:{a.port}/"
+    url = f"http://{a.host}:{a.port}/"
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
+        srv = ThreadingHTTPServer((a.host, a.port), H)
     except OSError as e:
         if e.errno not in (48, 98):          # EADDRINUSE on macOS / Linux
             raise

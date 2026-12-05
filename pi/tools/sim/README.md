@@ -18,3 +18,5 @@ pi/tools/sim/simrun.sh stop
 
 The panel writes to the FIFOs `/tmp/simrun/in` (car fakes) and `/tmp/simrun/ipin` (iPod fake);
 other paths: `panel.py --car-fifo PATH --ipod-fifo PATH`.
+
+Over Tailscale: `simrun.sh panel --host <this machine's Tailscale IP>` (`tailscale ip -4`), then open `http://<that IP>:8765` from any device on the tailnet. The panel has no login, so only bind it to a private network.
