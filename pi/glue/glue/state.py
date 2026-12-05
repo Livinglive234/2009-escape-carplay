@@ -30,9 +30,10 @@ PAIRING = "pairing"
 GAUGES = "gauges"
 CAR = "car"
 DOOR_WARNING = "door-warning"
+CODES = "codes"                # trouble codes, opened from the Car page's hood
 PERFORMANCE = "performance"    # brake held + accelerator past 75% on the Car page: the launch screen
 REVERSE = "reverse"            # reverse on the Car page: a fly-through of the car, then the rear camera
-PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR)
+PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES)
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
 FRONT_DOORS = frozenset({"fl", "fr"})
@@ -146,7 +147,7 @@ class CarDoors:                             # which doors are open (from MS-CAN)
     open: frozenset
 
 @dataclass
-class LaunchHold:                           # brake held and accelerator past 75%, car stopped
+class LaunchHold:                           # brake held (or tapped) with the accelerator past 75%
     on: bool
 
 @dataclass

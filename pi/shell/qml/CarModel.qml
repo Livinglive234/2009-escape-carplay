@@ -64,7 +64,26 @@ Item {
         Theme.carYaw = orbit.yaw + orbit.drift + orbit.userYaw
         Theme.carPitch = Math.max(-80, Math.min(5, orbit.pitch + orbit.userPitch))
     }              // park low high fog brake reverse turn_l turn_r -> bool
-    function isOpen(d) { return doors.indexOf(d) >= 0 }
+    function isOpen(d) { return doors.indexOf(d) >= 0 || openExtra.indexOf(d) >= 0 }
+    property var openExtra: []             // opened by the page, not the car (the hood, for codes)
+
+    // Trouble codes on the hood: it pulses orange slowly while there are codes, and stays solid
+    // orange (with the view turned to it) for a check engine light code. Ignored codes don't count.
+    property var dtcs: []
+    property bool mil: false
+    property var dtcIgnored: []
+    readonly property var activeCodes: dtcs.filter(d => dtcIgnored.indexOf(d.code) < 0)
+    readonly property string hoodAlert: mil && activeCodes.some(d => d.kind !== "pending") ? "solid"
+                                      : activeCodes.length ? "pulse" : ""
+    property real hoodPulse: 0
+    SequentialAnimation on hoodPulse {
+        running: root.hoodAlert === "pulse"
+        loops: Animation.Infinite
+        NumberAnimation { from: 0.15; to: 1; duration: 1400; easing.type: Easing.InOutSine }
+        NumberAnimation { from: 1; to: 0.15; duration: 1400; easing.type: Easing.InOutSine }
+    }
+    readonly property real hoodGlow: hoodAlert === "solid" ? 1 : hoodAlert === "pulse" ? hoodPulse : 0
+    signal hoodTapped()
 
     // Lamps (parts named by build_car.py): how bright each is now (1 = full). As the car does it:
     // - the headlamp switch is off, parking, low beam or high beam (high wins, then low, then parking);
@@ -134,10 +153,10 @@ Item {
         return Math.max(0, side * Math.sin((orbit.yaw + orbit.drift + orbit.userYaw) * Math.PI / 180))
     }
     // Swing round to the first low tire (the Car page calls this when it opens)
-    function showLowTire() {
-        if (doors.length === 0 && lowTires.length > 0) {
-            orbit.yaw = nearest(wheels[lowTires[0]].yaw, orbit.yaw)
-            orbit.pitch = -12
+    function showLowTire() {             // and a check engine code's hood
+        if (doors.length === 0 && (lowTires.length > 0 || hoodAlert === "solid")) {
+            orbit.yaw = nearest(targetYaw(), orbit.yaw)
+            orbit.pitch = targetPitch()
         }
     }
 
@@ -151,6 +170,8 @@ Item {
     function targetYaw() {
         if (doors.length === 0 && lowTires.length > 0)
             return wheels[lowTires[0]].yaw           // a low tire stays in view
+        if (doors.length === 0 && hoodAlert === "solid")
+            return 180                               // a check engine code: the hood in view
         if (doors.length === 1)
             return doorYaw[doors[0]] !== undefined ? doorYaw[doors[0]] : restYaw
         return doors.length > 1 ? 0 : restYaw
@@ -158,7 +179,8 @@ Item {
     function targetPitch() {
         if (doors.length > 1) return -70
         if (doors.length === 1) return -14
-        return lowTires.length ? -12 : restPitch
+        if (lowTires.length) return -12
+        return hoodAlert === "solid" ? -26 : restPitch
     }
 
     // Take the short way round from where the camera is now.
@@ -173,8 +195,33 @@ Item {
         smooth = false
         orbit.drift = 0; orbit.userYaw = 0; orbit.userPitch = 0
         orbit.yaw = yaw; orbit.pitch = pitch
-        Qt.callLater(() => { root.smooth = true })
+        smoothOn.restart()
     }
+    Timer { id: smoothOn; interval: 450; onTriggered: root.smooth = true }
+    // The engine bay, hood up (codes page): open the hood and move in over it; and back out.
+    readonly property var bayView: ({ pitch: -40, z: 430, fov: 46 })
+    function setView(yaw, pitch, z, fov) {
+        startFrom(yaw, pitch); cam.z = z; cam.fieldOfView = fov
+    }
+    function openHoodView() {
+        openExtra = ["hood"]
+        glideTo(nearest(180, orbitYaw()), bayView.pitch, bayView.z, bayView.fov, 1100)
+    }
+    function bayStill() {                     // already there (the codes page itself)
+        openExtra = ["hood"]
+        setView(180, bayView.pitch, bayView.z, bayView.fov)
+    }
+    function closeHoodView(toYaw, toPitch) {  // from the bay, hood shutting, back to a view
+        bayStill()
+        closeTo = Qt.vector2d(toYaw, toPitch)
+        hoodShut.restart()
+    }
+    property vector2d closeTo
+    Timer {                                   // once the page and its parts are up and easing
+        id: hoodShut; interval: 500
+        onTriggered: { root.openExtra = []; root.glideTo(root.closeTo.x, root.closeTo.y, 900, 35, 1200) }
+    }
+
     function flyThrough() {
         flyYaw = nearest(180, orbit.yaw)
         fly.restart()
@@ -183,6 +230,7 @@ Item {
     // camera mounted a little out from the rear-right tire, looking forward along the car's side.
     function frontView() { startFrom(180, -5) }
     function orbitYaw() { return orbit.yaw + orbit.drift + orbit.userYaw }
+    function orbitPitch() { return Math.max(-80, Math.min(5, orbit.pitch + orbit.userPitch)) }
     function chaseView() {
         chaseYaw = nearest(26, orbit.yaw)
         chase.restart()
@@ -211,7 +259,13 @@ Item {
     property real gFov: 35
     property int gMs: 900
     function glideTo(yaw, pitch, z, fov, ms) {
-        chase.stop(); glide.stop()
+        chase.stop(); glide.stop(); driftHome.stop(); userBack.stop()
+        const wasSmooth = smooth
+        smooth = false                         // fold the drift and finger turns into the view
+        orbit.yaw = orbitYaw(); orbit.pitch = orbitPitch()
+        orbit.drift = 0; orbit.userYaw = 0; orbit.userPitch = 0
+        smooth = wasSmooth
+        yaw = nearest(yaw, orbit.yaw)
         gYaw = yaw; gPitch = pitch; gZ = z; gFov = fov; gMs = ms
         glide.start()
     }
@@ -269,7 +323,9 @@ Item {
     readonly property string lowKey: lowTires.join(",")
     readonly property string doorKey: doors.slice().sort().join(",")
     onLowKeyChanged: if (doors.length === 0) { userBack.restart(); orbit.yaw = nearest(targetYaw(), orbit.yaw)
-                                               orbit.pitch = lowTires.length ? -12 : restPitch }
+                                               orbit.pitch = targetPitch() }
+    onHoodAlertChanged: if (doors.length === 0 && lowTires.length === 0 && showcase && !flying) {
+        userBack.restart(); orbit.yaw = nearest(targetYaw(), orbit.yaw); orbit.pitch = targetPitch() }
     onDoorKeyChanged: {
         userBack.restart()
         orbit.yaw = nearest(targetYaw(), orbit.yaw)
@@ -366,6 +422,7 @@ Item {
         SequentialAnimation {
             // Swings far enough each way for both sides' tires to come round to the screen.
             running: root.showcase && root.doors.length === 0 && root.lowTires.length === 0
+                     && root.hoodAlert !== "solid" && root.openExtra.length === 0
                      && !root.touched && !root.flying
             loops: Animation.Infinite
             NumberAnimation { target: orbit; property: "drift"; to: 80; duration: 9000
@@ -394,9 +451,11 @@ Item {
                                                    && carParts.parts.indexOf(swing.rides) >= 0 ? swing.rides : ""
                     readonly property var hostSwing: host ? root.swings[host] : null
                     property real amount: swing && root.isOpen(swing.door) ? 1 : 0
-                    Behavior on amount { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                    Behavior on amount { enabled: root.smooth
+                                         NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
                     property real hostAmount: hostSwing && root.isOpen(hostSwing.door) ? 1 : 0
-                    Behavior on hostAmount { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                    Behavior on hostAmount { enabled: root.smooth
+                                             NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
                     function turn(s, axis, a) { return s && s[axis] ? s[axis] * a : 0 }
                     position: carParts.pivot(host || modelData)
                     eulerRotation.y: host ? turn(hostSwing, "y", hostAmount) : turn(swing, "y", amount)
@@ -422,7 +481,10 @@ Item {
                                 geometry: CarMesh { parts: carParts; index: modelData.index }
                                 materials: PrincipledMaterial {
                                     // a low tire: the rubber turns amber, the wheel stays as it is
-                                    baseColor: partNode.low && modelData.material === "Tire" ? "#ffb020" : modelData.color
+                                    baseColor: partNode.low && modelData.material === "Tire" ? "#ffb020"
+                                             : partNode.modelData === "hood" && root.hoodGlow > 0 && modelData.material === "Body"
+                                               ? Qt.tint(modelData.color, Qt.rgba(1, 0.45, 0, 0.55 * root.hoodGlow))
+                                               : modelData.color
                                     Behavior on baseColor { ColorAnimation { duration: 600 } }
                                     opacity: modelData.color.a
                                     alphaMode: modelData.color.a < 1 ? PrincipledMaterial.Blend
@@ -440,7 +502,9 @@ Item {
                                     clearcoatAmount: m === "Body" ? 0.15 : 0
                                     clearcoatRoughnessAmount: 0.3
                                     cullMode: Material.NoCulling
-                                emissiveFactor: partNode.glowColor.times(partNode.glow * root.glowGain(partNode.modelData))
+                                emissiveFactor: partNode.modelData === "hood" && root.hoodGlow > 0
+                                    ? Qt.vector3d(1.0, 0.38, 0.0).times(0.9 * root.hoodGlow)     // codes: orange
+                                    : partNode.glowColor.times(partNode.glow * root.glowGain(partNode.modelData))
                                 }
                             }
                         }
@@ -679,6 +743,10 @@ Item {
             const p = r.scenePosition
             if (p.z > 140 && Math.abs(p.x) < 50 && p.y > 70 && p.y < 135) {
                 root.plateTapped()
+            } else if (hit.partName === "hood"
+                       || (p.z < -60 && p.y > 75 && Math.abs(p.x) < 95 && hit.partName === "body")) {
+                // the hood, or the car's front top round it (easier to hit than its edges)
+                root.hoodTapped()
             } else if (root.showTires && hit.partName.startsWith("tire_")) {
                 root.tappedTire = hit.partName.substring(5)
                 tireTimer.restart()

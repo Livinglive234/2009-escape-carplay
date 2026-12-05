@@ -97,15 +97,22 @@ class Glue:
             if isinstance(saved.get(name), bool):
                 setattr(self.brain.settings, name, saved[name])
         self.shell.on_setting = self._setting
+        self.shell.on_dtc = self._dtc
+        self._saved_ignored = saved.get("dtc_ignored")
         self.shell.on_volume = self._shell_volume
         self.volume = Volume(max_level=cfg["volume_max"])
         self.volume.load(load_json(cfg["volume_store"], {}))
         self.io.listeners.append(self._io_msg)
         self.vehicle = Vehicle()
+        if isinstance(self._saved_ignored, list):
+            self.vehicle.update({"dtc_ignored": self._saved_ignored})
         self._last_car = None
         car_on = lambda: self.brain.power == state.ON
-        self.obd = ObdPoller(cfg["obd_port"], self._obd_values, enabled=car_on)
-        self.obd_can = ObdCan(cfg["obd_can"], self._obd_values, enabled=car_on)
+        self.obd = ObdPoller(cfg["obd_port"], self._obd_values, enabled=car_on,
+                             on_codes=self._codes, on_result=self._dtc_result)
+        self.obd_can = ObdCan(cfg["obd_can"], self._obd_values, enabled=car_on,
+                              on_codes=self._codes, on_result=self._dtc_result)
+        self._scanning = False
         self._nav_available = None
         self._last_phones = None
 
@@ -176,7 +183,10 @@ class Glue:
         if t == "volume" and isinstance(msg.get("level"), int):
             self._volume_cmds(self.volume.on_level(msg["level"], self.now()))
         elif t == "car":
-            self._car_update(msg)
+            if "dtcs" in msg and self._scanning:
+                self._codes(msg)                                 # the sim's fake car answering a scan
+            else:
+                self._car_update(msg)
         elif t == "can" and isinstance(msg.get("id"), int):
             try:
                 data = bytes.fromhex(str(msg.get("data", "")))
@@ -195,6 +205,50 @@ class Glue:
         if snap != self._last_car:
             self._last_car = snap
             self.shell.send("car", **snap)
+
+    # --- trouble codes (the codes page) ---
+
+    def _dtc(self, msg: dict) -> None:
+        """From the shell: {"action": "read" | "clear" | "ignore" | "unignore", "code": "P0420"
+        or "" for all}. Clearing goes to the OBD adapter, or to the I/O node fake in the sim."""
+        action, code = msg.get("action"), (msg.get("code") or "").upper() or None
+        log.info("dtc %s %s", action, code or "")
+        if action in ("ignore", "unignore") and code:
+            ignored = set(self.vehicle.dtc_ignored)
+            (ignored.add if action == "ignore" else ignored.discard)(code)
+            self._car_update({"dtc_ignored": sorted(ignored)})
+            self._save_settings()
+            return
+        links = [o for o in (self.obd_can, self.obd) if o.iface_or_path]
+        if action == "read":                                 # a scan (the codes page's Scan)
+            self._scanning = True
+            for o in links:
+                o.read_codes()
+            if not links:
+                self.io.send("dtc-read")                        # the sim's fake car
+        elif action == "clear":
+            if links:
+                links[0].clear(code)
+            else:
+                self.io.send("dtc-clear", code=code)            # the sim's fake car
+
+    def _codes(self, update: dict) -> None:
+        """Codes read from the car: into the car state, and the answer to a scan."""
+        self._car_update(update)
+        if self._scanning:
+            self._scanning = False
+            self.shell.send("dtc-result", action="read", ok=True, count=len(update.get("dtcs", [])))
+
+    def _dtc_result(self, result: dict) -> None:
+        self.shell.send("dtc-result", **result)
+
+    def _save_settings(self) -> None:
+        try:
+            save_json(self.cfg["settings_store"],
+                      {**{n: getattr(self.brain.settings, n) for n in state.USER_SETTINGS},
+                       "dtc_ignored": list(self.vehicle.dtc_ignored)})
+        except OSError as e:
+            log.error("can't save settings: %s", e)
 
     def _obd_values(self, values: dict) -> None:
         update = {"gauges": values}
@@ -244,11 +298,7 @@ class Glue:
             return
         setattr(self.brain.settings, name, value)
         log.info("setting %s = %s", name, value)
-        try:
-            save_json(self.cfg["settings_store"],
-                      {n: getattr(self.brain.settings, n) for n in state.USER_SETTINGS})
-        except OSError as e:
-            log.error("can't save settings: %s", e)
+        self._save_settings()
         self._send_settings()
 
     def _send_settings(self) -> None:

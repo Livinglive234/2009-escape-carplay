@@ -31,6 +31,7 @@ Window {
                 case "door-warning": return "DoorWarningPage.qml"
                 case "reverse": return "ReversePage.qml"
                 case "performance": return "PerformancePage.qml"
+                case "codes": return "CodesPage.qml"
                 default: return "HomePage.qml"
                 }
             }

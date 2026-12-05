@@ -54,6 +54,8 @@ public:
     Q_INVOKABLE void syncButtonTap();
     Q_INVOKABLE void fordBootDone();
     Q_INVOKABLE void setSetting(const QString &name, bool value);
+    // Trouble codes: action read | clear | ignore | unignore; code like "P0420", or "" for all
+    Q_INVOKABLE void dtc(const QString &action, const QString &code = QString());
     Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
     Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)
@@ -61,6 +63,7 @@ public:
                qint64 durationMs, qint64 positionMs, bool playing);
 
 signals:
+    void dtcResult(const QVariantMap &result);      // {action, code, ok, refused}
     void connectedChanged();
     void pageChanged();
     void overlayChanged();

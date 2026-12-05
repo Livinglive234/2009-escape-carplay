@@ -19,7 +19,8 @@ SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 HELP = """\
 I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood open|close
               speed <mph>   pedal <0-100>   tpms <fl> <fr> <rl> <rr>   gauge <name> <value>   rap end
-              light park|low|high|fog|brake|reverse|dome on|off   turn left|right|hazard|off
+              light park|low|high|fog|brake|reverse|dome on|off
+              dtc <code> [stored|pending|permanent] [mil]   dtc none   turn left|right|hazard|off
               ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
@@ -37,6 +38,8 @@ class Fakes:
         self.source = "fm"
         self.volume = 10                       # the radio's volume (0-30)
         self.doors: set = set()
+        self.dtcs: list = []              # the fake car's trouble codes
+        self.mil = False
         self.away: set = set()                 # paired phones out of range
         self.phone: dict | None = None
         self.paired = [{"address": "AA:BB:CC:DD:EE:01", "name": "iPhone"},
@@ -137,6 +140,21 @@ class Fakes:
             asyncio.get_running_loop().call_later(
                 0.05, self._send, self.io_clients, {"t": "volume", "level": self.volume})
             return
+        if t == "dtc-read":
+            print(f"[car] scan -> {[d['code'] for d in self.dtcs]}")
+            asyncio.get_running_loop().call_later(
+                1.2, self._send, self.io_clients, {"t": "car", "dtcs": self.dtcs, "mil": self.mil})
+            return
+        if t == "dtc-clear":
+            # like the car: one code if given (permanent ones stay), else all; the light goes out
+            code = msg.get("code")
+            self.dtcs = [d for d in self.dtcs
+                         if (code and d["code"] != code) or d["kind"] == "permanent"]
+            if not any(d["kind"] != "pending" for d in self.dtcs):
+                self.mil = False
+            print(f"[car] clear {code or 'all codes'} -> {[d['code'] for d in self.dtcs]}")
+            self._send(self.io_clients, {"t": "car", "dtcs": self.dtcs, "mil": self.mil})
+            return
         print(f"[io-node] <- {msg}")
 
     def _fastcarplay_cmd(self, msg: dict) -> None:
@@ -210,6 +228,15 @@ class Fakes:
                 io(t="car", speed_mph=float(mph))
             case ["tpms", *psi] if len(psi) == 4:
                 io(t="car", tpms={w: {"psi": float(p)} for w, p in zip(("fl", "fr", "rl", "rr"), psi)})
+            case ["dtc", "none"]:
+                self.dtcs, self.mil = [], False
+                io(t="car", dtcs=[], mil=False)
+            case ["dtc", code, *rest]:
+                # dtc P0420 [stored|pending|permanent] [mil]: add a trouble code
+                kind = next((r for r in rest if r in ("stored", "pending", "permanent")), "stored")
+                self.dtcs = [d for d in self.dtcs if d["code"] != code.upper()] + [{"code": code.upper(), "kind": kind}]
+                self.mil = self.mil or "mil" in rest
+                io(t="car", dtcs=self.dtcs, mil=self.mil)
             case ["gauge", name, value]:
                 io(t="car", gauges={name: float(value)})
             case ["rap", "end"]:

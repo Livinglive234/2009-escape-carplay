@@ -29,4 +29,7 @@ QtObject {
     property real carPitch: -20
     property double reverseEnded: 0        // when the reverse screen closed (ms), for the way back
     property bool carFromPerformance: false   // the Car page opens at the launch screen's last view
+    property bool carFromCodes: false         // ...or at the engine bay, shutting the hood
+    property real codesFromYaw: 0             // the Car page's view before the hood was tapped
+    property real codesFromPitch: -20
 }

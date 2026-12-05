@@ -22,7 +22,7 @@ WHEELS = ("fl", "fr", "rl", "rr")
 # lamps, low and high beam, fogs, brake, reverse, and the turn signals (on while the stalk or
 # hazards are on; the shell does the flashing). Hazards = both turn signals. dome: the interior
 # lights are on (from the GEM on MS-CAN if it's there, else a wired I/O node input).
-LAUNCH_PEDAL_PCT = 75.0     # accelerator travel for the launch screen (with the brake held, stopped)
+LAUNCH_PEDAL_PCT = 75.0     # accelerator travel for the launch screen (with the brake held)
 LIGHTS = ("park", "low", "high", "fog", "brake", "reverse", "turn_l", "turn_r", "dome")
 
 
@@ -34,6 +34,11 @@ class Vehicle:
     locked: Optional[bool] = None
     lights: dict = field(default_factory=dict)      # name (LIGHTS) -> bool
     launch_hold: bool = False
+    # Trouble codes: [{"code": "P0420", "kind": "stored" | "pending" | "permanent"}], the check
+    # engine light, and the codes the driver chose to ignore (they don't light the hood)
+    dtcs: list = field(default_factory=list)
+    mil: bool = False
+    dtc_ignored: list = field(default_factory=list)
     gauges: dict = field(default_factory=dict)      # name -> number (rpm, coolant_f, ...)
 
     def update(self, data: dict) -> list:
@@ -62,11 +67,19 @@ class Vehicle:
                     self.lights[name] = on
             if bool(self.lights.get("reverse")) != was_reverse:
                 events.append(state.CarReverse(bool(self.lights.get("reverse"))))
+        if isinstance(data.get("dtcs"), list):
+            self.dtcs = [{"code": str(d["code"]).upper(), "kind": str(d.get("kind", "stored"))}
+                         for d in data["dtcs"] if isinstance(d, dict) and d.get("code")]
+        if isinstance(data.get("mil"), bool):
+            self.mil = data["mil"]
+        if isinstance(data.get("dtc_ignored"), list):
+            self.dtc_ignored = sorted({str(c).upper() for c in data["dtc_ignored"]})
         if isinstance(data.get("gauges"), dict):
             for name, v in data["gauges"].items():
                 if isinstance(v, (int, float)):
                     self.gauges[name] = v
-        hold = bool(self.lights.get("brake"))             and (self.gauges.get("pedal_pct") or 0) >= LAUNCH_PEDAL_PCT             and (self.speed_mph or 0) < 3
+        # any speed: moving, the launch screen shows the dials, and its 0-60 timer once stopped
+        hold = bool(self.lights.get("brake"))             and (self.gauges.get("pedal_pct") or 0) >= LAUNCH_PEDAL_PCT
         if hold != self.launch_hold:
             self.launch_hold = hold
             events.append(state.LaunchHold(hold))
@@ -76,4 +89,6 @@ class Vehicle:
         # Copies, so a caller can compare one snapshot with the next.
         return {"doors": sorted(self.doors), "speed_mph": self.speed_mph,
                 "tpms": {w: dict(v) for w, v in self.tpms.items()},
-                "locked": self.locked, "lights": dict(self.lights), "gauges": dict(self.gauges)}
+                "locked": self.locked, "lights": dict(self.lights), "gauges": dict(self.gauges),
+                "dtcs": [dict(d) for d in self.dtcs], "mil": self.mil,
+                "dtc_ignored": list(self.dtc_ignored)}

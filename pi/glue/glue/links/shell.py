@@ -46,6 +46,7 @@ class Shell:
         self.on_ready, self.on_phone_action = on_ready, on_phone_action
         self.on_music = on_music
         self.on_setting: Optional[Callable[[dict], None]] = None
+        self.on_dtc: Optional[Callable[[dict], None]] = None
         self.on_volume: Optional[Callable[[dict], None]] = None
         self._writer: Optional[asyncio.StreamWriter] = None
         self.ready = False
@@ -97,6 +98,8 @@ class Shell:
             self.on_music(msg)
         elif t == "setting" and self.on_setting:
             self.on_setting(msg)
+        elif t == "dtc" and self.on_dtc:
+            self.on_dtc(msg)
         elif t in ("volume-set", "volume-level") and self.on_volume:
             self.on_volume(msg)
         for ev in shell_events(msg, self.now()):

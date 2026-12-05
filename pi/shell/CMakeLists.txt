@@ -29,6 +29,7 @@ set_source_files_properties(qml/beam.vert PROPERTIES QT_RESOURCE_ALIAS beam.vert
 set_source_files_properties(qml/beam.frag PROPERTIES QT_RESOURCE_ALIAS beam.frag)
 set_source_files_properties(qml/road.vert PROPERTIES QT_RESOURCE_ALIAS road.vert)
 set_source_files_properties(qml/road.frag PROPERTIES QT_RESOURCE_ALIAS road.frag)
+set_source_files_properties(qml/DtcNames.js PROPERTIES QT_RESOURCE_ALIAS DtcNames.js)
 
 qt_add_qml_module(shell
     URI Shell
@@ -56,6 +57,8 @@ qt_add_qml_module(shell
         qml/MediaIcon.qml
         qml/ReversePage.qml
         qml/PerformancePage.qml
+        qml/CodesPage.qml
+        qml/DtcNames.js
     RESOURCES
         qml/beam.vert
         qml/beam.frag

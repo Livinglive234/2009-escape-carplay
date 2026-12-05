@@ -85,6 +85,8 @@ void GlueClient::onLine(const QByteArray &line)
         emit carChanged();
     } else if (t == "volume") {
         emit volume(msg.toVariantMap());
+    } else if (t == "dtc-result") {
+        emit dtcResult(msg.toVariantMap());
     } else if (t == "music-key") {
         emit musicKey(msg.value("key").toString());
     } else if (t == "music-pause") {
@@ -151,6 +153,11 @@ void GlueClient::setRelativeVolume(const QString &which, double value)
 void GlueClient::setSetting(const QString &name, bool value)
 {
     send({{"t", "setting"}, {"name", name}, {"value", value}});
+}
+
+void GlueClient::dtc(const QString &action, const QString &code)
+{
+    send({{"t", "dtc"}, {"action", action}, {"code", code}});
 }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }

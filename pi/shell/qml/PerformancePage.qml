@@ -1,9 +1,10 @@
-// Performance (launch) screen: glue shows it from the Car page when the brake is held and the
-// accelerator is past 75% with the car stopped; only Back closes it. The car; dials for speed,
-// RPM, engine load and electric assist; the hybrid battery's charge; and a 0-60 mph timer: armed
-// while the brake is held, running from the moment it's released, stopped at 60 mph. The view
-// opens on the front of the car, swings round to a low camera just out from the rear-right tire
-// once it moves, and rises from that side to an angled look down at 60 mph.
+// Performance (launch) screen: glue shows it from the Car page when the brake is held (or tapped)
+// with the accelerator past 75%; only Back closes it. The car; dials for speed, RPM, engine load
+// and electric assist; the hybrid battery's charge; and a 0-60 mph timer, shown once the car is
+// stopped (opened while moving, just the dials until it stops): armed while the brake is held,
+// running from the moment it's released, stopped at 60 mph. The view opens on the front of the
+// car, swings round to a low camera just out from the rear-right tire once it moves, and rises
+// from that side to an angled look down at 60 mph.
 import QtQuick
 import QtQuick.Layouts
 
@@ -18,6 +19,8 @@ Rectangle {
 
     // 0-60 mph timer: idle -> armed (brake held, stopped) -> running (brake released) -> done
     property string phase: "idle"
+    // Opened while moving: just the dials until the car comes to a stop, then the timer too
+    property bool timerShown: speed < 0.5
     property double startedAt: 0
     property real elapsed: 0              // s on the clock
     property real result: NaN             // s, 0-60
@@ -45,6 +48,7 @@ Rectangle {
         lastSpeed = speed; lastAt = now
     }
     onSpeedChanged: {
+        if (speed < 0.5) timerShown = true
         update()
         if (speed > 0.5 && !swung && !leaving) {        // moving: round to the camera by the rear tire
             swung = true
@@ -99,13 +103,16 @@ Rectangle {
         visible: opacity > 0.02
         spacing: 6
 
-        Text { text: "0–60 mph"; color: Theme.textDim; font.family: Theme.font; font.pixelSize: 18 }
+        Text { visible: page.timerShown
+               text: "0–60 mph"; color: Theme.textDim; font.family: Theme.font; font.pixelSize: 18 }
         Text {
+            visible: page.timerShown
             text: page.phase === "idle" ? "--.--" : page.elapsed.toFixed(2) + " s"
             color: page.phase === "done" ? "#7fe08a" : page.phase === "armed" ? "#ffb020" : Theme.text
             font.family: Theme.font; font.pixelSize: 42; font.bold: true
         }
         Text {
+            visible: page.timerShown
             text: page.phase === "armed" ? "Ready: release the brake"
                 : page.phase === "running" ? "Go"
                 : page.phase === "done" ? "Done" : "Hold the brake to arm"

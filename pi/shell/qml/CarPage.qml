@@ -18,6 +18,21 @@ Rectangle {
         tpms: parent.tpms
         lights: car.lights || ({})
         speedMph: typeof car.speed_mph === "number" ? car.speed_mph : 0
+        // back from the codes, the hood is up from the first frame (then shuts)
+        openExtra: Theme.carFromCodes ? ["hood"] : []
+        dtcs: car.dtcs || []
+        mil: !!car.mil
+        dtcIgnored: car.dtc_ignored || []
+        // Tap the hood: it opens, the view moves in over the engine bay, then the codes page
+        property bool toCodes: false
+        onHoodTapped: if (!toCodes) {
+            toCodes = true
+            Theme.codesFromYaw = orbitYaw(); Theme.codesFromPitch = orbitPitch()
+            openHoodView()
+        }
+        // the codes page fades in once the view is on the hood and it's nearly open
+        Timer { id: toCodesTimer; interval: 900; onTriggered: glue.button("codes") }
+        onToCodesChanged: if (toCodes) toCodesTimer.start()
         lowPsi: parent.lowPsi
         showTires: true
         showcase: true
@@ -28,6 +43,9 @@ Rectangle {
                 fromCamera.opacity = 1
                 fadeIn.start()
                 flyBack(Theme.carYaw, Theme.carPitch)
+            } else if (Theme.carFromCodes) {                   // back from the codes: hood shuts
+                Theme.carFromCodes = false
+                closeHoodView(Theme.codesFromYaw, Theme.codesFromPitch)
             } else if (Theme.carFromPerformance) {             // back from the launch screen
                 Theme.carFromPerformance = false
                 startFrom(Theme.carYaw, Theme.carPitch)
