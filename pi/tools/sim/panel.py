@@ -204,8 +204,16 @@ def main():
             except (OSError, KeyError, ValueError) as e:
                 self.reply(200, json.dumps({"ok": False, "error": str(e)}), "application/json")
 
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     url = f"http://127.0.0.1:{a.port}/"
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    except OSError as e:
+        if e.errno not in (48, 98):          # EADDRINUSE on macOS / Linux
+            raise
+        print(f"A panel is already running at {url}; opening it.", flush=True)
+        if not a.no_browser:
+            webbrowser.open(url)
+        return
     print(f"EscaPi sim controls: {url}  (Ctrl+C to quit)", flush=True)
     if not a.no_browser:
         webbrowser.open(url)
