@@ -19,6 +19,12 @@ Item {
     Timer { id: tyreTimer; interval: 5000; onTriggered: root.tappedTyre = "" }
     property real lowPsi: 28
     property var lights: ({})
+    // Interior lights (map, dome, cargo lamps): on with the car's dome signal (lights.dome), fading
+    // in and out as the car's do.
+    readonly property bool interiorOn: !!lights.dome
+    function isInterior(name) { return /(^|_)(dome|map|cargo|trunk)(_|$)/.test(name) && /_lamp/.test(name) }
+    property real interior: interiorOn ? 1 : 0
+    Behavior on interior { NumberAnimation { duration: root.interiorOn ? 400 : 1200 } }
     property bool smooth: true             // camera moves ease (off while jumping to a start view)
     // The Car page hands its view on (Theme), so the reverse screen can start from it
     Component.onDestruction: if (showcase) {
@@ -41,6 +47,7 @@ Item {
             onTriggered: root.blink = !root.blink; onRunningChanged: root.blink = running }
     readonly property string headlamps: lights.high ? "high" : lights.low ? "low" : lights.park ? "park" : "off"
     function lampLevel(name) {
+        if (isInterior(name)) return interior
         const L = lights
         const on = headlamps !== "off"
         const rest = on ? 0.3 : 0                       // brake lamps and signals with lights on
@@ -56,17 +63,19 @@ Item {
         if (kind === "beam") return headlamps === "high" ? 1.3 : headlamps === "low" ? 1 : 0
         if (kind === "fog") return L.fog && (headlamps === "low" || headlamps === "park") ? 0.9 : 0
         if (kind === "reverse") return L.reverse ? 1 : 0
+
         return 0
     }
     function lampColour(name) {
+        if (isInterior(name)) return Qt.vector3d(1.0, 0.86, 0.62)   // warm bulbs
         if (/brake/.test(name)) return Qt.vector3d(1.0, 0.08, 0.05)
         if (/signal|parking/.test(name)) return Qt.vector3d(1.0, 0.55, 0.08)
         return Qt.vector3d(1.0, 0.96, 0.88)            // beams, fogs, reverse: white
     }
     // Only the lamps themselves light up: the front lamp objects and the rear *_lamp parts (not the
     // lenses round them)
-    function isLamp(name) { return /_lamp$/.test(name) || /^(beam|parking|signal|fog)_[lr]$/.test(name) }
-    function glowGain(name) { return 6 }
+    function isLamp(name) { return /_lamp(_[lr])?$/.test(name) || /^(beam|parking|signal|fog)_[lr]$/.test(name) }
+    function glowGain(name) { return isInterior(name) ? 2 : 6 }
     function isLow(w) { return tpms[w] !== undefined && tpms[w].psi < lowPsi }
     readonly property var lowTyres: ["fl", "fr", "rl", "rr"].filter(w => isLow(w))
 
@@ -232,6 +241,27 @@ Item {
         DirectionalLight { eulerRotation.x: -60; eulerRotation.y: 20; brightness: 0.85
                            ambientColor: Qt.rgba(0.25, 0.255, 0.26, 1) }
         DirectionalLight { eulerRotation.x: -15; eulerRotation.y: 200; brightness: 0.2 }
+
+        // The interior lights' glow in the cabin: at each interior lamp the model marks (Blender
+        // objects map_lamp_l, passenger_dome_lamp...), else one under the middle of the roof.
+        Repeater3D {
+            model: {
+                if (!root.realCar) return []
+                const marked = carParts.parts.filter(p => root.isInterior(p))
+                if (marked.length) return marked.map(p => carParts.pivot(p))
+                const top = carParts.boundsMax("body").y
+                return [Qt.vector3d(0, top - 16, -20)]
+            }
+            PointLight {
+                required property vector3d modelData
+                position: modelData
+                visible: root.interior > 0.01
+                color: Qt.rgba(1.0, 0.85, 0.6, 1)
+                brightness: 3 * root.interior          // dim courtesy bulbs: light the cabin, not the car outside
+                constantFade: 1; linearFade: 0; quadraticFade: 5
+                castsShadow: false
+            }
+        }
 
         Node {
             id: orbit

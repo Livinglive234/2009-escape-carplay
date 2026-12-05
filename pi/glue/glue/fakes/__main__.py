@@ -19,7 +19,7 @@ SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 HELP = """\
 I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood open|close
               speed <kph>   tpms <fl> <fr> <rl> <rr>   gauge <name> <value>   rap end
-              light park|low|high|fog|brake|reverse on|off   turn left|right|hazard|off
+              light park|low|high|fog|brake|reverse|dome on|off   turn left|right|hazard|off
               ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
@@ -200,7 +200,7 @@ class Fakes:
                 # car fakes, as decoded MS-CAN would give them
                 self.doors = (self.doors | {name}) if oc == "open" else (self.doors - {name})
                 io(t="car", doors=sorted(self.doors))
-            case ["light", ("park" | "low" | "high" | "fog" | "brake" | "reverse") as name, ("on" | "off") as oc]:
+            case ["light", ("park" | "low" | "high" | "fog" | "brake" | "reverse" | "dome") as name, ("on" | "off") as oc]:
                 io(t="car", lights={name: oc == "on"})
             case ["turn", ("left" | "right" | "hazard" | "off") as way]:
                 io(t="car", lights={"turn_l": way in ("left", "hazard"), "turn_r": way in ("right", "hazard")})

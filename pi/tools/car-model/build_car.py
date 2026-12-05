@@ -30,7 +30,9 @@ add a suffix: "door_fl.glass", "door_fl.001"; a name starting with a part's, lik
 Lamps that light up on the Car page are parts of their own, by object name:
   beam_l/_r (headlights: low and high beam), parking_l/_r, signal_l/_r (front turn signals),
   fog_l/_r, and anything ending in "_lamp": brake_l_lamp / brake_r_lamp (tail, brake and rear
-  turn signal), reverse_l_lamp / reverse_r_lamp, liftgate_brake_lamp (the third brake light).
+  turn signal), reverse_l_lamp / reverse_r_lamp, liftgate_brake_lamp (the third brake light),
+  and the interior lamps (map_lamp_l, passenger_dome_lamp, trunk_dome_lamp: any *_lamp or
+  *_lamp_l/_r whose name has map, dome, cargo or trunk in it).
 A lamp whose name starts with a moving part's ("liftgate_brake_lamp") swings with it. The rear
 lenses brake_l/_r and reverse_l/_r are parts too. beam_l_ring / beam_r_ring (or _circ) mark where each
 headlight's beam leaves the lamp (a ring round the lens): the beam starts there, at its size; the
@@ -115,7 +117,7 @@ def named_part(node):
     """A part from a Blender object name: "door_fl", "door_fl.glass", "hood.001", "liftgate_glass",
     a lamp ("beam_l", "brake_l_lamp", "liftgate_brake_lamp"), or "liftgate_glass_hinge" (-> glass)."""
     base = node.split(".")[0].lower()
-    if base.endswith("_lamp") or FRONT_LAMP.match(base) or LENS.match(base) or RING.match(base):
+    if re.search(r"_lamp(_[lr])?$", base) or FRONT_LAMP.match(base) or LENS.match(base) or RING.match(base):
         return base
     base = ALIASES.get(base, base)
     if base in PARTS:

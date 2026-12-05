@@ -20,8 +20,9 @@ DOORS = ("fl", "fr", "rl", "rr", "liftgate", "glass", "hood")
 WHEELS = ("fl", "fr", "rl", "rr")
 # Lights, as the car reports them (GEM on MS-CAN; brake maybe HS-CAN or a wired input): parking
 # lamps, low and high beam, fogs, brake, reverse, and the turn signals (on while the stalk or
-# hazards are on; the shell does the flashing). Hazards = both turn signals.
-LIGHTS = ("park", "low", "high", "fog", "brake", "reverse", "turn_l", "turn_r")
+# hazards are on; the shell does the flashing). Hazards = both turn signals. dome: the interior
+# lights are on (from the GEM on MS-CAN if it's there, else a wired I/O node input).
+LIGHTS = ("park", "low", "high", "fog", "brake", "reverse", "turn_l", "turn_r", "dome")
 
 
 @dataclass
