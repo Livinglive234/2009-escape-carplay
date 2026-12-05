@@ -11,8 +11,14 @@ that shows it on the integrated screen. The factory nav radio has no camera inpu
 camera goes through the Pi.
 
 - **Video in:** the splitter's spare output into a USB composite capture stick on the Pi.
-- **Camera page:** the Camera button on the Pi home screen opens it full screen; Back returns
-  home. No steering-wheel mapping and no reverse trigger.
+- **Camera page:** built (the `reverse` page): a tap on the rear plate of the Car page opens it
+  at any time; Back closes it. **Reverse trigger:** reverse engaged while the Car page is open
+  opens it (on other screens nothing happens); opened by reverse, it closes when reverse is
+  released, otherwise it stays until Back. The view spins to the car's front, flies through and
+  out the back, then the camera fades in (~1.75 s), and reverses the same way. No guide lines
+  (the camera draws its own). No steering-wheel mapping.
+- **Still to do:** a real capture stick (untested; the sim shows "No rear camera"), the reverse
+  signal from CAN (§14 open questions; fakes only until then), and a Camera button on Home.
 - **Limit:** only available once the Pi has booted. The mirror covers the rest.
 
 **Keep free in the current build:** one port on the powered hub.

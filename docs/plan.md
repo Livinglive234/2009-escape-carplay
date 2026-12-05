@@ -917,9 +917,17 @@ the Settings page.
   circumference, about 2.2 m for 235/70R16) and a **road texture scrolls** under the car at the
   same rate, so tyres and road stay in step. Eases to a stop with the car. Speed from MS-CAN
   (`CarSpeed`), already in glue.
+- **Reverse:** reverse engaged while the Car page is open sweeps into the rear camera
+  ([future.md](future.md#rear-camera-on-the-screen)); a tap on the rear plate opens it any time.
+- **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); a tap on a tyre
+  shows its pressure for 5 s (low tyres show theirs anyway).
 - **Lights on the model:** the lenses glow for what is on: **headlights / parking lights**, **turn
   signals and hazards** (blinking in time with the car's flasher, not a timer of our own),
-  **brake lights**, **reverse light**, fogs if fitted. Lights, signals and reverse from the GEM on
+  **brake lights**, **reverse light**, fogs if fitted. Modes as on this car: parking, low and high
+  light the parking lamps, rear lamps and front signals at a low level; turn signals flash
+  between full and that level (the brake lamps are the rear signals); braking goes full plus the
+  third brake light; fogs only with parking or low. Headlights throw a beam (low dipped, high
+  level and longer), with light bloom. Lights, signals and reverse from the GEM on
   MS-CAN (the Maestro shows the data is there). **Brake** may be on HS-CAN only: then read it via
   the OBD-port adapter, or wire the brake-switch signal to an I/O node input.
 - **Model:** DMI's "Ford Escape Hybrid 2008" (41k faces, fine on a Pi 5), cut into body, doors,
