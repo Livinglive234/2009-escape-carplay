@@ -909,9 +909,24 @@ the Settings page.
   **sweeps smoothly around the car** to that door and the door swings open on the model; it
   sweeps back when it closes. Several open: frame them all. Tesla-like: a continuous camera
   orbit with easing, never a cut.
+- **Liftgate vs liftgate glass:** the GEM has a separate ajar switch for each. If MS-CAN carries
+  them as separate signals (to confirm in the logging session: open the glass, then the gate),
+  the model opens the **glass alone** (hinged at its top edge) or the **whole liftgate**. If only
+  one "liftgate ajar" signal is sent, the whole gate opens for either.
+- **Rolling road:** while driving, the tyres **turn at the car's real speed** (speed ÷ tyre
+  circumference, about 2.2 m for 235/70R16) and a **road texture scrolls** under the car at the
+  same rate, so tyres and road stay in step. Eases to a stop with the car. Speed from MS-CAN
+  (`CarSpeed`), already in glue.
+- **Lights on the model:** the lenses glow for what is on: **headlights / parking lights**, **turn
+  signals and hazards** (blinking in time with the car's flasher, not a timer of our own),
+  **brake lights**, **reverse light**, fogs if fitted. Lights, signals and reverse from the GEM on
+  MS-CAN (the Maestro shows the data is there). **Brake** may be on HS-CAN only: then read it via
+  the OBD-port adapter, or wire the brake-switch signal to an I/O node input.
 - **Model:** DMI's "Ford Escape Hybrid 2008" (41k faces, fine on a Pi 5), cut into body, doors,
   liftgate, hood and tyres with their hinges by `pi/tools/car-model/convert3ds.py`, loaded by the
-  shell from `/data/escapi/car/`. Its licence forbids redistribution (the Sketchfab "CC BY"
+  shell from `/data/escapi/car/`, edited in Blender (`build_car.py --own-cabin`). Each lamp lens
+  (headlights, tail/brake, turn signals, reverse) and the liftgate glass are cut as **parts of
+  their own**, so the shell can light or open them. Its licence forbids redistribution (the Sketchfab "CC BY"
   label doesn't match the original readme), so it is **never committed**; without it the page
   uses a stand-in. A LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
 
@@ -956,6 +971,8 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Which module drives the top display; which ACM frames carry its text | FORScan module list, MS-CAN logging | Top display |
 | Does the top display show the iPod's track title? | Real iPod on SYNC | Simple cases without the gateway |
 | Maestro's MS-CAN requests for TPMS and gauges; door, lock, speed and RAP frames | Log with the Kenwood + Maestro installed, each screen up, doors and locks worked | Car screen, gauges, RAP |
+| Liftgate glass and liftgate as separate MS-CAN signals? | Log while opening the glass, then the gate | Glass-only opening on the Car screen |
+| Light, turn-signal, hazard, reverse and brake states: which frames, which bus | Log while working each light; brake pedal pressed and released | Lights on the model |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |
