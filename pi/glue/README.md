@@ -31,6 +31,9 @@ Car page commands in the fakes (terminal 1): `speed <mph>`, `pedal <0-100>`,
 `gauge <name> <value>` (e.g. `gauge light_pct 20`), `light park|low|high|fog|brake|reverse|dome
 on|off`, `turn left|right|hazard|off`, `door fl|fr|rl|rr|liftgate|glass|hood open|close`,
 `tpms <fl> <fr> <rl> <rr>`, `dtc <code> [stored|pending|permanent] [mil]`, `dtc none`.
+Wi-Fi and desktop: `wifi saved <ssid> [auto]`, `wifi range <ssid> <signal>|off`,
+`wifi forget <ssid>` (glue reads them from `wifi.json`, standing in for NetworkManager), and
+`desktop logout` (the sim's desktop session is `glue.fakes.desktop`).
 
 To try it with the real shell instead of the text stand-in (`python3 -m glue.fakes.shell`), see
 `pi/shell/README.md`.

@@ -3,10 +3,14 @@
 Shell -> glue: hello, ready, button {name}, phone {action, address}, ford-boot-done,
                sync-screen {on, screen}, music {title, artist, album, duration_ms,
                position_ms, playing}, setting {name, value},
-               volume-set {main | nav | siri}, volume-level {level} (from the capture)
+               volume-set {main | nav | siri}, volume-level {level} (from the capture),
+               wifi {action: scan|connect|disconnect|forget, uuid},
+               desktop {action: status|set|unlock|change, code, new}
 Glue -> shell: page {name}, overlay {on}, status {...}, phones {...}, music-key {key},
                music-pause, settings {values, nav_available, version},
-               volume {level, max, call, nav, siri} (open / refresh the volume popup)
+               volume {level, max, call, nav, siri} (open / refresh the volume popup),
+               wifi {networks, scanning, busy, error, ip},
+               desktop {passcode_set, error, locked_for, ok}
 """
 
 from __future__ import annotations
@@ -48,6 +52,8 @@ class Shell:
         self.on_setting: Optional[Callable[[dict], None]] = None
         self.on_dtc: Optional[Callable[[dict], None]] = None
         self.on_volume: Optional[Callable[[dict], None]] = None
+        self.on_wifi: Optional[Callable[[dict], None]] = None
+        self.on_desktop: Optional[Callable[[dict], None]] = None
         self._writer: Optional[asyncio.StreamWriter] = None
         self.ready = False
         self.last: dict[str, dict] = {}       # last message of each type, replayed on connect
@@ -100,6 +106,10 @@ class Shell:
             self.on_setting(msg)
         elif t == "dtc" and self.on_dtc:
             self.on_dtc(msg)
+        elif t == "wifi" and self.on_wifi:
+            self.on_wifi(msg)
+        elif t == "desktop" and self.on_desktop:
+            self.on_desktop(msg)
         elif t in ("volume-set", "volume-level") and self.on_volume:
             self.on_volume(msg)
         for ev in shell_events(msg, self.now()):

@@ -59,6 +59,16 @@ Rectangle {
                          text: "Gauges"; onClicked: glue.button("gauges") }
             FordButton { Layout.fillWidth: true; Layout.fillHeight: true
                          text: "Settings"; onClicked: glue.button("settings") }
+            FordButton {
+                // the desktop: parked only (glue checks too)
+                readonly property bool parked: !(glue.car.speed_mph >= 1)
+                Layout.fillWidth: true; Layout.fillHeight: true
+                enabled: parked
+                text: parked ? "Desktop" : "Desktop\n(park first)"
+                onClicked: glue.button("desktop")
+            }
+            FordButton { Layout.fillWidth: true; Layout.fillHeight: true
+                         text: "Wi-Fi"; onClicked: glue.button("wifi") }
         }
     }
 }

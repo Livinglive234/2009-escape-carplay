@@ -15,7 +15,8 @@ from typing import Optional, Sequence
 
 log = logging.getLogger(__name__)
 
-APP_IDS = {"carplay": "fastcarplay", "shell": "escapi-shell"}
+APP_IDS = {"carplay": "fastcarplay", "shell": "escapi-shell",
+           "desktop": "wlroots"}      # the nested labwc's window (wlroots' Wayland backend)
 
 
 class Compositor:

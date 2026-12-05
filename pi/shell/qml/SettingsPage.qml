@@ -95,6 +95,15 @@ Rectangle {
                     on: glue.settings.reverse_any_screen === true
                     onToggled: glue.setSetting("reverse_any_screen", !on)
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    FordButton { text: "Wi-Fi"; Layout.fillWidth: true; implicitHeight: 48
+                                 onClicked: glue.button("wifi") }
+                    FordButton { text: "Desktop passcode"; Layout.fillWidth: true; implicitHeight: 48
+                                 enabled: glue.desktop.passcode_set === true
+                                 onClicked: passcodeChange.active = true }
+                }
                 SettingRow {
                     label: "Night colors"
                     detail: "Until the headlight signal is read from the car"
@@ -110,5 +119,14 @@ Rectangle {
             text: "EscaPi " + (glue.version !== "" ? glue.version : "")
             color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
         }
+    }
+
+    // change the desktop passcode (current, new, again), over the page
+    Loader {
+        id: passcodeChange
+        anchors.fill: parent
+        active: false
+        sourceComponent: DesktopLockPage { mode: "change"; onDone: closer.start() }
+        Timer { id: closer; interval: 1200; onTriggered: passcodeChange.active = false }
     }
 }

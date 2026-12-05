@@ -35,6 +35,14 @@ libswresample-dev
 golang-go
 raspberrypi-kernel-headers
 dkms
+# Wi-Fi (NetworkManager; glue keeps every Wi-Fi connection off autoconnect)
+network-manager
+# The desktop session (plan §3): a nested labwc with a panel, terminal and browser
+waybar
+swaybg
+foot
+chromium
+openssh-client
 # Audio
 pipewire
 pipewire-pulse

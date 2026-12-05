@@ -58,6 +58,9 @@ qt_add_qml_module(shell
         qml/ReversePage.qml
         qml/PerformancePage.qml
         qml/CodesPage.qml
+        qml/WifiPage.qml
+        qml/DesktopLockPage.qml
+        qml/DesktopPage.qml
         qml/DtcNames.js
     RESOURCES
         qml/beam.vert

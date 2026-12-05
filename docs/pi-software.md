@@ -146,13 +146,18 @@ the key pipe.
   phones: [{address, name, autoconnect, inrange, connected}] in priority order}, `status` {phone, source,
   call…}.
 - Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music` {title, artist, album, duration_ms, position_ms, playing}, `ford-boot-done`,
-  `dtc` {action: read|clear|ignore|unignore, code}. Car page buttons (`button` names):
+  `dtc` {action: read|clear|ignore|unignore, code}. `wifi` {action: scan|connect|disconnect|forget, uuid};
+  `desktop` {action: status|set|unlock|change, code, new}. Buttons `desktop`,
+  `leave-desktop-lock`. Car page buttons (`button` names):
   `rear-camera` (plate tap), `leave-reverse`, `leave-performance`, `dismiss-door-warning`.
 - Glue → shell, car: `car` snapshot {doors, tpms, `speed_mph`, `lights` {park, low, high, fog,
   brake, reverse, turn_l, turn_r, dome}, `gauges` {coolant_f, intake_f, ambient_f, volts,
   pedal_pct, assist_kw, light_pct, …}, `dtcs`, `mil`, `dtc_ignored`}; `dtc-result` {action:
   clear, code, ok, refused} (refused: the module said no, use Clear all) or {action: read, ok,
-  count}. Settings include `reverse_any_screen`. Units are US (mph, °F, psi); `obd.py`
+  count}. Settings include `reverse_any_screen`. `wifi` {networks [{name, uuid, ssid, signal, secure,
+  active}] (saved and in range), scanning, busy, error, ip}; `desktop` {passcode_set,
+  locked_for, error, ok}. Pages `wifi`, `desktop-lock`, `desktop` (the desktop session has the
+  screen; glue focuses its window). Units are US (mph, °F, psi); `obd.py`
   converts the PCM's metric values as they are read.
 
 **ipod client (Unix socket `/run/glue/ipod.sock`, glue is the server):** glue → client `track`

@@ -83,6 +83,12 @@ void GlueClient::onLine(const QByteArray &line)
     } else if (t == "car") {
         m_car = msg.toVariantMap();
         emit carChanged();
+    } else if (t == "wifi") {
+        m_wifi = msg.toVariantMap();
+        emit wifiChanged();
+    } else if (t == "desktop") {
+        m_desktop = msg.toVariantMap();
+        emit desktopChanged();
     } else if (t == "volume") {
         emit volume(msg.toVariantMap());
     } else if (t == "dtc-result") {
@@ -158,6 +164,16 @@ void GlueClient::setSetting(const QString &name, bool value)
 void GlueClient::dtc(const QString &action, const QString &code)
 {
     send({{"t", "dtc"}, {"action", action}, {"code", code}});
+}
+
+void GlueClient::wifiAction(const QString &action, const QString &uuid)
+{
+    send({{"t", "wifi"}, {"action", action}, {"uuid", uuid}});
+}
+
+void GlueClient::desktopAction(const QString &action, const QString &code, const QString &newCode)
+{
+    send({{"t", "desktop"}, {"action", action}, {"code", code}, {"new", newCode}});
 }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }

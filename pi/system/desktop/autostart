@@ -1,0 +1,3 @@
+# The desktop session's start-up: a background and the panel.
+swaybg -c '#1b2a3e' >/dev/null 2>&1 &
+waybar -c /etc/escapi/desktop/waybar.jsonc -s /etc/escapi/desktop/waybar.css >/dev/null 2>&1 &

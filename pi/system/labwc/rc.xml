@@ -33,5 +33,9 @@
       <action name="ToggleAlwaysOnTop" />
       <action name="MoveTo" x="140" y="300" />
     </windowRule>
+    <!-- The desktop session (a nested labwc, see pi/system/desktop): fullscreen -->
+    <windowRule identifier="wlroots" serverDecoration="no">
+      <action name="ToggleFullscreen" />
+    </windowRule>
   </windowRules>
 </labwc_config>

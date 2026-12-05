@@ -166,25 +166,30 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 
 ### Wi-Fi and a desktop on the screen
 
-**Wi-Fi page** (Settings → Wi-Fi): scan, join (password on an on-screen keyboard), forget,
-saved networks in priority order, signal and IP shown. Glue drives **NetworkManager** (`nmcli`,
-already the Raspberry Pi OS default); the shell only shows and asks. The Pi's own Wi-Fi radio is
-separate from the CarPlay dongle's, so joining a network never touches CarPlay. Uses: a phone
-hotspot or home Wi-Fi in the driveway for updates, SSH and Tailscale.
+**Wi-Fi page** (Home → Wi-Fi, or Settings): the **saved networks that are in range**, each with
+Connect / Disconnect and Forget, signal and the Pi's IP. **EscaPi never joins Wi-Fi on its
+own:** glue keeps every saved Wi-Fi connection at `connection.autoconnect no` in
+NetworkManager (at start, on every refresh, every minute and when the desktop logs out, so a
+network added from the desktop is caught too). New networks are added from the desktop
+(`nmtui`, or the panel's Wi-Fi button). The Pi's Wi-Fi radio is separate from the CarPlay
+dongle's, so this never touches CarPlay.
 
-**Desktop** (a Home button, **parked only**: speed 0 and in Park if known, closes when the car
-moves off): the shell hides and a small desktop takes the screen, inside the same labwc session,
-on its own workspace so CarPlay and our screens are untouched behind it.
-- **Apps:** a terminal (foot) for SSH, a browser (Chromium) for the Proxmox web UI and other
-  dashboards, maybe a remote-desktop client later. Tailscale on the Pi reaches home machines.
-- **Input:** touch, an **on-screen keyboard** (wvkbd, shown when a text field is focused or by a
-  button) and any Bluetooth keyboard paired in Settings.
-- **Panel:** a thin bar with the app buttons, the keyboard toggle and **Back to EscaPi**.
-- A phone call or reverse brings our screens back over it, as for any page.
-- Nested instead of a workspace (a second labwc in a window) is the fallback if workspace
-  switching fights FastCarPlay's full-screen window.
-- **Security:** SSH keys stay on the Pi (passphrase-protected); no saved passwords in the
-  browser by default; the desktop asks for a PIN on entry (Settings).
+**Desktop**, like SteamOS's desktop mode, for when a keyboard and mouse are plugged in:
+- **Home → Desktop**, parked only (under 1 mph and not in reverse). A **4-8 digit passcode**
+  first, set the first time (entered twice) and changeable in Settings. glue keeps only a
+  salted PBKDF2 hash (`/data/glue/desktop.json`, mode 600); 5 wrong tries lock the keypad for
+  60 s, doubling each time. Forgotten: delete that file over SSH.
+- The session is a **nested labwc** (`labwc -C /etc/escapi/desktop`, config in
+  `pi/system/desktop/`) in its own window, made fullscreen by EscaPi's labwc. A panel with
+  Terminal (foot, for SSH), Browser (Chromium, for the Proxmox web UI), Wi-Fi (nmtui), the open
+  windows, the clock and **Log out**; the same on right-click.
+- **Log out** ends the session and glue brings Home back.
+- **The car moving off** (1 mph or more) **or reverse**: the shell takes the screen at once and
+  glue logs the session out behind it (SIGTERM to its whole process group, SIGKILL after 3 s),
+  closing everything it started.
+- A phone call doesn't take the screen from the desktop (it's still heard).
+- No on-screen keyboard: it's for when a keyboard is plugged in. Tailscale on the Pi reaches
+  home machines.
 
 ---
 
@@ -1100,7 +1105,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Ambient light level (the automatic-headlamp light sensor) | Log MS-CAN at dusk and with the sensor covered; else wire the sensor to an I/O node input | Road lighting on the Car page |
 | Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
 | Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
-| Desktop: labwc workspace switching with FastCarPlay full screen, or a nested labwc? Chromium and the keyboard on the 800x480 panel usable? | Try on the Pi | Desktop |
+| Desktop: does the nested labwc go fullscreen and take focus over FastCarPlay's window? Chromium usable at 800x480? | Try on the Pi | Desktop |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |

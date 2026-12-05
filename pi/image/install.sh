@@ -43,6 +43,10 @@ inst "$SYS/sudoers-escapi" /etc/sudoers.d/escapi 440
 # compositor, audio, udev
 inst "$SYS/labwc/rc.xml" "/home/$USER_NAME/.config/labwc/rc.xml"
 inst "$SYS/labwc/autostart" "/home/$USER_NAME/.config/labwc/autostart" 755
+# the desktop session (plan §3): a nested labwc's config, read with `labwc -C`
+for f in rc.xml menu.xml autostart waybar.jsonc waybar.css; do
+    inst "$SYS/desktop/$f" "/etc/escapi/desktop/$f"
+done
 inst "$SYS/wireplumber/51-escapi.conf" \
      "/home/$USER_NAME/.config/wireplumber/wireplumber.conf.d/51-escapi.conf"
 inst "$SYS/network/80-escapi-can0.network" /etc/systemd/network/80-escapi-can0.network

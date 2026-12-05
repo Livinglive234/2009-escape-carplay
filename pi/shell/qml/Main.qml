@@ -32,6 +32,9 @@ Window {
                 case "reverse": return "ReversePage.qml"
                 case "performance": return "PerformancePage.qml"
                 case "codes": return "CodesPage.qml"
+                case "wifi": return "WifiPage.qml"
+                case "desktop-lock": return "DesktopLockPage.qml"
+                case "desktop": return "DesktopPage.qml"
                 default: return "HomePage.qml"
                 }
             }

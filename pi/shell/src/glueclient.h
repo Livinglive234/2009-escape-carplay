@@ -26,6 +26,11 @@ class GlueClient : public QObject
     Q_PROPERTY(QString version READ version NOTIFY settingsChanged)
     // The car: {doors: [...], speed_mph, tpms: {fl: {psi, temp_f}}, locked, gauges: {...}}
     Q_PROPERTY(QVariantMap car READ car NOTIFY carChanged)
+    // Wi-Fi page: {networks: [{name, uuid, ssid, signal, secure, active}] or null while scanning,
+    // scanning, busy (uuid), error, ip}
+    Q_PROPERTY(QVariantMap wifi READ wifi NOTIFY wifiChanged)
+    // Desktop passcode: {passcode_set, locked_for, error, ok}
+    Q_PROPERTY(QVariantMap desktop READ desktop NOTIFY desktopChanged)
 
 public:
     explicit GlueClient(const QString &path, QObject *parent = nullptr);
@@ -43,6 +48,8 @@ public:
     bool navAvailable() const { return m_navAvailable; }
     QString version() const { return m_version; }
     QVariantMap car() const { return m_car; }
+    QVariantMap wifi() const { return m_wifi; }
+    QVariantMap desktop() const { return m_desktop; }
 
     // Shell -> glue
     Q_INVOKABLE void ready();                       // first full frame rendered
@@ -56,6 +63,11 @@ public:
     Q_INVOKABLE void setSetting(const QString &name, bool value);
     // Trouble codes: action read | clear | ignore | unignore; code like "P0420", or "" for all
     Q_INVOKABLE void dtc(const QString &action, const QString &code = QString());
+    // Wi-Fi: scan | connect | disconnect | forget (a saved connection's uuid)
+    Q_INVOKABLE void wifiAction(const QString &action, const QString &uuid = QString());
+    // Desktop passcode: status | set | unlock | change (code = current, newCode for change)
+    Q_INVOKABLE void desktopAction(const QString &action, const QString &code = QString(),
+                                   const QString &newCode = QString());
     Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
     Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)
@@ -70,6 +82,8 @@ signals:
     void phonesChanged();
     void settingsChanged();
     void carChanged();
+    void wifiChanged();
+    void desktopChanged();
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
     // The radio's volume changed on our screens: {level, max, call, nav, siri}
@@ -99,4 +113,6 @@ private:
     bool m_navAvailable = false;
     QString m_version;
     QVariantMap m_car;
+    QVariantMap m_wifi;
+    QVariantMap m_desktop;
 };

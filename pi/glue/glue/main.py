@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import subprocess
+import sys
 from dataclasses import asdict
 
 from . import state
@@ -24,6 +25,8 @@ from .links.shell import Shell
 from .phones import PhonePolicy, PhoneStore
 from .store import load_json, save_json
 from .volume import Volume
+from .wifi import FakeNm, Nmcli, Wifi
+from .desktop import DesktopSession, Passcode, valid_code
 from . import candecode
 from .obd import ObdCan, ObdPoller
 from .vehicle import Vehicle
@@ -49,6 +52,11 @@ DEFAULTS = {
     "version": "dev",                     # set by the image build
     "poweroff_command": ["systemctl", "poweroff"],
     "focus_command": ["wlrctl", "toplevel", "focus"],
+    "wifi_device": "wlan0",
+    "wifi_fake": None,                    # sim: a JSON file standing in for NetworkManager
+    "desktop_store": "/data/glue/desktop.json",
+    # the desktop session: a nested labwc with its own config (pi/system/desktop)
+    "desktop_command": ["labwc", "-C", "/etc/escapi/desktop"],
     "tick": 0.1,
 }
 
@@ -65,6 +73,9 @@ def sim_config(run_dir: str) -> dict:
             "settings_store": os.path.join(run_dir, "settings.json"),
             "volume_store": os.path.join(run_dir, "volume.json"),
             "focus_command": None,
+            "wifi_fake": os.path.join(run_dir, "wifi.json"),
+            "desktop_store": os.path.join(run_dir, "desktop.json"),
+            "desktop_command": [sys.executable, "-m", "glue.fakes.desktop", run_dir],
             "poweroff_command": None}
 
 
@@ -100,6 +111,13 @@ class Glue:
         self.shell.on_dtc = self._dtc
         self._saved_ignored = saved.get("dtc_ignored")
         self.shell.on_volume = self._shell_volume
+        nm = FakeNm(cfg["wifi_fake"]) if cfg["wifi_fake"] else Nmcli(device=cfg["wifi_device"])
+        self.wifi = Wifi(nm, lambda **f: self.shell.send("wifi", **f))
+        self.shell.on_wifi = lambda msg: self.loop.create_task(self.wifi.action(msg))
+        self.passcode = Passcode(cfg["desktop_store"])
+        self.desktop = DesktopSession(cfg["desktop_command"], self._desktop_ended)
+        self.shell.on_desktop = self._desktop_msg
+        self._desktop_status()
         self.volume = Volume(max_level=cfg["volume_max"])
         self.volume.load(load_json(cfg["volume_store"], {}))
         self.io.listeners.append(self._io_msg)
@@ -242,6 +260,47 @@ class Glue:
     def _dtc_result(self, result: dict) -> None:
         self.shell.send("dtc-result", **result)
 
+    # --- the desktop (plan §3) ---
+
+    def _desktop_status(self, **extra) -> None:
+        self.shell.send("desktop", passcode_set=self.passcode.is_set,
+                        locked_for=round(self.passcode.locked_for(self.now())), **extra)
+
+    def _desktop_msg(self, msg: dict) -> None:
+        """From the passcode page: set it (first use), unlock, or change it (Settings)."""
+        action, code, now = msg.get("action"), msg.get("code"), self.now()
+        if action == "set" and not self.passcode.is_set:
+            if not valid_code(code):
+                return self._desktop_status(error="The passcode is 4 to 8 digits")
+            self.passcode.set(code)
+            log.info("desktop passcode set")
+            self._desktop_status(ok=True)
+            self.emit(state.DesktopUnlocked())
+        elif action == "unlock":
+            if self.passcode.check(code, now):
+                self._desktop_status(ok=True)
+                self.emit(state.DesktopUnlocked())
+            else:
+                locked = self.passcode.locked_for(now)
+                self._desktop_status(error=f"Locked for {round(locked)} s" if locked
+                                     else "Wrong passcode")
+        elif action == "change":
+            new = msg.get("new")
+            if not self.passcode.check(code, now):
+                return self._desktop_status(error="Wrong passcode")
+            if not valid_code(new):
+                return self._desktop_status(error="The passcode is 4 to 8 digits")
+            self.passcode.set(new)
+            log.info("desktop passcode changed")
+            self._desktop_status(ok=True)
+        else:
+            self._desktop_status()
+
+    def _desktop_ended(self) -> None:
+        self.emit(state.DesktopEnded())
+        # anything added from the desktop stays off autoconnect, and the list is fresh
+        self.loop.create_task(self.wifi.refresh(rescan=False))
+
     def _save_settings(self) -> None:
         try:
             save_json(self.cfg["settings_store"],
@@ -325,7 +384,7 @@ class Glue:
 
     async def run(self) -> None:
         tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self.obd.run(), self.obd_can.run(),
-                 self._ticks(),
+                 self.wifi.run(), self._ticks(),
                  self._events()]
         await asyncio.gather(*tasks)
 
@@ -391,7 +450,12 @@ class Glue:
                 self.shell.send("overlay", on=on)
             case state.EndRap():
                 self.io.send("rap-end")
+            case state.StartDesktop():
+                self.desktop.start()
+            case state.StopDesktop():
+                self.desktop.stop()
             case state.Shutdown():
+                self.desktop.stop()
                 self.io.send("shutdown-ok")
                 if self.cfg["poweroff_command"]:
                     subprocess.Popen(self.cfg["poweroff_command"])

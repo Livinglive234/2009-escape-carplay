@@ -24,6 +24,8 @@ I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood ope
               ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
+Wi-Fi:        wifi saved <ssid> [auto]   wifi range <ssid> <signal>|off   wifi forget <ssid>
+desktop:      desktop logout   (the desktop session's Log out)
 gateway:      gw select on|off   (direct source select, enables the nav setting)
 other:        state   help   quit"""
 
@@ -283,8 +285,46 @@ class Fakes:
             case [kind, ("start" | "stop") as s] if kind in ("call", "nav", "siri"):
                 code = {"call": 4, "nav": 6, "siri": 8}[kind] + (s == "stop")
                 fcp(event="audio", kind=kind, start=s == "start", code=code)
+            case ["wifi", *rest]:
+                self._wifi(rest)
+            case ["desktop", "logout"]:
+                path = os.path.join(self.dir, "desktop.in")
+                try:
+                    fd = os.open(path, os.O_WRONLY | os.O_NONBLOCK)
+                    os.write(fd, b"logout\n")
+                    os.close(fd)
+                except OSError:
+                    print("? no desktop running")
             case _:
                 print("? unknown; type help")
+
+    def _wifi(self, w: list) -> None:
+        """The sim's NetworkManager (glue reads wifi.json, see glue/wifi.py FakeNm)."""
+        path = os.path.join(self.dir, "wifi.json")
+        try:
+            with open(path) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = {"saved": [], "range": {}, "active": None}
+        match w:
+            case ["saved", ssid, *auto]:
+                if not any(c["ssid"] == ssid for c in d["saved"]):
+                    d["saved"].append({"name": ssid, "ssid": ssid, "uuid": "uuid-" + ssid,
+                                       "autoconnect": auto == ["auto"]})
+            case ["range", ssid, "off"]:
+                d["range"].pop(ssid, None)
+                if d.get("active") == "uuid-" + ssid:
+                    d["active"] = None
+            case ["range", ssid, signal]:
+                d["range"][ssid] = int(signal)
+            case ["forget", ssid]:
+                d["saved"] = [c for c in d["saved"] if c["ssid"] != ssid]
+            case _:
+                print("? wifi saved <ssid> [auto] | wifi range <ssid> <signal>|off | wifi forget <ssid>")
+                return
+        with open(path, "w") as f:
+            json.dump(d, f, indent=1)
+        print(f"wifi: {len(d['saved'])} saved, in range {d['range']}")
 
     def _status(self) -> dict:
         if not self.phone:

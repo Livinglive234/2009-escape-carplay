@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Right-click on the desktop -->
+<openbox_menu>
+  <menu id="root-menu" label="">
+    <item label="Terminal"><action name="Execute" command="foot" /></item>
+    <item label="Browser"><action name="Execute" command="chromium --ozone-platform=wayland" /></item>
+    <item label="Wi-Fi networks"><action name="Execute" command="foot nmtui" /></item>
+    <separator />
+    <item label="Log out (back to EscaPi)"><action name="Exit" /></item>
+  </menu>
+</openbox_menu>

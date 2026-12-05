@@ -33,7 +33,11 @@ DOOR_WARNING = "door-warning"
 CODES = "codes"                # trouble codes, opened from the Car page's hood
 PERFORMANCE = "performance"    # brake held + accelerator past 75% on the Car page: the launch screen
 REVERSE = "reverse"            # reverse on the Car page: a fly-through of the car, then the rear camera
-PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES)
+WIFI = "wifi"                  # saved Wi-Fi networks in range: join, leave, forget
+DESKTOP_LOCK = "desktop-lock"  # the desktop's passcode (set on first use)
+DESKTOP = "desktop"            # the desktop session has the screen (the shell shows a stand-in)
+PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES, WIFI)
+PARKED_MPH = 1.0                       # the desktop opens below it and logs out above it
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
 FRONT_DOORS = frozenset({"fl", "fr"})
@@ -159,6 +163,12 @@ class CarSpeed:
     mph: float
 
 @dataclass
+class DesktopUnlocked: pass                 # glue checked the passcode: open the desktop
+
+@dataclass
+class DesktopEnded: pass                    # the desktop session's process ended (log out, crash)
+
+@dataclass
 class KeyOffWaitOver: pass                  # I/O node: the key-off wait is over (or battery low)
 
 @dataclass
@@ -181,7 +191,7 @@ class SetTouch:
 
 @dataclass
 class Focus:
-    window: str                             # carplay | shell
+    window: str                             # carplay | shell | desktop
 
 @dataclass
 class ShowPage:
@@ -215,6 +225,12 @@ class PhoneStatus:                          # to the I/O node: which way a Voice
 
 @dataclass
 class Shutdown: pass
+
+@dataclass
+class StartDesktop: pass
+
+@dataclass
+class StopDesktop: pass                     # log the desktop out now (the car is moving)
 
 @dataclass
 class EndRap: pass                          # to the I/O node: a front door opened during RAP
@@ -258,6 +274,7 @@ class Brain:
     reversing: bool = False
     reverse_from: Optional[tuple] = None        # (display, page) to go back to
     reverse_closes: bool = False                # the camera closes when reverse is released
+    desktop: bool = False                       # the desktop session is running
 
     # -- entry point --
 
@@ -283,6 +300,8 @@ class Brain:
         elif display == PI:
             if self.page == CARPLAY:
                 out += [SetOverlay(False), Focus("carplay")]
+            elif self.page == DESKTOP:
+                out += [SetOverlay(False), ShowPage(DESKTOP), Focus("desktop")]
             else:
                 out += [SetOverlay(False), ShowPage(self.page), Focus("shell")]
             out += [SetTouch("pi"), SetMux("pi")]
@@ -429,6 +448,13 @@ class Brain:
                 self._show(PI, out, CAR)
         elif ev.name == "leave-reverse":
             self._leave_reverse(out)            # stays away until reverse is engaged again
+        elif ev.name == "desktop":
+            # Parked only; the passcode page first (it sets the passcode the first time)
+            if self.display == PI and self.speed_mph < PARKED_MPH and not self.reversing:
+                self._show(PI, out, DESKTOP_LOCK)
+        elif ev.name == "leave-desktop-lock":
+            if self.display == PI and self.page == DESKTOP_LOCK:
+                self._show(PI, out, HOME)
         elif ev.name == "dismiss-door-warning":
             if self.door_warning:
                 self.door_warning_dismissed = True
@@ -448,7 +474,8 @@ class Brain:
         if ev.kind == "call":
             if ev.start:
                 self._cut_in("call", out)
-                if self.settings.call_screen and not (self.display == PI and self.page == CARPLAY):
+                # (not over the desktop: the call is heard, the desktop keeps the screen)
+                if self.settings.call_screen and not (self.display == PI and self.page in (CARPLAY, DESKTOP)):
                     self.call_took_screen = (self.display, self.page)
                     self._show(PI, out, CARPLAY)
             else:
@@ -552,6 +579,8 @@ class Brain:
         screen stays as it is (the mirror shows the camera)."""
         if ev.on and not self.reversing:
             self.reversing = True
+            if self.desktop:
+                self._end_desktop(out)              # out of park: log out, back to the shell
             on_car = self.display == PI and self.page == CAR
             if self.display == BOOTING or not (on_car or self.settings.reverse_any_screen):
                 return
@@ -590,6 +619,10 @@ class Brain:
     def _on_CarSpeed(self, ev, out):
         was_moving = self.speed_mph > MOVING_MPH
         self.speed_mph = ev.mph
+        if self.desktop and ev.mph >= PARKED_MPH:
+            self._end_desktop(out)              # moving: log out now, back to the shell
+        elif self.page == DESKTOP_LOCK and ev.mph >= PARKED_MPH and self.display == PI:
+            self._show(PI, out, HOME)
         if ev.mph < 1.0:
             self.door_warning_dismissed = False     # stopped: warn again on moving off
         if (self.speed_mph > MOVING_MPH) != was_moving:
@@ -613,6 +646,32 @@ class Brain:
             self._show(PI, out, back)
             if back == CARPLAY:
                 self._carplay_audio(out)
+
+    # -- the desktop (plan §3) --
+
+    def _on_DesktopUnlocked(self, ev, out):
+        if self.display == PI and self.page == DESKTOP_LOCK and self.speed_mph < PARKED_MPH \
+                and not self.reversing and not self.desktop:
+            self.desktop = True
+            out.append(StartDesktop())
+            self._show(PI, out, DESKTOP)
+
+    def _on_DesktopEnded(self, ev, out):
+        """Logged out (or it crashed): back to Home, like SteamOS's return to Gaming Mode."""
+        self.desktop = False
+        if self.reverse_from and self.reverse_from[1] == DESKTOP:
+            self.reverse_from = (PI, HOME)
+        if self.call_took_screen and self.call_took_screen[1] == DESKTOP:
+            self.call_took_screen = (PI, HOME)
+        if self.display == PI and self.page == DESKTOP:
+            self._show(PI, out, HOME)
+
+    def _end_desktop(self, out):
+        """The shell takes the screen at once; the session is logged out behind it."""
+        self.desktop = False
+        out.append(StopDesktop())
+        if self.display == PI and self.page == DESKTOP:
+            self._show(PI, out, HOME)
 
     def _on_KeyOffWaitOver(self, ev, out):
         if self.power == KEY_OFF_WAIT:

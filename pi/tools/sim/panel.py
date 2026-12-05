@@ -144,6 +144,17 @@ btn(f, "iPhone cable", () => send("usb apple")); btn(f, "Music stick", () => sen
 f = box("SYNC keys (Pi music player)");
 for (const [l, c] of [["Play","play"],["Pause","pause"],["Play/Pause","toggle"],["Prev","prev"],["Next","next"]]) btn(f, l, () => send(c, "ipod"));
 toggle(f, "SYNC playing", on => send(`playing ${onoff(on)}`, "ipod"));
+
+f = box("Wi-Fi (saved networks)");
+const ssid = text(f, "Home", 10), sig = slider(f, "Signal", 0, 100, 70, () => {});
+btn(f, "Save it", () => send(`wifi saved ${ssid.value}`));
+btn(f, "Save (autoconnect on)", () => send(`wifi saved ${ssid.value} auto`));
+btn(f, "In range", () => send(`wifi range ${ssid.value} ${sig.value}`));
+btn(f, "Out of range", () => send(`wifi range ${ssid.value} off`));
+btn(f, "Forget", () => send(`wifi forget ${ssid.value}`));
+
+f = box("Desktop session");
+btn(f, "Log out", () => send("desktop logout"));
 </script></body></html>
 """
 
