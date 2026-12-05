@@ -73,9 +73,22 @@ Rectangle {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text { text: modelData.ssid + (modelData.secure ? "  🔒" : "")
-                               color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true
-                               font.family: Theme.font; font.pixelSize: Theme.fontSize }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Text { text: modelData.ssid
+                                   color: Theme.text; elide: Text.ElideRight; Layout.maximumWidth: parent.width - 24
+                                   font.family: Theme.font; font.pixelSize: Theme.fontSize }
+                            Item {                          // a padlock, drawn (no emoji font on the Pi)
+                                visible: !!modelData.secure
+                                implicitWidth: 12; implicitHeight: 16
+                                Layout.alignment: Qt.AlignVCenter
+                                Rectangle { x: 2; y: 0; width: 8; height: 10; radius: 4; color: "transparent"
+                                            border.color: Theme.textDim; border.width: 2 }
+                                Rectangle { y: 6; width: 12; height: 10; radius: 2; color: Theme.textDim }
+                            }
+                            Item { Layout.fillWidth: true }
+                        }
                         Text { text: busy ? "Working…" : modelData.active ? "Connected" : "In range"
                                color: modelData.active ? Theme.accent : Theme.textDim
                                font.family: Theme.font; font.pixelSize: 14 }

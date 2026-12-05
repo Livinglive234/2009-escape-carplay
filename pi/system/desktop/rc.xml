@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- The desktop session (plan §3): a nested labwc that glue starts from the passcode page
      (`labwc -C /etc/escapi/desktop`). It opens as one window inside EscaPi's labwc, made
-     fullscreen there by the "wlroots" rule. A normal desktop for keyboard and mouse: the
+     fullscreen there by the "labwc" app_id rule. A normal desktop for keyboard and mouse: the
      default key and mouse bindings, a panel, a menu. Log out (panel or menu) ends it and glue
      brings the shell back; the car moving off ends it too. -->
 <labwc_config>
@@ -9,7 +9,6 @@
     <decoration>server</decoration>
   </core>
   <theme>
-    <name></name>
     <cornerRadius>4</cornerRadius>
   </theme>
   <keyboard>
