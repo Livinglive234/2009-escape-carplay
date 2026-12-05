@@ -20,7 +20,7 @@ Contents:
 11. [CAN logging](#11-can-logging)
 12. [Top display](#12-top-display)
 13. [Power and install](#13-power-and-install)
-14. [Car data: gauges, Car screen, doors, locks](#14-car-data-gauges-car-screen-doors-locks)
+14. [Car data: gauges, Car screen, doors, locks, parking aid](#14-car-data-gauges-car-screen-doors-locks-parking-aid)
 15. [Open questions](#15-open-questions)
 
 ---
@@ -867,7 +867,7 @@ anything. First test in the car: replay one captured frame and see the display c
 
 ---
 
-## 14. Car data: gauges, Car screen, doors, locks
+## 14. Car data: gauges, Car screen, doors, locks, parking aid
 
 ### Where the data comes from
 
@@ -958,6 +958,23 @@ drive the lock actuators with a diagnostic output-control request, so the same r
 I/O node would work. Find it on the bench with FORScan logging, check it can't do anything else,
 then enable the buttons. Only while parked.
 
+### Parking aid (reverse sensing)
+
+The Escape's rear parking aid (four ultrasonic sensors in the rear bumper, run by the parking
+aid module, PAM) beeps faster as an object gets closer. Goal: show **how far each sensor's
+object is**, on the rear camera page and on the Car page model (a colored arc behind each
+sensor, green / yellow / red as it closes in, with the distance in inches or feet).
+
+- **Listen first:** the PAM tells the cluster or ACM what to chime over MS-CAN. That message
+  likely carries a **zone or beep rate**, maybe per sensor, maybe only the closest. Log in
+  reverse with an object moved toward each sensor in turn, near to far.
+- **Ask if needed:** FORScan reads per-sensor distances from the PAM as diagnostic data (PIDs),
+  which suggests the I/O node could request them over MS-CAN the same way, while in reverse
+  only and rate-limited, like the Maestro's TPMS requests.
+- **Show what we get:** per-sensor distances if available; otherwise zones (per sensor or
+  closest only) drawn as arcs without numbers.
+- Only while in reverse (the PAM is active then); the factory chime stays as it is.
+
 ### RAP (retained accessory power)
 
 EscaPi follows the ACM: after key-off the radio stays on (RAP) until a front door opens or about
@@ -987,6 +1004,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Maestro's MS-CAN requests for TPMS and gauges; door, lock, speed and RAP frames | Log with the Kenwood + Maestro installed, each screen up, doors and locks worked | Car screen, gauges, RAP |
 | Liftgate glass and liftgate as separate MS-CAN signals? | Log while opening the glass, then the gate | Glass-only opening on the Car screen |
 | Light, turn-signal, hazard, reverse and brake states: which frames, which bus | Log while working each light; brake pedal pressed and released | Lights on the model |
+| Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
 | Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
