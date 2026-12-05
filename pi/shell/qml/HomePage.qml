@@ -65,8 +65,6 @@ Rectangle {
                 text: parked ? "Desktop" : "Desktop\n(park first)"
                 onClicked: glue.button("desktop")
             }
-            FordButton { Layout.fillWidth: true; Layout.fillHeight: true
-                         text: "Wi-Fi"; onClicked: glue.button("wifi") }
         }
     }
 }
