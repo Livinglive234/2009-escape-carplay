@@ -17,6 +17,7 @@ Rectangle {
         doors: car.doors || []
         tpms: parent.tpms
         lights: car.lights || ({})
+        lightPct: (glue.car.gauges || {}).light_pct !== undefined ? glue.car.gauges.light_pct : null
         speedMph: typeof car.speed_mph === "number" ? car.speed_mph : 0
         // back from the codes, the hood is up from the first frame (then shuts)
         openExtra: Theme.carFromCodes ? ["hood"] : []

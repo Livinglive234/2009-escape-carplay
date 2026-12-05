@@ -20,6 +20,14 @@ Item {
     property real lowPsi: 28
     property var lights: ({})
     property real speedMph: 0              // the car's speed: wheels turn and the road rolls by
+    // How much daylight the car's light sensor sees, 0 (dark) .. 100 (full day); unknown = day.
+    // The road is lit by it, and by the car's own lamps (more visible as it gets dark).
+    property var lightPct: null
+    readonly property real daylight: typeof lightPct === "number" ? Math.max(0, Math.min(1, lightPct / 100)) : 1
+    // where a lamp is in the scene (its part's reference point), or far away if the model has none
+    function lampAt(name) {
+        return carParts.parts.indexOf(name) >= 0 ? carParts.pivot(name) : Qt.vector3d(0, -1e5, 0)
+    }
 
     // Rolling (plan §14): the tires turn at the car's real speed (factory P235/70R16: 28.9 in
     // across, 90.9 in round) and the road scrolls under the car at the same speed. Backward in
@@ -525,6 +533,26 @@ Item {
                     property real travel: root.travel
                     property real shown: root.roadShown
                     property real forward: root.roadForward
+                    // the light on it: the day (light sensor) and the car's lamps where they are
+                    property real daylight: root.daylight
+                    property real head: root.lampLevel("beam_l") > 0 ? 1 : 0
+                    property real high: root.headlamps === "high" ? 1 : 0
+                    property real fog: root.lampLevel("fog_l") > 0 ? 1 : 0
+                    property real tailLv: root.lampLevel("brake_l_lamp")
+                    property real tailRv: root.lampLevel("brake_r_lamp")
+                    property real rev: root.lampLevel("reverse_l_lamp")
+                    property real sigLv: root.lampLevel("signal_l")
+                    property real sigRv: root.lampLevel("signal_r")
+                    property vector3d headL: root.lampAt("beam_l")
+                    property vector3d headR: root.lampAt("beam_r")
+                    property vector3d fogL: root.lampAt("fog_l")
+                    property vector3d fogR: root.lampAt("fog_r")
+                    property vector3d tailL: root.lampAt("brake_l_lamp")
+                    property vector3d tailR: root.lampAt("brake_r_lamp")
+                    property vector3d revL: root.lampAt("reverse_l_lamp")
+                    property vector3d revR: root.lampAt("reverse_r_lamp")
+                    property vector3d sigL: root.lampAt("signal_l")
+                    property vector3d sigR: root.lampAt("signal_r")
                     shadingMode: CustomMaterial.Unshaded
                     vertexShader: "road.vert"
                     fragmentShader: "road.frag"

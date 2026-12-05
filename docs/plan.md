@@ -1005,6 +1005,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Liftgate glass and liftgate as separate MS-CAN signals? | Log while opening the glass, then the gate | Glass-only opening on the Car screen |
 | Light, turn-signal, hazard, reverse and brake states: which frames, which bus | Log while working each light; brake pedal pressed and released | Lights on the model |
 | Electric assist (traction motor power, kW) and accelerator pedal position for the launch screen | OBD: PID 0x49 for the pedal; HV battery current × voltage from the BECM (mode 22) for assist; drive and log | Launch screen |
+| Ambient light level (the automatic-headlamp light sensor) | Log MS-CAN at dusk and with the sensor covered; else wire the sensor to an I/O node input | Road lighting on the Car page |
 | Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
 | Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |

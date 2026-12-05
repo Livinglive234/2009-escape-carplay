@@ -86,6 +86,7 @@ Rectangle {
         width: parent.width * page.split
         doors: car.doors || []
         lights: page.lights
+        lightPct: (glue.car.gauges || {}).light_pct !== undefined ? glue.car.gauges.light_pct : null
         speedMph: page.speed
         showcase: false
         Component.onCompleted: {

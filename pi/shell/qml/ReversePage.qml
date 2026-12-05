@@ -22,6 +22,7 @@ Rectangle {
         doors: car.doors || []
         tpms: car.tpms || ({})
         lights: car.lights || ({})
+        lightPct: (glue.car.gauges || {}).light_pct !== undefined ? glue.car.gauges.light_pct : null
         speedMph: typeof car.speed_mph === "number" ? car.speed_mph : 0
         showcase: false
         opacity: page.showCamera ? 0 : 1
