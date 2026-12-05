@@ -163,6 +163,29 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
   the car (radio installed, ignition on, antenna lead unplugged at the radio: center pin to
   shell of the radio's jack, without shorting them). Fallback: a USB GPS puck under the dash.
 
+
+### Wi-Fi and a desktop on the screen
+
+**Wi-Fi page** (Settings → Wi-Fi): scan, join (password on an on-screen keyboard), forget,
+saved networks in priority order, signal and IP shown. Glue drives **NetworkManager** (`nmcli`,
+already the Raspberry Pi OS default); the shell only shows and asks. The Pi's own Wi-Fi radio is
+separate from the CarPlay dongle's, so joining a network never touches CarPlay. Uses: a phone
+hotspot or home Wi-Fi in the driveway for updates, SSH and Tailscale.
+
+**Desktop** (a Home button, **parked only**: speed 0 and in Park if known, closes when the car
+moves off): the shell hides and a small desktop takes the screen, inside the same labwc session,
+on its own workspace so CarPlay and our screens are untouched behind it.
+- **Apps:** a terminal (foot) for SSH, a browser (Chromium) for the Proxmox web UI and other
+  dashboards, maybe a remote-desktop client later. Tailscale on the Pi reaches home machines.
+- **Input:** touch, an **on-screen keyboard** (wvkbd, shown when a text field is focused or by a
+  button) and any Bluetooth keyboard paired in Settings.
+- **Panel:** a thin bar with the app buttons, the keyboard toggle and **Back to EscaPi**.
+- A phone call or reverse brings our screens back over it, as for any page.
+- Nested instead of a workspace (a second labwc in a window) is the fallback if workspace
+  switching fights FastCarPlay's full-screen window.
+- **Security:** SSH keys stay on the Pi (passphrase-protected); no saved passwords in the
+  browser by default; the desktop asks for a PIN on entry (Settings).
+
 ---
 
 ## 4. I/O node (ESP32-S3)
@@ -1077,6 +1100,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Ambient light level (the automatic-headlamp light sensor) | Log MS-CAN at dusk and with the sensor covered; else wire the sensor to an I/O node input | Road lighting on the Car page |
 | Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
 | Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
+| Desktop: labwc workspace switching with FastCarPlay full screen, or a nested labwc? Chromium and the keyboard on the 800x480 panel usable? | Try on the Pi | Desktop |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |
