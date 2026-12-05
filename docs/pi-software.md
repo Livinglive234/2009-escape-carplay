@@ -180,8 +180,10 @@ colors, button shapes). Native resolution of the panel, no scaling.
   regions against references for each SYNC screen (day/night), and the screen map of the ways
   into SYNC with their touch zones. Reports `sync-screen` to glue; draws the button itself so
   the gating is per frame without a round trip.
-- **Pages:** home, music player (stick library, "Send to SYNC" / "Back to Pi"), phones
-  (priority, autoconnect, switch, forget, pair), pairing, settings, "Factory" button on each.
+- **Pages:** home (tiles: Apple CarPlay / Android Auto, Music, Car, Gauges, Settings, Desktop,
+  Wi-Fi), music player (stick library, "Send to SYNC" / "Back to Pi"), settings (with buttons
+  for Phones, Wi-Fi and the desktop passcode), phones (Settings → Phones: priority,
+  autoconnect, switch, forget, pair), pairing, wifi, "Factory" button on each.
 - **Logos:** the Home button shows the connected phone's Apple CarPlay or Android Auto logo
   (both, dimmed, with no phone), and each phone on the Phones page shows the one it last used.
   The files are trademarks, so they are not in the repo: put `carplay.svg`/`.png` and

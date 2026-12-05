@@ -166,7 +166,7 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 
 ### Wi-Fi and a desktop on the screen
 
-**Wi-Fi page** (Home → Wi-Fi, or Settings): the **saved networks that are in range**, each with
+**Wi-Fi page** (Home → Wi-Fi, or Settings → Wi-Fi): the **saved networks that are in range**, each with
 Connect / Disconnect and Forget, signal and the Pi's IP. **EscaPi never joins Wi-Fi on its
 own:** glue keeps every saved Wi-Fi connection at `connection.autoconnect no` in
 NetworkManager (at start, on every refresh, every minute and when the desktop logs out, so a
@@ -744,7 +744,7 @@ JSON lines back:
   [What shows at start-up](#what-shows-at-start-up)); move on to the next on `device-not-found` or `connect-failed`.
 - **Wired always wins:** a phone in the console port goes to the Carlinkit and takes over.
 
-**Phones page:** paired phones with the connected one and the in-range ones marked; tap to
+**Phones page** (Settings → Phones): paired phones with the connected one and the in-range ones marked; tap to
 connect (switch); reorder priority; autoconnect toggle per phone; forget; pair a new phone with
 on-screen instructions. Big buttons, one tap to switch while driving.
 
