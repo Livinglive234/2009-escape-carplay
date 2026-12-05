@@ -943,6 +943,31 @@ the Settings page.
   label doesn't match the original readme), so it is **never committed**; without it the page
   uses a stand-in. A LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
 
+### Launch screen
+
+From the Car page, the **brake held or tapped with the accelerator past 75%** (any speed) opens
+the performance page; Back is the only way out. Dials for speed, RPM, load and electric assist
+(positive helping, negative regenerating), hybrid battery and accelerator bars, a brake light.
+Stopped, a **0-60 mph timer** arms while the brake is held, starts on release and stops at
+60 mph (interpolated between samples); opened while moving, only the dials show until the car
+stops. The camera swings from the Car page view to the car's front as the dials fade in, sits low
+by the rear-right tire once moving, and looks down from the rear right at 60.
+
+### Trouble codes
+
+Engine computer codes on the Car page, over the OBD-port adapter:
+- **Read:** stored (mode 03), pending (07) and permanent (0A) codes and the check engine light
+  (mode 01 PID 01), every minute while the car is on and on Scan.
+- **Car page:** the hood (the car has no hood sensor, so it's free for this) pulses orange while
+  there are codes; with the check engine light on it's solid orange and the view turns to it,
+  as for a low tire. Tapping the hood opens it, moves the view over the engine bay and fades in
+  the **codes page**: Scan, Clear all (tap twice), Clear / Ignore per code, descriptions of
+  common codes, a check engine banner, 12 V battery voltage. Ignored codes don't count; the
+  ignore list is kept with the settings.
+- **Clear:** all with mode 04; one code with UDS 0x14 if the PCM accepts it, otherwise the page
+  points to Clear all.
+- **Later:** other modules' codes (ABS, airbag, body) over UDS 0x19.
+
 ### Door open while moving
 
 A door, liftgate or the hood open with the car above 5 mph: a **full-screen warning** over
@@ -1004,6 +1029,8 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Maestro's MS-CAN requests for TPMS and gauges; door, lock, speed and RAP frames | Log with the Kenwood + Maestro installed, each screen up, doors and locks worked | Car screen, gauges, RAP |
 | Liftgate glass and liftgate as separate MS-CAN signals? | Log while opening the glass, then the gate | Glass-only opening on the Car screen |
 | Light, turn-signal, hazard, reverse and brake states: which frames, which bus | Log while working each light; brake pedal pressed and released | Lights on the model |
+| Does the PCM clear a single code with UDS 0x14, or only all with mode 04? | Try on the car with a harmless stored code | Per-code Clear |
+| Other modules' codes (ABS, airbag, body) over UDS 0x19: addresses and support | FORScan module list; try on the car | Codes from other modules |
 | Electric assist (traction motor power, kW) and accelerator pedal position for the launch screen | OBD: PID 0x49 for the pedal; HV battery current × voltage from the BECM (mode 22) for assist; drive and log | Launch screen |
 | Ambient light level (the automatic-headlamp light sensor) | Log MS-CAN at dusk and with the sensor covered; else wire the sensor to an I/O node input | Road lighting on the Car page |
 | Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
