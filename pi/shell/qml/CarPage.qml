@@ -5,8 +5,25 @@ import QtQuick
 import QtQuick.Layouts
 
 Rectangle {
-    color: Theme.background
+    id: page
+    // A door open above 5 mph: the Car page warns in place (glue doesn't switch to the
+    // full-screen warning here): the background goes red and a caution sign shows top right.
+    // Tapping it dismisses the warning until another door opens or the car stops.
+    color: doorAlert ? "#3a0a0a" : Theme.background
+    Behavior on color { ColorAnimation { duration: 300 } }
     readonly property var car: glue.car || ({})
+    readonly property var openDoors: car.doors || []
+    readonly property real speedNow: typeof car.speed_mph === "number" ? car.speed_mph : 0
+    property bool alertDismissed: false
+    readonly property bool doorAlert: openDoors.length > 0 && speedNow > 5 && !alertDismissed
+    readonly property string doorKey: openDoors.slice().sort().join(",")
+    property string lastDoorKey: ""
+    onDoorKeyChanged: {
+        // a newly opened door warns again
+        if (openDoors.some(d => lastDoorKey.split(",").indexOf(d) < 0)) alertDismissed = false
+        lastDoorKey = doorKey
+    }
+    onSpeedNowChanged: if (speedNow < 1) alertDismissed = false
     readonly property var tpms: car.tpms || ({})
     readonly property real lowPsi: 28
 
@@ -88,5 +105,24 @@ Rectangle {
             color: Theme.textDim; font.family: Theme.font; font.pixelSize: 16
         }
         FordButton { text: "Unlock"; implicitWidth: 140; implicitHeight: 48; enabled: false }
+    }
+
+    // the caution sign, top right, while a door is open above 5 mph
+    Item {
+        anchors { right: parent.right; top: parent.top; margins: Theme.margin }
+        width: 64; height: 56
+        visible: page.doorAlert
+        Text {
+            id: caution
+            anchors.centerIn: parent
+            text: "⚠"
+            color: "#ffb020"; font.pixelSize: 48
+            SequentialAnimation on opacity {
+                running: page.doorAlert; loops: Animation.Infinite
+                NumberAnimation { from: 1; to: 0.45; duration: 500 }
+                NumberAnimation { from: 0.45; to: 1; duration: 500 }
+            }
+        }
+        MouseArea { anchors.fill: parent; onClicked: page.alertDismissed = true }
     }
 }

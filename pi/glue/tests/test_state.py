@@ -407,6 +407,13 @@ class CarAndRap(unittest.TestCase):
         b.handle(CarDoors(frozenset()))                                # all closed: back
         self.assertEqual(b.page, "home")
 
+    def test_car_page_warns_in_place(self):
+        b = ready()
+        b.handle(WheelCombo()); b.handle(ShellButton("car"))
+        b.handle(CarDoors(frozenset({"fl"})))
+        b.handle(CarSpeed(20))
+        self.assertEqual(b.page, "car")                                # no full-screen warning
+
     def test_warning_only_above_5_mph(self):
         b = ready()
         b.handle(WheelCombo())

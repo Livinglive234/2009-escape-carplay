@@ -598,7 +598,7 @@ class Brain:
     def _check_door_warning(self, out):
         want = bool(self.doors_open) and self.speed_mph > MOVING_MPH
         if want and not self.door_warning and not self.door_warning_dismissed \
-                and self.display == PI:
+                and self.display == PI and self.page != CAR:     # the Car page warns in place
             self.door_warning = True
             self.door_warning_from = self.page
             self._show(PI, out, DOOR_WARNING)
