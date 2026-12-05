@@ -17,16 +17,22 @@ float noise(vec2 p)
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
-// A headlamp's pool on the road ahead of it: a widening cone, strongest a little ahead, fading
-// out at its reach
-float pool(vec2 p, vec3 lamp, float halfAngle, float reach)
+// A headlamp's pool on the road: the beam (aimed down by `dip`, spreading `spread` either way)
+// only reaches the road where its lower edge comes down to it, so the pool starts there, is
+// brightest where the middle of the beam lands (or, for a level beam, further on), and fades at
+// its reach. Heights: the lamp's from the model, the road's from where this point is.
+float pool(vec3 w, vec3 lamp, float halfAngle, float dip, float spread, float reach)
 {
-    float ahead = lamp.z - p.y;                         // cm ahead of the lamp (front is -Z)
+    float ahead = lamp.z - w.z;                         // cm ahead of the lamp (front is -Z)
     if (ahead <= 0.0)
         return 0.0;
-    float spread = 25.0 + ahead * tan(halfAngle);
-    float cone = 1.0 - smoothstep(spread * 0.55, spread, abs(p.x - lamp.x));
-    float fall = smoothstep(0.0, 250.0, ahead) * (1.0 - smoothstep(reach * 0.3, reach, ahead));
+    float h = max(1.0, lamp.y - w.y);                   // lamp's height above the road
+    float start = h / tan(dip + spread);                // where the beam's lower edge lands
+    float peak = dip > 0.001 ? h / tan(dip) : reach * 0.45;
+    float width = 25.0 + ahead * tan(halfAngle);
+    float cone = 1.0 - smoothstep(width * 0.55, width, abs(w.x - lamp.x));
+    float fall = smoothstep(start * 0.85, mix(start, peak, 0.6), ahead)
+               * (1.0 - smoothstep(max(peak, reach * 0.3), reach, ahead));
     return cone * fall;
 }
 
@@ -52,19 +58,28 @@ void MAIN()
     if (abs(x + (halfLane - 20.0)) < 7.5)
         albedo = vec3(0.38, 0.2, 0.01);                 // yellow, left
 
-    // light falling on this bit of road: the day, then the car's lamps
+    // light falling on this bit of road: the day, then the car's lamps (which, as on a real road,
+    // don't show in bright daylight: fading out above 40%, gone by 65%)
     vec3 light = vec3(mix(0.22, 1.0, daylight));
+    // eased hard toward the end: a little linear light still looks bright on screen, so the last of
+    // it has to go very gently or it seems to snap off
+    float lamps = pow(1.0 - smoothstep(0.4, 0.65, daylight), 3.0);
+    vec3 lit = vec3(0.0);
     float beamAngle = high > 0.5 ? 0.16 : 0.26;         // high beam narrower...
     float beamReach = high > 0.5 ? 3200.0 : 2000.0;     // ...and further
     vec3 white = vec3(1.0, 0.95, 0.85);
-    light += white * 9.0 * head * (pool(p, headL, beamAngle, beamReach) + pool(p, headR, beamAngle, beamReach));
-    light += white * 5.0 * fog * (glow(p, fogL + vec3(0, 0, -260), 320.0) + glow(p, fogR + vec3(0, 0, -260), 320.0));
+    // as aimed in CarModel.qml: low beam dipped 10° spreading 13°, high beam level spreading 9°
+    float dip = high > 0.5 ? 0.0 : radians(10.0);
+    float vspread = high > 0.5 ? radians(9.0) : radians(13.0);
+    lit += white * 9.0 * head * (pool(vWorldPos, headL, beamAngle, dip, vspread, beamReach)
+                                   + pool(vWorldPos, headR, beamAngle, dip, vspread, beamReach));
+    lit += white * 5.0 * fog * (glow(p, fogL + vec3(0, 0, -260), 320.0) + glow(p, fogR + vec3(0, 0, -260), 320.0));
     vec3 red = vec3(1.0, 0.06, 0.03);
-    light += red * 5.0 * (tailLv * glow(p, tailL + vec3(0, 0, 60), 160.0) + tailRv * glow(p, tailR + vec3(0, 0, 60), 160.0));
-    light += white * 6.0 * rev * (glow(p, revL + vec3(0, 0, 180), 260.0) + glow(p, revR + vec3(0, 0, 180), 260.0));
+    lit += red * 5.0 * (tailLv * glow(p, tailL + vec3(0, 0, 60), 160.0) + tailRv * glow(p, tailR + vec3(0, 0, 60), 160.0));
+    lit += white * 6.0 * rev * (glow(p, revL + vec3(0, 0, 180), 260.0) + glow(p, revR + vec3(0, 0, 180), 260.0));
     vec3 amber = vec3(1.0, 0.5, 0.06);
-    light += amber * 4.0 * (sigLv * glow(p, sigL + vec3(-30, 0, -50), 150.0) + sigRv * glow(p, sigR + vec3(30, 0, -50), 150.0));
-    vec3 col = albedo * light;
+    lit += amber * 4.0 * (sigLv * glow(p, sigL + vec3(-30, 0, -50), 150.0) + sigRv * glow(p, sigR + vec3(30, 0, -50), 150.0));
+    vec3 col = albedo * (light + lit * lamps);
 
     // the strip: just the lane, soft at its sides; a little road behind the car, a long way ahead
     // of it, the way it's going (forward = 1, backward (reverse) = 0, eased in between)

@@ -6,6 +6,8 @@ VARYING vec3 vWorldNormal;
 
 void MAIN()
 {
+    if (vWorldPos.y < groundY)                          // no light under the road
+        discard;
     float t = clamp(distance(vWorldPos, lampPos) / beamLen, 0.0, 1.0);   // 0 at the lamp
     float fall = pow(1.0 - t, 2.0);
     vec3 view = normalize(CAMERA_POSITION - vWorldPos);

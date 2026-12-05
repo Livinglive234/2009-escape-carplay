@@ -29,7 +29,7 @@ LENGTH_CM = 442.0          # 2008-12 Escape Hybrid, bumper to bumper
 
 # Colors per material (the file's own are dull placeholders). PAINT is the body color: set it
 # to the car's with --paint. Alpha below 1 is see-through (glass, lamp lenses).
-PAINT = "#a2bad0"          # Light Ice Blue Metallic, matched to photos of the car (the gray-blue it is)
+PAINT = "#98b0c6"          # Light Ice Blue Metallic, matched to photos of the car (the gray-blue it is)
 PALETTE = {
     "Body": None,                       # the paint
     "Chrome": "#cfd3d8", "Aluminum": "#b4b9bf", "Metal": "#9aa0a6", "Wheel": "#c2c6cc",

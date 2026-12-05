@@ -24,6 +24,12 @@ Item {
     // The road is lit by it, and by the car's own lamps (more visible as it gets dark).
     property var lightPct: null
     readonly property real daylight: typeof lightPct === "number" ? Math.max(0, Math.min(1, lightPct / 100)) : 1
+    // how much the lamps' light shows (on the road, the beams): full in the dark, fading above 40%
+    // daylight, gone by 65% (as in road.frag)
+    readonly property real lampDaylight: {
+        const t = Math.max(0, Math.min(1, (daylight - 0.4) / 0.25))
+        return Math.pow(1 - t * t * (3 - 2 * t), 3)      // eased hard toward the end, as the road
+    }
     // where a lamp is in the scene (its part's reference point), or far away if the model has none
     function lampAt(name) {
         return carParts.parts.indexOf(name) >= 0 ? carParts.pivot(name) : Qt.vector3d(0, -1e5, 0)
@@ -70,7 +76,7 @@ Item {
     // The Car page hands its view on (Theme), so the reverse screen can start from it
     Component.onDestruction: if (showcase) {
         Theme.carYaw = orbit.yaw + orbit.drift + orbit.userYaw
-        Theme.carPitch = Math.max(-80, Math.min(5, orbit.pitch + orbit.userPitch))
+        Theme.carPitch = orbitPitch()
     }              // park low high fog brake reverse turn_l turn_r -> bool
     function isOpen(d) { return doors.indexOf(d) >= 0 || openExtra.indexOf(d) >= 0 }
     property var openExtra: []             // opened by the page, not the car (the hood, for codes)
@@ -201,7 +207,7 @@ Item {
     // Start from a given view (no easing into it), e.g. where the Car page was.
     function startFrom(yaw, pitch) {
         smooth = false
-        orbit.drift = 0; orbit.userYaw = 0; orbit.userPitch = 0
+        orbit.drift = 0; orbit.driftPitch = 0; orbit.userYaw = 0; orbit.userPitch = 0
         orbit.yaw = yaw; orbit.pitch = pitch
         smoothOn.restart()
     }
@@ -238,7 +244,7 @@ Item {
     // camera mounted a little out from the rear-right tire, looking forward along the car's side.
     function frontView() { startFrom(180, -5) }
     function orbitYaw() { return orbit.yaw + orbit.drift + orbit.userYaw }
-    function orbitPitch() { return Math.max(-80, Math.min(5, orbit.pitch + orbit.userPitch)) }
+    function orbitPitch() { return Math.max(-80, Math.min(5, orbit.pitch + orbit.userPitch + orbit.driftPitch)) }
     function chaseView() {
         chaseYaw = nearest(26, orbit.yaw)
         chase.restart()
@@ -271,7 +277,7 @@ Item {
         const wasSmooth = smooth
         smooth = false                         // fold the drift and finger turns into the view
         orbit.yaw = orbitYaw(); orbit.pitch = orbitPitch()
-        orbit.drift = 0; orbit.userYaw = 0; orbit.userPitch = 0
+        orbit.drift = 0; orbit.driftPitch = 0; orbit.userYaw = 0; orbit.userPitch = 0
         smooth = wasSmooth
         yaw = nearest(yaw, orbit.yaw)
         gYaw = yaw; gPitch = pitch; gZ = z; gFov = fov; gMs = ms
@@ -362,6 +368,68 @@ Item {
         }
     }
 
+    // The road gets a view of its own under the car's (same camera), so the car, its beams and
+    // its glass always draw over it, never sorted against it.
+    View3D {
+        id: roadView
+        anchors.fill: parent
+        camera: roadCam
+        // the same color handling as the car's view (its glow aside), so the road matches it
+        environment: ExtendedSceneEnvironment {
+            backgroundMode: SceneEnvironment.Transparent
+            antialiasingMode: SceneEnvironment.MSAA
+            antialiasingQuality: SceneEnvironment.High
+        }
+        PerspectiveCamera {
+            id: roadCam
+            position: cam.scenePosition
+            rotation: cam.sceneRotation
+            fieldOfView: cam.fieldOfView
+            clipNear: cam.clipNear; clipFar: cam.clipFar
+        }
+        // The road under the car (road.vert / road.frag), on the ground the tires stand on
+        Model {
+            // hidden whenever the view drops to the road or below it (dragged down under it)
+            readonly property real groundY: carParts.boundsMin("tire_fl").y
+            visible: root.realCar && root.roadShown > 0.01 && cam.scenePosition.y > groundY + 3
+            source: "#Rectangle"                       // 100 x 100 in its XY plane
+            eulerRotation.x: -90
+            position: Qt.vector3d(0, groundY + 0.5, 0)
+            scale: Qt.vector3d(5, 60, 1)               // a strip 5 m wide, 30 m each way
+            materials: CustomMaterial {
+                property real travel: root.travel
+                property real shown: root.roadShown
+                property real forward: root.roadForward
+                // the light on it: the day (light sensor) and the car's lamps where they are
+                property real daylight: root.daylight
+                property real head: root.lampLevel("beam_l") > 0 ? 1 : 0
+                property real high: root.headlamps === "high" ? 1 : 0
+                property real fog: root.lampLevel("fog_l") > 0 ? 1 : 0
+                property real tailLv: root.lampLevel("brake_l_lamp")
+                property real tailRv: root.lampLevel("brake_r_lamp")
+                property real rev: root.lampLevel("reverse_l_lamp")
+                property real sigLv: root.lampLevel("signal_l")
+                property real sigRv: root.lampLevel("signal_r")
+                property vector3d headL: root.lampAt("beam_l")
+                property vector3d headR: root.lampAt("beam_r")
+                property vector3d fogL: root.lampAt("fog_l")
+                property vector3d fogR: root.lampAt("fog_r")
+                property vector3d tailL: root.lampAt("brake_l_lamp")
+                property vector3d tailR: root.lampAt("brake_r_lamp")
+                property vector3d revL: root.lampAt("reverse_l_lamp")
+                property vector3d revR: root.lampAt("reverse_r_lamp")
+                property vector3d sigL: root.lampAt("signal_l")
+                property vector3d sigR: root.lampAt("signal_r")
+                shadingMode: CustomMaterial.Unshaded
+                vertexShader: "road.vert"
+                fragmentShader: "road.frag"
+                sourceBlend: CustomMaterial.SrcAlpha
+                destinationBlend: CustomMaterial.OneMinusSrcAlpha
+                cullMode: Material.NoCulling
+            }
+        }
+    }
+
     View3D {
         id: view
         anchors.fill: parent
@@ -382,9 +450,14 @@ Item {
 
         // Soft daylight, like an overcast sky: one light from above and in front, and an even
         // ambient fill so the far sides aren't black (no ring of side lights glaring off the paint).
-        DirectionalLight { eulerRotation.x: -60; eulerRotation.y: 20; brightness: 0.85
-                           ambientColor: Qt.rgba(0.25, 0.255, 0.26, 1) }
-        DirectionalLight { eulerRotation.x: -15; eulerRotation.y: 200; brightness: 0.2 }
+        // ...as bright as the day is (the light sensor): full sun by day, dim and a little cool at
+        // night, when the car's own lamps stand out
+        DirectionalLight { eulerRotation.x: -60; eulerRotation.y: 20
+                           brightness: 0.85 * (0.3 + 0.7 * root.daylight)
+                           color: Qt.rgba(0.82 + 0.18 * root.daylight, 0.86 + 0.14 * root.daylight, 1, 1)
+                           ambientColor: Qt.rgba(0.25 * (0.4 + 0.6 * root.daylight), 0.255 * (0.4 + 0.6 * root.daylight),
+                                                 0.26 * (0.45 + 0.55 * root.daylight), 1) }
+        DirectionalLight { eulerRotation.x: -15; eulerRotation.y: 200; brightness: 0.2 * (0.4 + 0.6 * root.daylight) }
 
         // The interior lights' glow in the cabin: at each interior lamp the model marks (Blender
         // objects map_lamp_l, passenger_dome_lamp...), else one under the middle of the roof.
@@ -412,6 +485,7 @@ Item {
             property real yaw: root.restYaw
             property real pitch: root.restPitch
             property real drift: 0
+            property real driftPitch: 0         // the idle's height changes
             // Where a finger has turned the view (drag on the Car page), on top of the rest; eases
             // back a while after the last touch, or when a door or a tire takes the view.
             property real userYaw: 0
@@ -420,27 +494,43 @@ Item {
             Behavior on pitch { enabled: root.smooth; NumberAnimation { duration: 1200; easing.type: Easing.InOutCubic } }
             y: 60
             eulerRotation.y: yaw + drift + userYaw
-            eulerRotation.x: Math.max(-80, Math.min(5, pitch + userPitch))
+            eulerRotation.x: Math.max(-80, Math.min(5, pitch + userPitch + driftPitch))
             PerspectiveCamera { id: cam; z: 900; fieldOfView: 35; clipNear: 10; clipFar: 5000 }
         }
 
-        // Idle drift on the Car page: its own offset on top of the camera's yaw, so the drift and
-        // the camera's moves (to a door, a tire, back to rest) never fight over one property. When
-        // the drift stops, the offset eases back to nothing.
+        // Idle on the Car page: every so often the camera moves to another spot round the car (and a
+        // little higher or lower), then holds there a while. Its own offsets on top of the camera's
+        // view, so the idle and the camera's moves (to a door, a tire, back to rest) never fight
+        // over one property; when the idle stops, they ease back to nothing.
+        component Spot: SequentialAnimation {
+            property real yaw
+            property real lift                  // degrees of pitch: + lower, - higher
+            ParallelAnimation {
+                NumberAnimation { target: orbit; property: "drift"; to: yaw; duration: 4200
+                                  easing.type: Easing.InOutSine }
+                NumberAnimation { target: orbit; property: "driftPitch"; to: lift; duration: 4200
+                                  easing.type: Easing.InOutSine }
+            }
+            PauseAnimation { duration: 6500 }
+        }
         SequentialAnimation {
-            // Swings far enough each way for both sides' tires to come round to the screen.
             running: root.showcase && root.doors.length === 0 && root.lowTires.length === 0
                      && root.hoodAlert !== "solid" && root.openExtra.length === 0
                      && !root.touched && !root.flying
             loops: Animation.Infinite
-            NumberAnimation { target: orbit; property: "drift"; to: 80; duration: 9000
-                              easing.type: Easing.InOutSine }
-            NumberAnimation { target: orbit; property: "drift"; to: -80; duration: 9000
-                              easing.type: Easing.InOutSine }
+            // far enough each way for both sides' tires to come round to the screen
+            Spot { yaw: 62; lift: 6 }
+            Spot { yaw: 18; lift: -8 }
+            Spot { yaw: -75; lift: 4 }
+            Spot { yaw: -30; lift: -5 }
+            Spot { yaw: 0; lift: 0 }
             onRunningChanged: running ? driftHome.stop() : driftHome.restart()
         }
-        NumberAnimation { id: driftHome; target: orbit; property: "drift"; to: 0; duration: 1200
-                          easing.type: Easing.InOutCubic }
+        ParallelAnimation {
+            id: driftHome
+            NumberAnimation { target: orbit; property: "drift"; to: 0; duration: 1200; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: orbit; property: "driftPitch"; to: 0; duration: 1200; easing.type: Easing.InOutCubic }
+        }
 
         // The real car, part by part: each part's node sits at its hinge and swings from there.
         Node {
@@ -520,48 +610,6 @@ Item {
                 }
             }
 
-            // The road under the car (road.vert / road.frag), on the ground the tires stand on
-            Model {
-                // hidden whenever the view drops to the road or below it (dragged down under it)
-                readonly property real groundY: carParts.boundsMin("tire_fl").y
-                visible: root.roadShown > 0.01 && cam.scenePosition.y > groundY + 3
-                source: "#Rectangle"                       // 100 x 100 in its XY plane
-                eulerRotation.x: -90
-                position: Qt.vector3d(0, groundY + 0.5, 0)
-                scale: Qt.vector3d(5, 60, 1)               // a strip 5 m wide, 30 m each way
-                materials: CustomMaterial {
-                    property real travel: root.travel
-                    property real shown: root.roadShown
-                    property real forward: root.roadForward
-                    // the light on it: the day (light sensor) and the car's lamps where they are
-                    property real daylight: root.daylight
-                    property real head: root.lampLevel("beam_l") > 0 ? 1 : 0
-                    property real high: root.headlamps === "high" ? 1 : 0
-                    property real fog: root.lampLevel("fog_l") > 0 ? 1 : 0
-                    property real tailLv: root.lampLevel("brake_l_lamp")
-                    property real tailRv: root.lampLevel("brake_r_lamp")
-                    property real rev: root.lampLevel("reverse_l_lamp")
-                    property real sigLv: root.lampLevel("signal_l")
-                    property real sigRv: root.lampLevel("signal_r")
-                    property vector3d headL: root.lampAt("beam_l")
-                    property vector3d headR: root.lampAt("beam_r")
-                    property vector3d fogL: root.lampAt("fog_l")
-                    property vector3d fogR: root.lampAt("fog_r")
-                    property vector3d tailL: root.lampAt("brake_l_lamp")
-                    property vector3d tailR: root.lampAt("brake_r_lamp")
-                    property vector3d revL: root.lampAt("reverse_l_lamp")
-                    property vector3d revR: root.lampAt("reverse_r_lamp")
-                    property vector3d sigL: root.lampAt("signal_l")
-                    property vector3d sigR: root.lampAt("signal_r")
-                    shadingMode: CustomMaterial.Unshaded
-                    vertexShader: "road.vert"
-                    fragmentShader: "road.frag"
-                    sourceBlend: CustomMaterial.SrcAlpha
-                    destinationBlend: CustomMaterial.OneMinusSrcAlpha
-                    cullMode: Material.NoCulling
-                }
-            }
-
             // Headlight beams: the only lamps that throw light. Each is an open funnel of light from
             // the lamp's ring (beam_l_ring / beam_r_ring, a circle drawn round the lens in Blender;
             // else the lamp's front face), widening ahead of the car and fading smoothly with
@@ -629,9 +677,12 @@ Item {
                             }
                         }
                         materials: CustomMaterial {
-                            property real strength: (beam.high ? 0.3 : 0.17) * beam.shown   // low beam visibly dimmer
+                            // fading out in daylight as their light on the road does
+                            property real strength: ((beam.high ? 0.3 : 0.17) * beam.shown) * root.lampDaylight
                             property vector3d lampPos: beam.lampAt
                             property real beamLen: beam.len + beam.back
+                            // cut off at the road while it's there; with no road, the whole beam
+                            property real groundY: root.roadShown > 0.01 ? carParts.boundsMin("tire_fl").y : -1e6
                             property vector3d beamColor: Qt.vector3d(1.0, 0.95, 0.85)
                             shadingMode: CustomMaterial.Unshaded
                             vertexShader: "beam.vert"
@@ -741,8 +792,9 @@ Item {
         property point last
         onActiveChanged: if (active) {
             userBack.stop(); driftHome.stop()
-            orbit.userYaw += orbit.drift          // take over from the drift where it is
-            orbit.drift = 0
+            orbit.userYaw += orbit.drift          // take over from the idle where it is
+            orbit.userPitch += orbit.driftPitch
+            orbit.drift = 0; orbit.driftPitch = 0
             root.touched = true
             idle.stop()
             last = centroid.position
