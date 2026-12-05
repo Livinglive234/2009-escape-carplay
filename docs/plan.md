@@ -901,47 +901,75 @@ the Settings page.
 
 ### Car screen
 
-- **Tires:** each pressure (and temperature, if the TPMS reports it) sits **on its tire**, and
-  shows as that side of the car turns to face the screen; the idle drift swings far enough for
-  both sides to come round. A **low tire turns amber** on the model (black otherwise), and
-  opening the Car page **swings the view to it**.
-- **A door opens** (any of four doors, liftgate, liftgate glass, hood if reported): the view
-  **sweeps smoothly around the car** to that door and the door swings open on the model; it
-  sweeps back when it closes. Several open: frame them all. Tesla-like: a continuous camera
-  orbit with easing, never a cut.
+As built (Qt Quick 3D, `pi/shell/qml/CarPage.qml` and `CarModel.qml`); every state below can be
+driven from the fakes until the real CAN signals are found (§15).
+
+- **Tires:** a pressure (and temperature, if the TPMS reports it) shows **on its tire** only
+  when that tire is low, or for 5 s after a tap on it (gone once the tire turns away). A **low
+  tire's rubber turns amber** (the wheel stays as it is), and opening the Car page **turns the
+  view to it**.
+- **Doors:** any of four doors, liftgate, liftgate glass (hood if ever reported): the view
+  **sweeps smoothly around the car** to it and it swings open on the model; it sweeps back when
+  it closes. Several open: frame them all. A continuous camera orbit with easing, never a cut;
+  the camera only moves when doors or low tires actually change.
 - **Liftgate vs liftgate glass:** the GEM has a separate ajar switch for each. If MS-CAN carries
-  them as separate signals (to confirm in the logging session: open the glass, then the gate),
-  the model opens the **glass alone** (hinged at its top edge) or the **whole liftgate**. If only
-  one "liftgate ajar" signal is sent, the whole gate opens for either.
-- **Rolling road:** while driving, the tires **turn at the car's real speed** (speed ÷ tire
-  circumference, about 91 in for the factory P235/70R16) and a **road texture scrolls** under
-  the car at the same rate, so tires and road stay in step. Eases to a stop with the car. Speed
-  from MS-CAN (`CarSpeed`), already in glue.
-- **Interior lights:** the map, dome and cargo lamps on the model glow warm and dimly light the
-  cabin while the car's interior lights are on (fade in 0.4 s, out 1.2 s). Driven by a `dome`
-  light state for now; later perhaps door open below 10 mph instead. Source: the GEM drives the
-  lamps; if it doesn't broadcast their state on MS-CAN, wire the lamp circuit to an I/O node
-  input (optocoupler, or divider with a clamp) and average it, since the lamp is PWM-dimmed.
-- **Reverse:** reverse engaged while the Car page is open sweeps into the rear camera
-  ([future.md](future.md#rear-camera-on-the-screen)); a tap on the rear plate opens it any time.
-- **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); a tap on a tire
-  shows its pressure for 5 s (low tires show theirs anyway).
-- **Lights on the model:** the lenses glow for what is on: **headlights / parking lights**, **turn
-  signals and hazards** (blinking in time with the car's flasher, not a timer of our own),
-  **brake lights**, **reverse light**, fogs if fitted. Modes as on this car: parking, low and high
-  light the parking lamps, rear lamps and front signals at a low level; turn signals flash
-  between full and that level (the brake lamps are the rear signals); braking goes full plus the
-  third brake light; fogs only with parking or low. Headlights throw a beam (low dipped, high
-  level and longer), with light bloom. Lights, signals and reverse from the GEM on
-  MS-CAN (the Maestro shows the data is there). **Brake** may be on HS-CAN only: then read it via
-  the OBD-port adapter, or wire the brake-switch signal to an I/O node input.
-- **Model:** DMI's "Ford Escape Hybrid 2008" (41k faces, fine on a Pi 5), cut into body, doors,
-  liftgate, hood and tires with their hinges by `pi/tools/car-model/convert3ds.py`, loaded by the
-  shell from `/data/escapi/car/`, edited in Blender (`build_car.py --own-cabin`). Each lamp lens
-  (headlights, tail/brake, turn signals, reverse) and the liftgate glass are cut as **parts of
-  their own**, so the shell can light or open them. Its license forbids redistribution (the Sketchfab "CC BY"
-  label doesn't match the original readme), so it is **never committed**; without it the page
-  uses a stand-in. A LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
+  them separately (open the glass, then the gate, while logging), the model flips up the
+  **glass alone** (60°, hinged at its top edge) or the **whole liftgate**, the glass riding
+  with it. If only one "liftgate ajar" signal is sent, the whole gate opens for either.
+- **Idle camera:** a slow drift, and every so often a move to one of five spots round the car at
+  varying heights, held about 6.5 s. Easing back after a drag takes the short way round.
+- **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); tap a tire for
+  its pressure; tap the **hood** for trouble codes (below); tap the **rear license plate** for
+  the rear camera.
+- **Rolling road:** while driving, the tires **turn at the car's real speed** (factory
+  P235/70R16: 28.9 in across, 90.9 in around), backward in reverse, capped so the spokes never
+  strobe. A single 12 ft lane (yellow edge left, white right) scrolls under the car in step
+  with the tires, ahead going forward and behind in reverse. It appears above 0.5 mph, fades 4 s
+  after the car stops, and hides when the view is dragged down to road level. Shown on the Car
+  page, the rear camera page, the launch screen and the door warning. Speed: `speed_mph`.
+- **Lights on the model:** the lenses glow for what is on, as on this car:
+  - **Parking, low, high** (high wins over low, low over parking): the parking lamps, rear lamps
+    and front signals glow at a low level.
+  - **Turn signals and hazards** flash between full and that level (the brake lamps are the
+    rear signals), in time with the car's flasher, not a timer of our own.
+  - **Braking:** brake lamps full, plus the third brake light (on the liftgate, riding with it).
+  - **Fogs** only with parking or low.
+  - **Reverse** lenses light white.
+  - **Headlight beams:** an open funnel from each headlamp, held inside the ring drawn in
+    Blender until past it, fading with distance; low beam dipped 10° and dimmer, high beam level
+    and longer. Light bloom, kept low.
+  - **Interior lights:** the map, dome and cargo lamps glow warm and dimly light the cabin (no
+    spill outside), fading in 0.4 s and out 1.2 s, from the `dome` light state (later perhaps
+    door open below 10 mph instead).
+- **Road lighting:** the road's brightness follows the light sensor (`light_pct`, 0 dark to 100
+  full day; day when there is no reading), and so does the light on the car (dim and slightly
+  cool at night). The car's lamps light the road from their places on the model: headlight
+  pools starting where each beam meets the road (low beam from about 7 ft, brightest about
+  16 ft out; high beam from about 18 ft), fog light pools, red tail and brake glow behind
+  (flashing with that side's signal), a white reverse pool, amber front signals. Lamps on the
+  road and the visible beams fade out with daylight, from 40% to gone by 65%.
+- **Signal sources:** lights, signals, reverse and the interior lamps from the GEM on MS-CAN (the
+  Maestro shows lighting data is there). **Brake** may be on HS-CAN only: then via the OBD-port
+  adapter, or the brake-switch signal wired to an I/O node input. **Interior lamps**, if not
+  broadcast: the lamp circuit to an I/O node input (optocoupler, or a divider with a clamp),
+  averaged, since the lamp is PWM-dimmed. **Light level** from the automatic-headlamp sensor on
+  MS-CAN, or the sensor wired to an I/O node input.
+- **Reverse:** reverse engaged while the Car page is open opens the **rear camera page**; with
+  the setting **Rear camera on any screen** (`reverse_any_screen`, off by default) it opens from
+  any screen once booted. A tap on the rear plate opens it any time. About 1.75 s: the car spins
+  to its front, the view flies through it and out the back, and the camera (QtMultimedia, the
+  first video input) fades in. No guide lines (the camera draws its own). Opened by reverse, it
+  closes when reverse is released; otherwise it stays until Back. Closing plays the same
+  animation backward. See [future.md](future.md#rear-camera-on-the-screen) for the capture stick.
+- **Look:** one soft light from above with ambient fill, satin paint (`#98b0c6`, matched to
+  photos of the car), stone interior, see-through moonroof.
+- **Model:** DMI's "Ford Escape Hybrid 2008" (41k faces, fine on a Pi 5), split into named parts
+  in Blender (doors, hood, liftgate, liftgate glass, tires, each lamp lens and bulb, interior
+  lamps) and built by `pi/tools/car-model/build_car.py --own-cabin` (naming rules in its
+  [README](../pi/tools/car-model/README.md)). Loaded by the shell from `/data/escapi/car/`. Its
+  license forbids redistribution (the Sketchfab "CC BY" label doesn't match the original
+  readme), so it is **never committed**; without it the page uses a stand-in. A LIDAR scan of
+  this car can replace it later.
 
 ### Launch screen
 

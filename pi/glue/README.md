@@ -27,5 +27,10 @@ python3 -m glue.main --sim /tmp/glue-sim   # terminal 2: glue against them
 python3 -m glue.fakes.shell /tmp/glue-sim  # terminal 3: text stand-in for the shell
 ```
 
+Car page commands in the fakes (terminal 1): `speed <mph>`, `pedal <0-100>`,
+`gauge <name> <value>` (e.g. `gauge light_pct 20`), `light park|low|high|fog|brake|reverse|dome
+on|off`, `turn left|right|hazard|off`, `door fl|fr|rl|rr|liftgate|glass|hood open|close`,
+`tpms <fl> <fr> <rl> <rr>`, `dtc <code> [stored|pending|permanent] [mil]`, `dtc none`.
+
 To try it with the real shell instead of the text stand-in (`python3 -m glue.fakes.shell`), see
 `pi/shell/README.md`.

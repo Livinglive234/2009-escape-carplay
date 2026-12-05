@@ -145,7 +145,14 @@ the key pipe.
 - Glue → shell: `music-key` {key}, `music-pause`, `page` {name}, `overlay` {on|off}, `phones` {dongle, connected, connecting,
   phones: [{address, name, autoconnect, inrange, connected}] in priority order}, `status` {phone, source,
   call…}.
-- Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music` {title, artist, album, duration_ms, position_ms, playing}, `ford-boot-done`.
+- Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music` {title, artist, album, duration_ms, position_ms, playing}, `ford-boot-done`,
+  `dtc` {action: read|clear|ignore|unignore, code}. Car page buttons (`button` names):
+  `rear-camera` (plate tap), `leave-reverse`, `leave-performance`, `dismiss-door-warning`.
+- Glue → shell, car: `car` snapshot {doors, tpms, `speed_mph`, `lights` {park, low, high, fog,
+  brake, reverse, turn_l, turn_r, dome}, `gauges` {coolant_f, intake_f, ambient_f, volts,
+  pedal_pct, assist_kw, light_pct, …}, `dtcs`, `mil`, `dtc_ignored`}; `dtc-result` {ok,
+  message}. Settings include `reverse_any_screen`. Units are US (mph, °F, psi); `obd.py`
+  converts the PCM's metric values as they are read.
 
 **ipod client (Unix socket `/run/glue/ipod.sock`, glue is the server):** glue → client `track`
 {title, artist, album, duration_ms, position_ms, playing}: what SYNC and the top display show,
@@ -180,6 +187,9 @@ colors, button shapes). Native resolution of the panel, no scaling.
   while the Pi's player is the active one, sends SYNC's play controls to it (`music-key`), and
   pauses it when the phone starts playing (`music-pause`). Starting it pauses the phone and puts
   the radio on SYNC/USB.
+- **Car pages** (plan §14): `car` (3D model, doors, tires, lights, rolling road), `reverse`
+  (rear camera), `performance` (launch screen), `codes` (trouble codes), `gauges`,
+  `door-warning`. Need `qml6-module-qtquick3d-helpers` (bloom, procedural meshes).
 - **Input:** touch comes in as a normal touchscreen (the I/O node's USB HID) when in `pi`.
 
 Code: `pi/shell/` (CMake, Qt 6 Quick, Multimedia for V4L2). Runs on a laptop with a recorded

@@ -30,6 +30,8 @@ installed (except the SYNC iPod test, which needs SYNC audio reaching the speake
 - [x] Find the dongle messages for connecting a specific phone and forgetting one (AutoKit).
 - [x] Control socket written (merged into the fork's `main`).
 - [ ] Pi 5 example `settings.txt` and a systemd service on the fork.
+- [ ] Pi image (`pi/image/install.sh`): includes `qml6-module-qtquick3d-helpers` for the Car
+      page (bloom, procedural meshes); Car page frame rate on the Pi 5 with bloom and beams.
 - [ ] Glue service: autoconnect order. Phones page: priority, autoconnect per phone, switch,
       forget, pair.
 

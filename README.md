@@ -89,6 +89,12 @@ The biggest unknowns, all listed with how to answer them in
 - [docs/service-manual/README.md](docs/service-manual/README.md): index of the local Ford
   workshop manual pages (content gitignored)
 
+## Conventions
+
+American English and US units everywhere (code, screens, docs, comments): tire, color, center;
+mph, °F, psi, inches and feet. English names only (the 3D model's French material names are
+translated). Metric appears only where a raw protocol value is explained.
+
 ## License
 
 MIT, see [LICENSE](LICENSE): use, change and redistribute freely, keeping the copyright notice (credit to livinggg). Covers this repository only; the FastCarPlay and ipod forks keep their own upstream licenses, and the 3D car models are not included.
