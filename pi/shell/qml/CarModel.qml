@@ -51,7 +51,7 @@ Item {
     property real roadForward: lights.reverse ? 0 : 1
     Behavior on roadForward { NumberAnimation { duration: 900; easing.type: Easing.InOutCubic } }
     property real roadShown: roadOn ? 1 : 0
-    Behavior on roadShown { NumberAnimation { duration: root.roadOn ? 600 : 1500 } }
+    Behavior on roadShown { NumberAnimation { duration: root.roadOn ? 600 : 900 } }
     // Interior lights (map, dome, cargo lamps): on with the car's dome signal (lights.dome), fading
     // in and out as the car's do.
     readonly property bool interiorOn: !!lights.dome
@@ -179,11 +179,58 @@ Item {
         flyYaw = nearest(180, orbit.yaw)
         fly.restart()
     }
+    // Launch screen (PerformancePage): the front of the car; once it moves, swing round to a low
+    // camera mounted a little out from the rear-right tire, looking forward along the car's side.
+    function frontView() { startFrom(180, -5) }
+    function orbitYaw() { return orbit.yaw + orbit.drift + orbit.userYaw }
+    function chaseView() {
+        chaseYaw = nearest(26, orbit.yaw)
+        chase.restart()
+    }
+    property real chaseYaw: 34
+    SequentialAnimation {
+        id: chase
+        ParallelAnimation {
+            NumberAnimation { target: orbit; property: "yaw"; to: root.chaseYaw; duration: 1500; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: orbit; property: "pitch"; to: -3; duration: 1500; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: cam; property: "z"; to: 380; duration: 1500; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: cam; property: "fieldOfView"; to: 52; duration: 1500; easing.type: Easing.InOutCubic }
+        }
+    }
+    // ...and at 60 mph, rise to an angled look down at the car from behind on that side
+    function topView() {
+        chase.stop()
+        glideTo(nearest(20, orbit.yaw), -24, 620, 38, 1600)
+    }
+
+    // Glide the camera to a view (yaw, pitch, distance, field of view) over ms; glideDone after.
+    signal glideDone()
+    property real gYaw: 0
+    property real gPitch: 0
+    property real gZ: 900
+    property real gFov: 35
+    property int gMs: 900
+    function glideTo(yaw, pitch, z, fov, ms) {
+        chase.stop(); glide.stop()
+        gYaw = yaw; gPitch = pitch; gZ = z; gFov = fov; gMs = ms
+        glide.start()
+    }
+    SequentialAnimation {
+        id: glide
+        ParallelAnimation {
+            NumberAnimation { target: orbit; property: "yaw"; to: root.gYaw; duration: root.gMs; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: orbit; property: "pitch"; to: root.gPitch; duration: root.gMs; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: cam; property: "z"; to: root.gZ; duration: root.gMs; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: cam; property: "fieldOfView"; to: root.gFov; duration: root.gMs; easing.type: Easing.InOutCubic }
+        }
+        ScriptAction { script: root.glideDone() }
+    }
+
     // Back from reverse (CarPage): the same the other way: from behind the car, fly back through
     // it to the front, then spin round to the view the Car page had.
     property real backYaw: 0
     property real backPitch: -20
-    property bool flying: fly.running || back.running
+    property bool flying: fly.running || back.running || glide.running
     function flyBack(toYaw, toPitch) {
         startFrom(180, -6)
         cam.z = -700; cam.fieldOfView = 70

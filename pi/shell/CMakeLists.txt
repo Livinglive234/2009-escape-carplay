@@ -55,6 +55,7 @@ qt_add_qml_module(shell
         qml/DevBar.qml
         qml/MediaIcon.qml
         qml/ReversePage.qml
+        qml/PerformancePage.qml
     RESOURCES
         qml/beam.vert
         qml/beam.frag

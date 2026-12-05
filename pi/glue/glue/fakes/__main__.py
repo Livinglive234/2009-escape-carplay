@@ -18,7 +18,7 @@ SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
 I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood open|close
-              speed <mph>   tpms <fl> <fr> <rl> <rr>   gauge <name> <value>   rap end
+              speed <mph>   pedal <0-100>   tpms <fl> <fr> <rl> <rr>   gauge <name> <value>   rap end
               light park|low|high|fog|brake|reverse|dome on|off   turn left|right|hazard|off
               ign on|off   combo   hold   voice   source <name>   usb apple|stick   keyoff
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
@@ -204,6 +204,8 @@ class Fakes:
                 io(t="car", lights={name: oc == "on"})
             case ["turn", ("left" | "right" | "hazard" | "off") as way]:
                 io(t="car", lights={"turn_l": way in ("left", "hazard"), "turn_r": way in ("right", "hazard")})
+            case ["pedal", pct]:
+                io(t="car", gauges={"pedal_pct": float(pct)})
             case ["speed", mph]:
                 io(t="car", speed_mph=float(mph))
             case ["tpms", *psi] if len(psi) == 4:

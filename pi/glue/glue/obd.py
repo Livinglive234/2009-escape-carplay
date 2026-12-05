@@ -38,6 +38,7 @@ PIDS = (
     # The PCM reports metric; the car's values are kept in US units (mph, °F) from here on.
     Pid("speed_mph", 0x01, 0x0D, 1, lambda d: d[0] * 0.621371),
     Pid("load_pct", 0x01, 0x04, 1, lambda d: d[0] * 100 / 255),
+    Pid("pedal_pct", 0x01, 0x49, 1, lambda d: d[0] * 100 / 255),    # accelerator pedal position D
     Pid("coolant_f", 0x01, 0x05, 1, lambda d: (d[0] - 40) * 9 / 5 + 32, every=10),
     Pid("intake_f", 0x01, 0x0F, 1, lambda d: (d[0] - 40) * 9 / 5 + 32, every=10),
     Pid("fuel_pct", 0x01, 0x2F, 1, lambda d: d[0] * 100 / 255, every=20),

@@ -30,6 +30,7 @@ PAIRING = "pairing"
 GAUGES = "gauges"
 CAR = "car"
 DOOR_WARNING = "door-warning"
+PERFORMANCE = "performance"    # brake held + accelerator past 75% on the Car page: the launch screen
 REVERSE = "reverse"            # reverse on the Car page: a fly-through of the car, then the rear camera
 PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR)
 
@@ -143,6 +144,10 @@ class RapEnded: pass                        # I/O node: RAP over (its timer, or 
 @dataclass
 class CarDoors:                             # which doors are open (from MS-CAN)
     open: frozenset
+
+@dataclass
+class LaunchHold:                           # brake held and accelerator past 75%, car stopped
+    on: bool
 
 @dataclass
 class CarReverse:                           # reverse engaged / released (the reverse lamps' signal)
@@ -418,6 +423,9 @@ class Brain:
         elif ev.name == "rear-camera":
             if self.display == PI and self.page == CAR:
                 self._open_camera(out)
+        elif ev.name == "leave-performance":
+            if self.display == PI and self.page == PERFORMANCE:
+                self._show(PI, out, CAR)
         elif ev.name == "leave-reverse":
             self._leave_reverse(out)            # stays away until reverse is engaged again
         elif ev.name == "dismiss-door-warning":
@@ -572,6 +580,11 @@ class Brain:
                 self._carplay_audio(out)
         else:
             self._show(display, out, page)
+
+    def _on_LaunchHold(self, ev, out):
+        """The launch screen, from the Car page only; it stays until its Back button."""
+        if ev.on and self.display == PI and self.page == CAR:
+            self._show(PI, out, PERFORMANCE)
 
     def _on_CarSpeed(self, ev, out):
         was_moving = self.speed_mph > MOVING_MPH

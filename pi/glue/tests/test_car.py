@@ -54,6 +54,15 @@ class VehicleUpdates(unittest.TestCase):
         v.update({"lights": {"brake": False}})
         self.assertEqual(v.snapshot()["lights"], {"brake": False, "turn_l": True, "reverse": False})
 
+    def test_launch_hold(self):
+        v = Vehicle()
+        v.update({"lights": {"brake": True}, "speed_mph": 0})
+        self.assertEqual(v.update({"gauges": {"pedal_pct": 80}}), [state.LaunchHold(True)])
+        self.assertEqual(v.update({"gauges": {"pedal_pct": 90}}), [])
+        self.assertEqual(v.update({"lights": {"brake": False}}), [state.LaunchHold(False)])
+        v.update({"speed_mph": 20, "lights": {"brake": True}})              # moving: no launch
+        self.assertFalse(v.launch_hold)
+
 
 class Logging(unittest.TestCase):
     def test_log_fields_handle_sets(self):

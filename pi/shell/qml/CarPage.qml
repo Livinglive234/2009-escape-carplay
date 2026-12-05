@@ -28,6 +28,9 @@ Rectangle {
                 fromCamera.opacity = 1
                 fadeIn.start()
                 flyBack(Theme.carYaw, Theme.carPitch)
+            } else if (Theme.carFromPerformance) {             // back from the launch screen
+                Theme.carFromPerformance = false
+                startFrom(Theme.carYaw, Theme.carPitch)
             } else
                 showLowTire()                                  // opening the page: swing to a low tire
         }

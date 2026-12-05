@@ -1,7 +1,7 @@
 import unittest
 
 from glue.state import (
-    RapEnded, CarDoors, CarSpeed, CarReverse, EndRap, DOOR_WARNING, REVERSE,
+    RapEnded, CarDoors, CarSpeed, CarReverse, LaunchHold, EndRap, DOOR_WARNING, REVERSE, PERFORMANCE,
     Brain, Settings,
     PiReady, FordBootDone, PhoneConnected, PhoneDisconnected, SyncLead, SyncScreen,
     SyncButtonTap, WheelCombo, VoiceHold, ShellButton, AudioEvent, SourceChanged, UsbDetect,
@@ -491,6 +491,25 @@ class Reverse(unittest.TestCase):
         self.assertEqual(b.handle(CarReverse(True)), [])
         b.handle(CarReverse(False))
         self.assertFalse(b.reversing)
+
+
+
+class Performance(unittest.TestCase):
+    def test_launch_screen_from_the_car_page_until_back(self):
+        b = ready()
+        b.handle(WheelCombo()); b.handle(ShellButton("car"))
+        b.handle(LaunchHold(True))
+        self.assertEqual(b.page, PERFORMANCE)
+        b.handle(LaunchHold(False))                                    # stays: only Back closes it
+        self.assertEqual(b.page, PERFORMANCE)
+        b.handle(ShellButton("leave-performance"))
+        self.assertEqual(b.page, "car")
+
+    def test_not_from_other_screens(self):
+        b = ready()
+        self.assertEqual(b.handle(LaunchHold(True)), [])               # factory screen
+        b.handle(WheelCombo())
+        self.assertEqual(b.handle(LaunchHold(True)), [])               # home
 
 
 if __name__ == "__main__":

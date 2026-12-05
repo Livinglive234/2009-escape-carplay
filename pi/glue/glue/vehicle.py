@@ -22,6 +22,7 @@ WHEELS = ("fl", "fr", "rl", "rr")
 # lamps, low and high beam, fogs, brake, reverse, and the turn signals (on while the stalk or
 # hazards are on; the shell does the flashing). Hazards = both turn signals. dome: the interior
 # lights are on (from the GEM on MS-CAN if it's there, else a wired I/O node input).
+LAUNCH_PEDAL_PCT = 75.0     # accelerator travel for the launch screen (with the brake held, stopped)
 LIGHTS = ("park", "low", "high", "fog", "brake", "reverse", "turn_l", "turn_r", "dome")
 
 
@@ -32,6 +33,7 @@ class Vehicle:
     tpms: dict = field(default_factory=dict)        # wheel -> {"psi": float, "temp_f": float?}
     locked: Optional[bool] = None
     lights: dict = field(default_factory=dict)      # name (LIGHTS) -> bool
+    launch_hold: bool = False
     gauges: dict = field(default_factory=dict)      # name -> number (rpm, coolant_f, ...)
 
     def update(self, data: dict) -> list:
@@ -64,6 +66,10 @@ class Vehicle:
             for name, v in data["gauges"].items():
                 if isinstance(v, (int, float)):
                     self.gauges[name] = v
+        hold = bool(self.lights.get("brake"))             and (self.gauges.get("pedal_pct") or 0) >= LAUNCH_PEDAL_PCT             and (self.speed_mph or 0) < 3
+        if hold != self.launch_hold:
+            self.launch_hold = hold
+            events.append(state.LaunchHold(hold))
         return events
 
     def snapshot(self) -> dict:

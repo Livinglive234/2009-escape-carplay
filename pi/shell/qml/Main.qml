@@ -30,6 +30,7 @@ Window {
                 case "car": return "CarPage.qml"
                 case "door-warning": return "DoorWarningPage.qml"
                 case "reverse": return "ReversePage.qml"
+                case "performance": return "PerformancePage.qml"
                 default: return "HomePage.qml"
                 }
             }
