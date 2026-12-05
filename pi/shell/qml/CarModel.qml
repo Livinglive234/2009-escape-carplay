@@ -49,10 +49,10 @@ Item {
         onTriggered: {
             const dt = Math.min(frameTime, 0.1)
             root.travel = (root.travel + root.direction * root.rollMph * 44.704 * dt + 10971) % 10971
-            // Real speed, but never more than about a third of a spoke (72° apart) per frame:
-            // beyond that the eye loses the spokes and the wheel seems to stutter or run backward
-            // (the wagon-wheel effect), so faster than that it's just a fast, smooth spin.
-            const turn = Math.min(root.rollMph * 17.6 / root.tireInches * 360 * dt, 24)
+            // Always the real speed, so the tires stay in step with the road. (A per-frame cap
+            // against the wagon-wheel effect held the tires at ~21 mph at 60 fps while the road
+            // kept going.) mph -> in/s is x17.6; one turn is the tire's circumference.
+            const turn = root.rollMph * 17.6 / root.tireInches * 360 * dt
             root.wheelAngle = (root.wheelAngle - root.direction * turn) % 360
         }
     }
