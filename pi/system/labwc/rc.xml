@@ -26,7 +26,7 @@
     <windowRule identifier="escapi-shell" title="shell" serverDecoration="no">
       <action name="ToggleFullscreen" />
     </windowRule>
-    <!-- The volume popup: on top of everything, centred near the bottom of an 800x480 panel
+    <!-- The volume popup: on top of everything, centered near the bottom of an 800x480 panel
          (adjust to the panel). To check on the Pi: MoveTo and the always-on-top toggle. -->
     <windowRule identifier="escapi-shell" title="escapi-volume" serverDecoration="no"
                 skipTaskbar="yes" skipWindowSwitcher="yes">

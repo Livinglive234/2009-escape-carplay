@@ -35,7 +35,7 @@ PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR)
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
 FRONT_DOORS = frozenset({"fl", "fr"})
-MOVING_KPH = 5.0
+MOVING_MPH = 5.0                       # warnings show above it, go away below it
 
 # Audio sources (names as the MS-CAN decoder will report them)
 SYNC_USB = "sync-usb"
@@ -64,10 +64,11 @@ class Settings:
     direct_source_select: bool = False     # gateway can switch sources instantly
     nav_cut_in: bool = False               # nav prompts on other sources (needs the above; the driver turns it on)
     startup_autoshow: bool = True          # show the phone at start-up if it connects
+    reverse_any_screen: bool = False       # reverse opens the rear camera from any screen, not just Car
 
 
 # Settings the driver can change on the Settings page (saved on /data); the rest are tuning.
-USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow")
+USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow", "reverse_any_screen")
 
 
 # --- Events ---------------------------------------------------------------------------------
@@ -149,7 +150,7 @@ class CarReverse:                           # reverse engaged / released (the re
 
 @dataclass
 class CarSpeed:
-    kph: float
+    mph: float
 
 @dataclass
 class KeyOffWaitOver: pass                  # I/O node: the key-off wait is over (or battery low)
@@ -244,7 +245,7 @@ class Brain:
     power: str = ON
 
     doors_open: frozenset = frozenset()
-    speed_kph: float = 0.0
+    speed_mph: float = 0.0
     door_warning: bool = False
     door_warning_from: Optional[str] = None     # page to go back to
     door_warning_dismissed: bool = False
@@ -537,11 +538,13 @@ class Brain:
         self._check_door_warning(out)
 
     def _on_CarReverse(self, ev, out):
-        """Reverse on the Car page: the fly-through to the rear camera, back to the Car page when
-        it's released. Other screens stay as they are (the mirror shows the camera)."""
+        """Reverse on the Car page (or, with the reverse_any_screen setting, any screen once
+        booted): the rear camera, and back to that screen when it's released. Otherwise the
+        screen stays as it is (the mirror shows the camera)."""
         if ev.on and not self.reversing:
             self.reversing = True
-            if not (self.display == PI and self.page == CAR):
+            on_car = self.display == PI and self.page == CAR
+            if self.display == BOOTING or not (on_car or self.settings.reverse_any_screen):
                 return
             self._open_camera(out)
         elif not ev.on and self.reversing:
@@ -551,7 +554,7 @@ class Brain:
 
     def _open_camera(self, out):
         """The rear camera (the reverse screen): opened by reverse on the Car page, or by a tap on
-        the licence plate there. It closes on release only if it was opened in reverse."""
+        the license plate there. It closes on release only if it was opened in reverse."""
         self.reverse_from = (self.display, self.page)
         self.reverse_closes = self.reversing
         self._show(PI, out, REVERSE)
@@ -571,22 +574,22 @@ class Brain:
             self._show(display, out, page)
 
     def _on_CarSpeed(self, ev, out):
-        was_moving = self.speed_kph > MOVING_KPH
-        self.speed_kph = ev.kph
-        if ev.kph < 1.0:
+        was_moving = self.speed_mph > MOVING_MPH
+        self.speed_mph = ev.mph
+        if ev.mph < 1.0:
             self.door_warning_dismissed = False     # stopped: warn again on moving off
-        if (self.speed_kph > MOVING_KPH) != was_moving:
+        if (self.speed_mph > MOVING_MPH) != was_moving:
             self._check_door_warning(out)
 
     def _check_door_warning(self, out):
-        want = bool(self.doors_open) and self.speed_kph > MOVING_KPH
+        want = bool(self.doors_open) and self.speed_mph > MOVING_MPH
         if want and not self.door_warning and not self.door_warning_dismissed \
                 and self.display == PI:
             self.door_warning = True
             self.door_warning_from = self.page
             self._show(PI, out, DOOR_WARNING)
-        elif not self.doors_open and self.door_warning:
-            self._end_door_warning(out)
+        elif self.door_warning and (not self.doors_open or self.speed_mph <= MOVING_MPH):
+            self._end_door_warning(out)         # doors shut, or slowed below 5 mph
 
     def _end_door_warning(self, out):
         self.door_warning = False

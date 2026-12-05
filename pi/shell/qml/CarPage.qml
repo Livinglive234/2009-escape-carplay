@@ -1,5 +1,5 @@
-// Car (plan §14): the car in 3D. Tyre pressures sit on the tyres as they turn to face the screen;
-// a low tyre turns amber and the view swings to it when the page opens. Doors open on the model
+// Car (plan §14): the car in 3D. Tire pressures sit on the tires as they turn to face the screen;
+// a low tire turns amber and the view swings to it when the page opens. Doors open on the model
 // with a sweep to them; the lamps light up as the car's do. Lock / unlock once the body module's command is found.
 import QtQuick
 import QtQuick.Layouts
@@ -18,7 +18,7 @@ Rectangle {
         tpms: parent.tpms
         lights: car.lights || ({})
         lowPsi: parent.lowPsi
-        showTyres: true
+        showTires: true
         showcase: true
         onPlateTapped: glue.button("rear-camera")
         Component.onCompleted: {
@@ -28,7 +28,7 @@ Rectangle {
                 fadeIn.start()
                 flyBack(Theme.carYaw, Theme.carPitch)
             } else
-                showLowTyre()                                  // opening the page: swing to a low tyre
+                showLowTire()                                  // opening the page: swing to a low tire
         }
     }
 

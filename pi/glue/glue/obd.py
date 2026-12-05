@@ -35,13 +35,14 @@ class Pid:
 
 PIDS = (
     Pid("rpm", 0x01, 0x0C, 2, lambda d: (d[0] * 256 + d[1]) / 4),
-    Pid("speed_kph", 0x01, 0x0D, 1, lambda d: d[0]),
+    # The PCM reports metric; the car's values are kept in US units (mph, °F) from here on.
+    Pid("speed_mph", 0x01, 0x0D, 1, lambda d: d[0] * 0.621371),
     Pid("load_pct", 0x01, 0x04, 1, lambda d: d[0] * 100 / 255),
-    Pid("coolant_c", 0x01, 0x05, 1, lambda d: d[0] - 40, every=10),
-    Pid("intake_c", 0x01, 0x0F, 1, lambda d: d[0] - 40, every=10),
+    Pid("coolant_f", 0x01, 0x05, 1, lambda d: (d[0] - 40) * 9 / 5 + 32, every=10),
+    Pid("intake_f", 0x01, 0x0F, 1, lambda d: (d[0] - 40) * 9 / 5 + 32, every=10),
     Pid("fuel_pct", 0x01, 0x2F, 1, lambda d: d[0] * 100 / 255, every=20),
     Pid("volts", 0x01, 0x42, 2, lambda d: (d[0] * 256 + d[1]) / 1000, every=10),
-    Pid("ambient_c", 0x01, 0x46, 1, lambda d: d[0] - 40, every=20),
+    Pid("ambient_f", 0x01, 0x46, 1, lambda d: (d[0] - 40) * 9 / 5 + 32, every=20),
     Pid("hybrid_soc_pct", 0x01, 0x5B, 1, lambda d: d[0] * 100 / 255, every=5),
 )
 

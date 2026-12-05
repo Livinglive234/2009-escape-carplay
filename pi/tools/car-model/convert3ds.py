@@ -5,7 +5,7 @@
                              [--paint "#rrggbb"]
 
 Cuts the one merged mesh into parts the shell animates: body, door_fl/fr/rl/rr, liftgate, hood,
-tyre_fl/fr/rl/rr, each with its hinge (pivot) and split by material. The REGIONS below are tuned
+tire_fl/fr/rl/rr, each with its hinge (pivot) and split by material. The REGIONS below are tuned
 for the DMI "Ford Escape Hybrid 2008" model; another model needs its own numbers.
 
 The model itself is not ours to share (see its readme): keep the input and the output out of
@@ -15,7 +15,7 @@ Output (little-endian):
   "ESCPART1", u32 entry count, then per entry:
     char[24] part, char[24] material, f32[4] rgba, f32[3] pivot (scene cm), u32 vertex count,
     vertex count x (f32[3] position relative to the pivot, f32[3] normal)
-Scene axes: centimetres, ground at y=0, front towards -Z, left towards -X (as CarModel.qml).
+Scene axes: centimeters, ground at y=0, front towards -Z, left towards -X (as CarModel.qml).
 """
 
 from __future__ import annotations
@@ -27,25 +27,60 @@ from collections import defaultdict
 
 LENGTH_CM = 442.0          # 2008-12 Escape Hybrid, bumper to bumper
 
-# Colours per material (the file's own are dull placeholders). PAINT is the body colour: set it
+# Colors per material (the file's own are dull placeholders). PAINT is the body color: set it
 # to the car's with --paint. Alpha below 1 is see-through (glass, lamp lenses).
-PAINT = "#a2bad0"          # Light Ice Blue Metallic, matched to photos of the car (the grey-blue it is)
+PAINT = "#a2bad0"          # Light Ice Blue Metallic, matched to photos of the car (the gray-blue it is)
 PALETTE = {
     "Body": None,                       # the paint
-    "Chrome": "#cfd3d8", "Metal_alu": "#b4b9bf", "Metal": "#9aa0a6", "Jante": "#c2c6cc",
-    "Plastique_noir": "#4a4e54", "Partie_noir": "#141516", "Body_Text_noir": "#1c1d1f",
-    "Grille": "#2a2c2e", "Miroir": "#8a9098", "Dessous": "#202122",
-    "Pneu": "#151515", "Interieur": "#bdb7aa", "Siege": "#b4b1aa",   # stone cloth and trim
-    "Vitre": "#1a2630c0", "Vitre_ar": "#10161cd0", "Vitre_noir": "#10161cd0",
-    "Phare": "#d6dade", "Phare_vitre": "#e8eef460", "Phare_orange": "#f09a2a",
-    "Feux_ar": "#b5121b", "Feux_stop": "#c8101c", "Feux_chrome": "#cfd3d8", "Feux_recul": "#e4e8ec",
-    "FORD_bleu": "#1b3c8f", "FORD_blanc": "#f2f2f2", "Logo_vert": "#2f8a4a",
-    "Plaque": "#f2f2f2", "Plaque_b": "#f2f2f2",
+    "Chrome": "#cfd3d8", "Aluminum": "#b4b9bf", "Metal": "#9aa0a6", "Wheel": "#c2c6cc",
+    "BlackPlastic": "#4a4e54", "BlackTrim": "#141516", "BlackBadge": "#1c1d1f",
+    "Grille": "#2a2c2e", "Mirror": "#8a9098", "Underbody": "#202122",
+    "Tire": "#151515", "Interior": "#bdb7aa", "Seat": "#b4b1aa",   # stone cloth and trim
+    "Glass": "#1a2630e6", "RearGlass": "#10161cee", "TintedGlass": "#10161cee",
+    "Headlight": "#d6dade", "HeadlightLens": "#e8eef460", "AmberLens": "#f09a2a",
+    "TailLight": "#b5121b", "BrakeLight": "#c8101c", "TailChrome": "#cfd3d8", "ReverseLens": "#e4e8ec",
+    "FordBlue": "#1b3c8f", "FordWhite": "#f2f2f2", "HybridGreen": "#2f8a4a",
+    "Plate": "#f2f2f2", "PlateRear": "#f2f2f2",
 }
 
 
-def rgba(hexcolour):
-    h = hexcolour.lstrip("#")
+DMI_NAMES = {   # the DMI model's own (French) material names -> ours
+    "Metal_alu": "Aluminum",
+    "Jante": "Wheel",
+    "Plastique_noir": "BlackPlastic",
+    "Partie_noir": "BlackTrim",
+    "Body_Text_noir": "BlackBadge",
+    "Miroir": "Mirror",
+    "Dessous": "Underbody",
+    "Pneu": "Tire",
+    "Interieur": "Interior",
+    "Siege": "Seat",
+    "Vitre_ar": "RearGlass",
+    "Vitre_noir": "TintedGlass",
+    "Vitre": "Glass",
+    "Phare_vitre": "HeadlightLens",
+    "Phare_orange": "AmberLens",
+    "Phare": "Headlight",
+    "Feux_ar": "TailLight",
+    "Feux_stop": "BrakeLight",
+    "Feux_chrome": "TailChrome",
+    "Feux_recul": "ReverseLens",
+    "FORD_bleu": "FordBlue",
+    "FORD_blanc": "FordWhite",
+    "Logo_vert": "HybridGreen",
+    "Plaque_b": "PlateRear",
+    "Plaque": "Plate",
+}
+
+
+def english(name):
+    """Our material name for one of the model's (Blender's \".001\" suffixes kept off)."""
+    base = name.split(".")[0]
+    return DMI_NAMES.get(base, base)
+
+
+def rgba(hexcolor):
+    h = hexcolor.lstrip("#")
     vals = [int(h[i:i + 2], 16) / 255 for i in range(0, len(h), 2)]
     return tuple(vals + [1.0] * (4 - len(vals)))
 
@@ -113,6 +148,8 @@ def load_3ds(path):
                                 for i in range(k):
                                     face_mat[f0 + struct.unpack_from("<H", data, p + 2 + 2 * i)[0]] = name
     walk(0, len(data))
+    face_mat = [english(m) if m else m for m in face_mat]          # our names from here on
+    colors = {english(k): v for k, v in colors.items()}
     return verts, faces, face_mat, colors
 
 
@@ -224,21 +261,21 @@ DOOR_TOPS = {
 # Height bands for the top view (z, model units): a top outline only takes faces in its band, so
 # the roof above a door top, or the antenna above the hood, stays on the body.
 TOP_Z = {"hood": (-1.0, 0.65), "liftgate": (-0.9, 2.3), "door": (-2.3, 1.9)}
-PART_MATS = {"Body", "Vitre", "Vitre_ar", "Vitre_noir", "Chrome", "Partie_noir", "Plastique_noir",
-             "Body_Text_noir", "Miroir"}
+PART_MATS = {"Body", "Glass", "RearGlass", "TintedGlass", "Chrome", "BlackTrim", "BlackPlastic",
+             "BlackBadge", "Mirror"}
 
 
-def classify(centre, normal, mat, tyre_of):
-    x, y, z = centre
+def classify(center, normal, mat, tire_of):
+    x, y, z = center
     nx, ny, nz = normal
-    if mat == "Pneu":
-        return tyre_of(centre)
+    if mat == "Tire":
+        return tire_of(center)
     return "body"
 
 
 def door_depth(mat, y):
     """How far inboard (|x|) a door reaches, for this material at this point along the car."""
-    if mat != "Interieur":
+    if mat != "Interior":
         return DOOR_INNER_X
     return DASH_INNER_X if y < DASH_Y else CARD_INNER_X
 
@@ -329,8 +366,8 @@ def main(src, dst, outlines=None):
     scale = LENGTH_CM / (max(ys) - min(ys))
     ground = min(v[2] for v in verts)
 
-    def tyre_of(c):
-        return "tyre_" + ("f" if c[1] < 0 else "r") + ("l" if c[0] > 0 else "r")
+    def tire_of(c):
+        return "tire_" + ("f" if c[1] < 0 else "r") + ("l" if c[0] > 0 else "r")
 
     # Smooth normals: average the normals of faces meeting at a point, within 40 degrees.
     fn = [norm(cross(sub(verts[b], verts[a]), sub(verts[c], verts[a]))) for a, b, c in faces]
@@ -357,34 +394,34 @@ def main(src, dst, outlines=None):
 
     for fi, f in enumerate(faces):
         mat = face_mat[fi]
-        centre = tuple(sum(verts[v][k] for v in f) / 3 for k in range(3))
+        center = tuple(sum(verts[v][k] for v in f) / 3 for k in range(3))
         corners = [(verts[v], corner_normal(fi, v)) for v in f]
-        door_side = "l" if centre[0] > 0 else "r"        # +x is the car's left
-        rest = classify(centre, fn[fi], mat, tyre_of)
+        door_side = "l" if center[0] > 0 else "r"        # +x is the car's left
+        rest = classify(center, fn[fi], mat, tire_of)
         nx, ny, nz = fn[fi]
         # Each face is cut in the view it faces: sideways -> side outlines, rearwards -> back,
         # forwards -> side (the hood's lip), upwards -> top. Lamps stay on the body.
         nx, ny, nz = fn[fi]
         big = max(abs(nx), abs(ny), abs(nz))
         # Interior trim can move (door cards), within the volume rules below; seats never do.
-        movable = mat not in ("Pneu", "Jante", "Siege", "Dessous") and \
-            not mat.startswith("Feux") and not mat.startswith("Phare")
+        movable = mat not in ("Tire", "Wheel", "Seat", "Underbody") and \
+            mat not in ("TailLight", "BrakeLight", "TailChrome", "ReverseLens") and not mat.startswith("Headlight")
         xs = [abs(p[0][0]) for p in corners]
-        if not movable or mat == "Siege":
+        if not movable or mat == "Seat":
             emit(rest, mat, corners)
-        elif (MIRROR_Y[0] < centre[1] < MIRROR_Y[1] and MIRROR_Z[0] < centre[2] < MIRROR_Z[1]
-              and (abs(centre[0]) > MIRROR_FAR_X
-                   or (mat in ("Miroir", "Plastique_noir") and abs(centre[0]) > MIRROR_X))):
+        elif (MIRROR_Y[0] < center[1] < MIRROR_Y[1] and MIRROR_Z[0] < center[2] < MIRROR_Z[1]
+              and (abs(center[0]) > MIRROR_FAR_X
+                   or (mat in ("Mirror", "BlackPlastic") and abs(center[0]) > MIRROR_X))):
             emit("door_f" + door_side, mat, corners)        # mirror: whole, with the door
-        elif mat == "Interieur" and (centre[2] > BELT_Z
-                                     or B_PILLAR_Y[0] < centre[1] < B_PILLAR_Y[1]):
+        elif mat == "Interior" and (center[2] > BELT_Z
+                                     or B_PILLAR_Y[0] < center[1] < B_PILLAR_Y[1]):
             emit(rest, mat, corners)                          # pillars, roof edge: body
-        elif max(xs) > door_depth(mat, centre[1]) and any(
+        elif max(xs) > door_depth(mat, center[1]) and any(
                 inside(FRONT_DOOR, p[0][1], p[0][2]) or inside(REAR_DOOR, p[0][1], p[0][2])
                 for p in corners):
             # Cut exactly at the door's depth: big interior triangles reach from the door far
             # into the cabin, so only the part outboard of the line goes with the door.
-            limit = door_depth(mat, centre[1])
+            limit = door_depth(mat, center[1])
             sx = 1 if door_side == "l" else -1
             line = ((sx * limit, -100.0), (sx * limit, 100.0))   # x = ±limit, in the (x, y) view
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR}
@@ -405,20 +442,20 @@ def main(src, dst, outlines=None):
                 < TOP_Z["hood"][1] and any(inside(HOOD, p[0][0], p[0][1]) for p in corners):
             for which, tri in slice_by(corners, {"hood": HOOD}, (0, 1)):
                 emit(which or rest, mat, tri)
-        elif abs(nx) == big and abs(centre[0]) > SIDE_X and mat in PART_MATS:
+        elif abs(nx) == big and abs(center[0]) > SIDE_X and mat in PART_MATS:
             polys = {"door_f" + door_side: FRONT_DOOR, "door_r" + door_side: REAR_DOOR,
                      "liftgate": LIFTGATE_SIDE, "hood": HOOD_SIDE}
             for which, tri in slice_by(corners, polys, (1, 2)):
                 emit(which or rest, mat, tri)
-        elif ny == big and centre[1] > LIFTGATE_FROM_Y:
+        elif ny == big and center[1] > LIFTGATE_FROM_Y:
             # rear-facing, at the back: everything on the liftgate goes with it (glass, badges, plate)
             for which, tri in slice_by(corners, {"liftgate": LIFTGATE}, (0, 2)):
                 emit(which or rest, mat, tri)
-        elif -ny == big and mat in PART_MATS and centre[1] < HOOD_LIP_Y:
+        elif -ny == big and mat in PART_MATS and center[1] < HOOD_LIP_Y:
             for which, tri in slice_by(corners, {"hood": HOOD_SIDE}, (1, 2)):
                 emit(which or rest, mat, tri)
         elif nz == big and mat in PART_MATS:
-            z = centre[2]
+            z = center[2]
             polys = {}
             if TOP_Z["hood"][0] < z < TOP_Z["hood"][1]:
                 polys["hood"] = HOOD
@@ -432,7 +469,7 @@ def main(src, dst, outlines=None):
             emit(rest, mat, corners)
 
     # Pivots (scene cm): doors hinge on their front edge, the liftgate on its top edge, the hood
-    # on its rear edge; tyres spin about their own centre.
+    # on its rear edge; tires spin about their own center.
     parts = defaultdict(list)
     for (part, _), vs in groups.items():
         parts[part].extend(p for p, _ in vs)

@@ -198,8 +198,8 @@ class Glue:
 
     def _obd_values(self, values: dict) -> None:
         update = {"gauges": values}
-        if "speed_kph" in values:
-            update["speed_kph"] = values["speed_kph"]
+        if "speed_mph" in values:
+            update["speed_mph"] = values["speed_mph"]
         self._car_update(update)
 
     def _shell_volume(self, msg: dict) -> None:

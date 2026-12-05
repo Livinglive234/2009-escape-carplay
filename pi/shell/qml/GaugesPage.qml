@@ -33,16 +33,16 @@ Rectangle {
             rowSpacing: 0
             columnSpacing: 4
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
-                   label: "Speed"; unit: "km/h"; to: 200
-                   value: glue.car.speed_kph !== undefined && glue.car.speed_kph !== null
-                          ? glue.car.speed_kph : v("speed_kph") }
+                   label: "Speed"; unit: "mph"; to: 120
+                   value: glue.car.speed_mph !== undefined && glue.car.speed_mph !== null
+                          ? glue.car.speed_mph : v("speed_mph") }
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
                    label: "RPM"; to: 6000; value: v("rpm"); warnAbove: 5000 }
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
                    label: "Hybrid battery"; unit: "%"; value: v("hybrid_soc_pct") }
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
-                   label: "Coolant"; unit: "°C"; from: 40; to: 120; value: v("coolant_c")
-                   warnAbove: 105 }
+                   label: "Coolant"; unit: "°F"; from: 100; to: 250; value: v("coolant_f")
+                   warnAbove: 221 }
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
                    label: "Load"; unit: "%"; value: v("load_pct") }
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
@@ -50,7 +50,7 @@ Rectangle {
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
                    label: "Fuel"; unit: "%"; value: v("fuel_pct") }
             Dial { Layout.fillWidth: true; Layout.fillHeight: true
-                   label: "Intake"; unit: "°C"; from: -20; to: 80; value: v("intake_c") }
+                   label: "Intake"; unit: "°F"; from: 0; to: 180; value: v("intake_f") }
         }
     }
 }

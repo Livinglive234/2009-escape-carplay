@@ -44,7 +44,7 @@ No teardown or service manual for this exact unit was found. Leads:
 
 ## Aftermarket harness notes (Axxess AX-FD1 / AXDI-FD1 guides)
 
-Adapter-side wire colours by function (not factory pin numbers). The factory side is a 24-pin
+Adapter-side wire colors by function (not factory pin numbers). The factory side is a 24-pin
 and a 16-pin plug.
 - **Power:** Black ground, Yellow battery, Red accessory, Blue power antenna, Orange
   illumination. The interface supplies accessory and retained accessory power itself, via the

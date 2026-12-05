@@ -1,6 +1,6 @@
 # Pi software design
 
-How the software on the Raspberry Pi 5 is put together. The hardware and the behaviour it has
+How the software on the Raspberry Pi 5 is put together. The hardware and the behavior it has
 to produce are in [plan.md](plan.md); this file is the software side of it.
 
 **Choices:** the UI is **Qt 6 / QML (C++)**; the glue service is **Python (asyncio)**; the
@@ -159,7 +159,7 @@ Stand-in: `python3 -m glue.fakes.ipod DIR`.
 ## 4. Shell (Qt 6 / QML)
 
 One fullscreen app with all our screens, styled from photos of the Ford screens (fonts,
-colours, button shapes). Native resolution of the panel, no scaling.
+colors, button shapes). Native resolution of the panel, no scaling.
 
 - **Factory view:** shows the captured factory video (TC358743 → V4L2) full screen, with the
   SYNC-screen button drawn on top only on frames the detector has passed.

@@ -1,4 +1,4 @@
-"""The car's state for our screens (plan §14): doors, speed, tyre pressures, locks, lights, gauges.
+"""The car's state for our screens (plan §14): doors, speed, tire pressures, locks, lights, gauges.
 
 Values arrive from several places, all as plain updates:
 - MS-CAN broadcasts, decoded by `candecode` from the I/O node's `can` frames (doors, speed...),
@@ -28,11 +28,11 @@ LIGHTS = ("park", "low", "high", "fog", "brake", "reverse", "turn_l", "turn_r", 
 @dataclass
 class Vehicle:
     doors: frozenset = frozenset()
-    speed_kph: Optional[float] = None
-    tpms: dict = field(default_factory=dict)        # wheel -> {"psi": float, "temp_c": float?}
+    speed_mph: Optional[float] = None
+    tpms: dict = field(default_factory=dict)        # wheel -> {"psi": float, "temp_f": float?}
     locked: Optional[bool] = None
     lights: dict = field(default_factory=dict)      # name (LIGHTS) -> bool
-    gauges: dict = field(default_factory=dict)      # name -> number (rpm, coolant_c, ...)
+    gauges: dict = field(default_factory=dict)      # name -> number (rpm, coolant_f, ...)
 
     def update(self, data: dict) -> list:
         events: list = []
@@ -41,16 +41,16 @@ class Vehicle:
             if doors != self.doors:
                 self.doors = doors
                 events.append(state.CarDoors(doors))
-        if isinstance(data.get("speed_kph"), (int, float)):
-            kph = round(float(data["speed_kph"]), 1)
-            if kph != self.speed_kph:
-                self.speed_kph = kph
-                events.append(state.CarSpeed(kph))
+        if isinstance(data.get("speed_mph"), (int, float)):
+            mph = round(float(data["speed_mph"]), 1)
+            if mph != self.speed_mph:
+                self.speed_mph = mph
+                events.append(state.CarSpeed(mph))
         if isinstance(data.get("tpms"), dict):
             for wheel, v in data["tpms"].items():
                 if wheel in WHEELS and isinstance(v, dict):
                     self.tpms[wheel] = {k: float(x) for k, x in v.items()
-                                        if k in ("psi", "temp_c") and isinstance(x, (int, float))}
+                                        if k in ("psi", "temp_f") and isinstance(x, (int, float))}
         if isinstance(data.get("locked"), bool):
             self.locked = data["locked"]
         if isinstance(data.get("lights"), dict):
@@ -68,6 +68,6 @@ class Vehicle:
 
     def snapshot(self) -> dict:
         # Copies, so a caller can compare one snapshot with the next.
-        return {"doors": sorted(self.doors), "speed_kph": self.speed_kph,
+        return {"doors": sorted(self.doors), "speed_mph": self.speed_mph,
                 "tpms": {w: dict(v) for w, v in self.tpms.items()},
                 "locked": self.locked, "lights": dict(self.lights), "gauges": dict(self.gauges)}

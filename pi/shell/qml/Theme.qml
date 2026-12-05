@@ -1,5 +1,5 @@
 // Look of every screen. Placeholder values until the factory screens are photographed
-// (build-checklist step 4): fonts, colours, button shapes and the status bar get copied
+// (build-checklist step 4): fonts, colors, button shapes and the status bar get copied
 // from those photos, day and night.
 pragma Singleton
 import QtQuick

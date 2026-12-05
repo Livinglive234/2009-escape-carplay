@@ -35,7 +35,7 @@
 // Pi power
 #define PIN_PI_PWR_BTN    39      // open-drain to the Pi's power button pad
 #define PIN_BUCK_EN       40
-// Interposer bypass relay (energised = wheel goes through the node)
+// Interposer bypass relay (energized = wheel goes through the node)
 #define PIN_BYPASS        41
 // MCP23017 (optoMOS outputs, radio side of the interposer)
 #define PIN_I2C_SDA       42

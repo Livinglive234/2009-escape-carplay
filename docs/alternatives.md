@@ -75,7 +75,7 @@ software already being built and allows full graphics; revisit only if the captu
 |---|---|---|
 | Delay on the factory picture | 1–3 frames (~16–50 ms) | Nanoseconds |
 | Smoothness | Occasional dropped or repeated frame (Pi's 60 Hz isn't locked to the radio's) | Exact |
-| Overlay | Anything: full graphics, video, blending | Sprites, 16 colours + alpha |
+| Overlay | Anything: full graphics, video, blending | Sprites, 16 colors + alpha |
 | Development | Software (Linux, Qt, V4L2) | Verilog, timing, hardware bring-up |
 | Extra hardware | Video split, HDMI transmitter or converter, CSI bridge | FPGA, LVDS chips (if needed), bypass |
 | Factory picture with overlay needs the Pi | Yes | No |
@@ -110,4 +110,4 @@ software already being built and allows full graphics; revisit only if the captu
 The protocol came from analysing AutoKit's code (runtime dump from the owner's phone; the APK
 itself is Jiagu-packed and wasn't unpacked). Capturing USB traffic between AutoKit in an
 Android emulator and the dongle (usbmon + Wireshark) was the planned alternative and would
-still work to double-check behaviour.
+still work to double-check behavior.

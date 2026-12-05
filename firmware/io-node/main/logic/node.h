@@ -47,7 +47,7 @@ typedef struct {
 
     // outputs
     struct {
-        bool mux_pi, touch_pi, bypass;     // bypass: interposer relay energised (wheel via node)
+        bool mux_pi, touch_pi, bypass;     // bypass: interposer relay energized (wheel via node)
         usb_mode_t usb;
         bool buck_en;                      // the Pi's 5V converter
         bool pwr_button;                   // pulse the Pi's power button

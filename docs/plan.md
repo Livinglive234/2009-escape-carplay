@@ -136,7 +136,7 @@ The software design (processes, glue state machine, message sets, OS) is in
 **Your own screens:** a lightweight Wayland compositor (labwc) with full-screen
 windows for FastCarPlay and the shell (Qt 6 / QML: your own pages and the factory-capture
 view). The glue service (Python) raises the right one. Match the factory look:
-photograph the factory screens (fonts, colours, button shapes, status bar) and build the
+photograph the factory screens (fonts, colors, button shapes, status bar) and build the
 theme from them. FastCarPlay's idle screen can match too (`src/resource/background.bmp`,
 `font.ttf`). Keep everything at the panel's native resolution so text stays sharp.
 
@@ -158,9 +158,9 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
   ideas in future.md), share the **factory roof GPS antenna**: an active GPS splitter (DC to the
   antenna from the radio's port only, the other output DC-blocked) between the antenna lead and
   the radio, feeding a USB GPS receiver with an external-antenna input. The radio keeps its nav
-  fix. The connector is a **pink FAKRA**; confirm its colour code (likely D bordeaux or H
+  fix. The connector is a **pink FAKRA**; confirm its color code (likely D bordeaux or H
   violet; a code Z universal jack mates with any) and measure the antenna bias voltage in
-  the car (radio installed, ignition on, antenna lead unplugged at the radio: centre pin to
+  the car (radio installed, ignition on, antenna lead unplugged at the radio: center pin to
   shell of the radio's jack, without shorting them). Fallback: a USB GPS puck under the dash.
 
 ---
@@ -189,7 +189,7 @@ Jobs:
   variants; as of December 2026 DigiKey lists the **N32R16V** (WROOM-2) as active and in stock,
   the **1U-N8R8** (WROOM-1U, external antenna connector) as active but back-ordered, and the N8,
   N8R8 and N16 as obsolete. Clones sold as "ESP32-S3 N16R8 DevKitC-1" are widely available.
-  - **ESP32-S3** with a native USB port (labelled **USB**; use it, not UART).
+  - **ESP32-S3** with a native USB port (labeled **USB**; use it, not UART).
   - **Pins:** the DevKitC-1 headers break out 36 GPIO. Boards with octal PSRAM (R8, R16) lose
     GPIO 35–37; GPIO 19/20 are the USB port. GPIO 33/34 aren't on the headers on any variant.
     That leaves about 26 (1–18, 21, 38–42, 47, 48, plus 43/44 if the UART isn't used): enough
@@ -296,13 +296,13 @@ radio video ──┬───────────────────�
 ### The button on SYNC screens
 
 The Pi draws one extra button, **only while a SYNC screen is open**. It's not a CarPlay logo:
-its label is the name given to this software, in SYNC's own font, colours and button shape, so
+its label is the name given to this software, in SYNC's own font, colors and button shape, so
 it looks like just another SYNC button. Tapping it opens the Pi's screens.
 
 **Detecting the SYNC screen.** The capture chain gets every factory frame, even while the mux
 shows the radio directly.
 - **Template match** on a small fixed region only SYNC screens have (the SYNC header or logo),
-  with references for day and night colours and for each SYNC screen that shows the button.
+  with references for day and night colors and for each SYNC screen that shows the button.
 - **Per-frame gating:** the Pi checks each frame before drawing the button on it, so the button
   never appears over a non-SYNC screen, not even for one frame.
 - **Optional CAN check:** also require the active source to be SYNC.
@@ -321,7 +321,7 @@ Start with A. If the switching flicker bothers you on the real panel, change to 
 
 **Switching ahead of time (design A).** The Pi knows the route into SYNC, so it switches
 before the SYNC screen arrives instead of after detecting it:
-- **Screen map:** the Pi recognises every factory screen that has a way into SYNC (the
+- **Screen map:** the Pi recognizes every factory screen that has a way into SYNC (the
   home/menu screen, Phone, the audio source list, whatever the photos show), each with the
   touch zones that lead to SYNC. Same template matching as the SYNC check, on the captured
   frames it already gets.
@@ -572,7 +572,7 @@ from the Pi's screens, back to the factory picture. Neither press reaches the ra
 - The combo wins over the Voice hold: once both are down, Siri and pairing don't fire.
 - Anything SYNC does on a *held* Voice press is lost (check whether SYNC uses one).
 - Pi not up, or I/O node off: bypass relay off, wheel wired straight to the radio, stock
-  behaviour.
+  behavior.
 
 Circuit, per SWC pair:
 1. **Wheel side:** with the wheel disconnected from the radio, the I/O node supplies its own
@@ -584,8 +584,8 @@ Circuit, per SWC pair:
    be ground-referenced and voltage-limited).
 3. **Idle:** always present what the wheel shows with nothing pressed, so the radio doesn't see
    a fault or set a DTC.
-4. **Bypass relay:** 4PDT (or two DPDT). **De-energised, it connects the wheel straight to the
-   radio.** The I/O node energises it only once the Pi is up, and drops it on watchdog timeout
+4. **Bypass relay:** 4PDT (or two DPDT). **De-energized, it connects the wheel straight to the
+   radio.** The I/O node energizes it only once the Pi is up, and drops it on watchdog timeout
    or key-off. The coil is gated by the "alive" line (see [Ground rules](#1-ground-rules)), so
    a frozen I/O node also drops it. While it's off, every press goes to the radio exactly as
    stock, and the optoMOS outputs are disconnected from the radio.
@@ -804,7 +804,7 @@ car MS-CAN (FDIM, cluster, SYNC, I/O node...) ──┬── relay (NC: straigh
 - **Pi link:** USB serial: text per line/field, icons, priority, a timeout. The gateway owns the
   frame format (from the logs), so the Pi never builds raw frames.
 - **Fail-safe:** a DPDT relay on CAN-H/CAN-L whose **normally closed** contacts join the two
-  sides straight through. The gateway energises it only after it's up and forwarding cleanly,
+  sides straight through. The gateway energizes it only after it's up and forwarding cleanly,
   and drops it on its own watchdog, a Pi or USB fault it can't ride out, or key-off. Unpowered
   means the bus is exactly stock. (Switching the relay can corrupt one frame in flight; CAN
   resends it.)
@@ -901,9 +901,9 @@ the Settings page.
 
 ### Car screen
 
-- **Tyres:** each pressure (and temperature, if the TPMS reports it) sits **on its tyre**, and
+- **Tires:** each pressure (and temperature, if the TPMS reports it) sits **on its tire**, and
   shows as that side of the car turns to face the screen; the idle drift swings far enough for
-  both sides to come round. A **low tyre turns amber** on the model (black otherwise), and
+  both sides to come round. A **low tire turns amber** on the model (black otherwise), and
   opening the Car page **swings the view to it**.
 - **A door opens** (any of four doors, liftgate, liftgate glass, hood if reported): the view
   **sweeps smoothly around the car** to that door and the door swings open on the model; it
@@ -913,9 +913,9 @@ the Settings page.
   them as separate signals (to confirm in the logging session: open the glass, then the gate),
   the model opens the **glass alone** (hinged at its top edge) or the **whole liftgate**. If only
   one "liftgate ajar" signal is sent, the whole gate opens for either.
-- **Rolling road:** while driving, the tyres **turn at the car's real speed** (speed ÷ tyre
-  circumference, about 2.2 m for 235/70R16) and a **road texture scrolls** under the car at the
-  same rate, so tyres and road stay in step. Eases to a stop with the car. Speed from MS-CAN
+- **Rolling road:** while driving, the tires **turn at the car's real speed** (speed ÷ tire
+  circumference, about 86 in for 235/70R16) and a **road texture scrolls** under the car at the
+  same rate, so tires and road stay in step. Eases to a stop with the car. Speed from MS-CAN
   (`CarSpeed`), already in glue.
 - **Interior lights:** the map, dome and cargo lamps on the model glow warm and dimly light the
   cabin while the car's interior lights are on (fade in 0.4 s, out 1.2 s). Driven by a `dome`
@@ -924,8 +924,8 @@ the Settings page.
   input (optocoupler, or divider with a clamp) and average it, since the lamp is PWM-dimmed.
 - **Reverse:** reverse engaged while the Car page is open sweeps into the rear camera
   ([future.md](future.md#rear-camera-on-the-screen)); a tap on the rear plate opens it any time.
-- **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); a tap on a tyre
-  shows its pressure for 5 s (low tyres show theirs anyway).
+- **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); a tap on a tire
+  shows its pressure for 5 s (low tires show theirs anyway).
 - **Lights on the model:** the lenses glow for what is on: **headlights / parking lights**, **turn
   signals and hazards** (blinking in time with the car's flasher, not a timer of our own),
   **brake lights**, **reverse light**, fogs if fitted. Modes as on this car: parking, low and high
@@ -936,18 +936,19 @@ the Settings page.
   MS-CAN (the Maestro shows the data is there). **Brake** may be on HS-CAN only: then read it via
   the OBD-port adapter, or wire the brake-switch signal to an I/O node input.
 - **Model:** DMI's "Ford Escape Hybrid 2008" (41k faces, fine on a Pi 5), cut into body, doors,
-  liftgate, hood and tyres with their hinges by `pi/tools/car-model/convert3ds.py`, loaded by the
+  liftgate, hood and tires with their hinges by `pi/tools/car-model/convert3ds.py`, loaded by the
   shell from `/data/escapi/car/`, edited in Blender (`build_car.py --own-cabin`). Each lamp lens
   (headlights, tail/brake, turn signals, reverse) and the liftgate glass are cut as **parts of
-  their own**, so the shell can light or open them. Its licence forbids redistribution (the Sketchfab "CC BY"
+  their own**, so the shell can light or open them. Its license forbids redistribution (the Sketchfab "CC BY"
   label doesn't match the original readme), so it is **never committed**; without it the page
   uses a stand-in. A LIDAR scan of this car can replace it later. Rendered with Qt Quick 3D.
 
 ### Door open while moving
 
-A door, liftgate or the hood open with the car above ~5 km/h: a **full-screen warning** over
+A door, liftgate or the hood open with the car above 5 mph: a **full-screen warning** over
 whatever is showing (CarPlay too), naming the door, with **Dismiss**. Dismissed, it stays away
-until a door is closed and opened again, or the car stops and moves off. Only while our screens
+until a door is closed and opened again, or the car stops and moves off; it goes away below
+5 mph. Only while our screens
 are live (on factory screens the car's own chime and cluster warn as stock).
 
 ### Door locks

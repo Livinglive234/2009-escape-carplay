@@ -173,7 +173,7 @@ static void control_task(void *arg)
         node_tick(&g_node, now);
 
         // Wheel, every 10 ms. The wheel-side inputs only see the wheel while the bypass relay
-        // is energised; otherwise the wheel is wired straight to the radio.
+        // is energized; otherwise the wheel is wired straight to the radio.
         if (tick % 5 == 0) {
             button_t held[WHEEL_PAIRS] = {BTN_NONE, BTN_NONE};
             if (g_node.out.bypass && s_mcp_ok) {

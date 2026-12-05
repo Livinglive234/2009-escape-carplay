@@ -407,6 +407,17 @@ class CarAndRap(unittest.TestCase):
         b.handle(CarDoors(frozenset()))                                # all closed: back
         self.assertEqual(b.page, "home")
 
+    def test_warning_only_above_5_mph(self):
+        b = ready()
+        b.handle(WheelCombo())
+        b.handle(CarDoors(frozenset({"fl"})))
+        b.handle(CarSpeed(4.7))                                        # below 5 mph: no warning
+        self.assertNotEqual(b.page, DOOR_WARNING)
+        b.handle(CarSpeed(7.5))                                        # above: warning
+        self.assertEqual(b.page, DOOR_WARNING)
+        b.handle(CarSpeed(3.7))                                        # slowed below 5 mph: gone
+        self.assertNotEqual(b.page, DOOR_WARNING)
+
     def test_no_warning_parked_or_on_factory(self):
         b = ready()
         self.assertEqual(b.handle(CarDoors(frozenset({"fl"}))), [])  # factory display
@@ -466,6 +477,14 @@ class Reverse(unittest.TestCase):
         page = b.page
         self.assertEqual(b.handle(CarReverse(True)), [])
         self.assertEqual(b.page, page)
+
+    def test_setting_reverse_on_any_screen(self):
+        b = ready(reverse_any_screen=True)                         # factory screen
+        out = b.handle(CarReverse(True))
+        self.assertEqual((b.display, b.page), (PI, REVERSE))
+        self.assertTrue(has(out, SetMux("pi")))
+        b.handle(CarReverse(False))
+        self.assertEqual(b.display, FACTORY)
 
     def test_no_reverse_screen_while_booting(self):
         b = Brain()

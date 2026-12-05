@@ -17,7 +17,7 @@ Window {
     width: 520
     height: box.implicitHeight
     visible: false
-    // Default place on X11 (no labwc rule): centred low over the main window. On the Pi, labwc's
+    // Default place on X11 (no labwc rule): centered low over the main window. On the Pi, labwc's
     // MoveTo rule places it. (WSLg parks Qt.Tool windows off screen regardless.)
     x: transientParent ? transientParent.x + (transientParent.width - width) / 2 : 0
     y: transientParent ? transientParent.y + transientParent.height - height - 70 : 0

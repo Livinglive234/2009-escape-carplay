@@ -4,7 +4,7 @@
   - the shell: "2008 Ford Escape XLT" by ActsOfDoge (Sketchfab, glTF). Low-poly, and its triangles
     end on the real panel seams, so doors, hood and liftgate are picked out whole face by face;
   - the cabin: seats, dashboard and console from DMI's "Ford Escape Hybrid 2008" (.3ds), which
-    lines up with the XLT within a centimetre or two at the axles.
+    lines up with the XLT within a centimeter or two at the axles.
 
 The moving parts get thickness (an inner skin and edge walls), and the body gets painted jambs,
 so open doors look solid. Output is the same part file convert3ds.py writes (see its docstring),
@@ -17,14 +17,14 @@ loaded by the shell from /data/escapi/car/escape.carparts.
 
 --own-cabin: the model brings its own interior (the DMI cut, edited in Blender): no second
 cabin, no generated thickness or jambs (its doors already have depth); materials by the DMI's own
-names (Body, Chrome, Vitre... as in convert3ds.PALETTE; Blender's ".001" suffixes are fine).
-Axes as the part file: y up, front towards -z, the car's left towards -x; metres or centimetres.
+names (Body, Chrome, Glass... as in convert3ds.PALETTE; Blender's ".001" suffixes are fine).
+Axes as the part file: y up, front towards -z, the car's left towards -x; meters or centimeters.
 
 The shell model can be the XLT as downloaded (parts picked by the outlines below) or, better, as
 split in Blender: objects named door_fl, door_fr, door_rl, door_rr, hood, liftgate, and glass or
 liftgate_glass for the liftgate's flip-up glass (pieces may
 add a suffix: "door_fl.glass", "door_fl.001"; a name starting with a part's, like
-"liftgate_glass_hinge", goes with that part), exported as glTF/.glb. Tyres keep their names
+"liftgate_glass_hinge", goes with that part), exported as glTF/.glb. Tires keep their names
 ("tire..."); objects named REF_... (tracing guides) are ignored; everything else is the body.
 
 Lamps that light up on the Car page are parts of their own, by object name:
@@ -37,8 +37,8 @@ A lamp whose name starts with a moving part's ("liftgate_brake_lamp") swings wit
 lenses brake_l/_r and reverse_l/_r are parts too. beam_l_ring / beam_r_ring (or _circ) mark where each
 headlight's beam leaves the lamp (a ring round the lens): the beam starts there, at its size; the
 ring itself isn't drawn;
-reverse_* objects get the clear reverse lens colour (Feux_recul) in place of the red, and a
-"moonroof" object is glass (Vitre).
+reverse_* objects get the clear reverse lens color (ReverseLens) in place of the red, and a
+"moonroof" object is glass (Glass).
 
 Neither model may be committed (see README.md): their files and the output stay local.
 """
@@ -57,8 +57,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # works with py
 import convert3ds as cv  # noqa: E402
 
 # ------------------------------------------------------------------ the XLT, part by part
-# XLT coordinates: metres, y up, front towards -z, the car's right towards +x. The scene (and the
-# part file) is the same in centimetres.
+# XLT coordinates: meters, y up, front towards -z, the car's right towards +x. The scene (and the
+# part file) is the same in centimeters.
 
 FRONT_DOOR = [(-0.46, 1.457), (0.19, 1.559), (0.199, 0.433), (-0.782, 0.433), (-0.828, 0.93),
               (-0.828, 1.068), (-0.675, 1.16)]                       # side view: (z, y)
@@ -73,33 +73,33 @@ LIFTGATE_MIN_Z = 1.85
 SIDE_X = 0.6           # door skin and glass are outboard of this
 OUTER_X = 0.8          # handles and mirrors (in the chassis mesh) are outboard of this
 
-THICK = {"door": 0.07, "hood": 0.04, "liftgate": 0.06}   # metres, inner skin offset
+THICK = {"door": 0.07, "hood": 0.04, "liftgate": 0.06}   # meters, inner skin offset
 JAMB = 0.10                                               # depth of the body's door jambs
 
 MATERIAL = {           # XLT node -> palette material (convert3ds.PALETTE)
-    "paint_4": "Body", "chassis_3": "Plastique_noir", "glass_6": "Vitre",
-    "front lights_1": "Phare", "rearlights_0": "Feux_ar", "logo_2": "Chrome", "badges_5": "Chrome",
+    "paint_4": "Body", "chassis_3": "BlackPlastic", "glass_6": "Glass",
+    "front lights_1": "Headlight", "rearlights_0": "TailLight", "logo_2": "Chrome", "badges_5": "Chrome",
 }
 
 
 def material(node, mat):
     """Palette material for a face: by the glTF material's name (kept through Blender), then by
     the XLT's original object name."""
-    if mat in cv.PALETTE:                 # already a palette name (the DMI's own materials)
+    if mat in cv.PALETTE:                 # already one of our names
         return mat
-    base = mat.split(".")[0]              # Blender may add ".001"
+    base = cv.english(mat)                # the DMI's French names, Blender's ".001" suffixes
     if base in cv.PALETTE:
         return base
     m = mat.lower()
-    if "tire" in m: return "Pneu"
-    if "wheel" in m: return "Jante"
-    if "glass" in m: return "Vitre"
-    if "light_r" in m: return "Feux_ar"
-    if "light_f" in m: return "Phare"
+    if "tire" in m: return "Tire"
+    if "wheel" in m: return "Wheel"
+    if "glass" in m: return "Glass"
+    if "light_r" in m: return "TailLight"
+    if "light_f" in m: return "Headlight"
     if "logo" in m or "lab" in m: return "Chrome"
     if m.startswith("mat_0005_body"): return "Body"          # the paint
-    if m.startswith("mat_0004_body"): return "Plastique_noir" # chassis, trim
-    return MATERIAL.get(node, "Plastique_noir")
+    if m.startswith("mat_0004_body"): return "BlackPlastic" # chassis, trim
+    return MATERIAL.get(node, "BlackPlastic")
 
 
 def inside(poly, a, b):
@@ -110,6 +110,7 @@ PARTS = ("door_fl", "door_fr", "door_rl", "door_rr", "hood", "liftgate", "glass"
 ALIASES = {"liftgate_glass": "glass"}             # the liftgate's flip-up glass
 FRONT_LAMP = re.compile(r"^(beam|parking|signal|fog)_[lr]$")    # the whole object lights up
 LENS = re.compile(r"^(brake|reverse)_[lr]$")                     # a rear lens, glowing with its lamp
+TAIL_LAMPS = ("TailLight", "BrakeLight", "TailChrome", "ReverseLens")
 RING = re.compile(r"^beam_[lr]_(ring|circ)$")   # where a headlight's beam leaves the lamp (not drawn)
 
 
@@ -133,11 +134,11 @@ def assign(node, tri, by_name=False):
     Blender, else by the outlines below."""
     c = [sum(p[k] for p in tri) / 3 for k in range(3)]
     if by_name:
-        if node.lower().startswith(("tire", "tyre")):
-            return "tyre_" + ("f" if c[2] < 0 else "r") + ("r" if c[0] > 0 else "l")
+        if node.lower().startswith("tire"):
+            return "tire_" + ("f" if c[2] < 0 else "r") + ("r" if c[0] > 0 else "l")
         return named_part(node) or "body"
     if node.startswith("tire"):
-        return "tyre_" + ("f" if c[2] < 0 else "r") + ("r" if c[0] > 0 else "l")
+        return "tire_" + ("f" if c[2] < 0 else "r") + ("r" if c[0] > 0 else "l")
     side = "r" if c[0] > 0 else "l"
     if (node in ("paint_4", "glass_6") and abs(c[0]) > SIDE_X) or \
             (node == "chassis_3" and abs(c[0]) > OUTER_X):
@@ -256,15 +257,15 @@ def thicken(tris, offset):
 
 # ------------------------------------------------------------------ the cabin from the DMI model
 def dmi_cabin(path, xlt_front_z, xlt_rear_z, xlt_axle_y):
-    """Seats, dashboard and console from the DMI model, fitted into the XLT (metres)."""
+    """Seats, dashboard and console from the DMI model, fitted into the XLT (meters)."""
     verts, faces, face_mat, _ = cv.load_3ds(path)
     ys = [v[1] for v in verts]
     sc = 4.43 / (max(ys) - min(ys))
     ground = min(v[2] for v in verts)
-    tyre = [verts[i] for fi, f in enumerate(faces) if face_mat[fi] == "Pneu" for i in f]
-    fz = sum(p[1] for p in tyre if p[1] < 0) / max(1, sum(1 for p in tyre if p[1] < 0)) * sc
-    rz = sum(p[1] for p in tyre if p[1] > 0) / max(1, sum(1 for p in tyre if p[1] > 0)) * sc
-    ay = (sum(p[2] for p in tyre) / len(tyre) - ground) * sc
+    tire = [verts[i] for fi, f in enumerate(faces) if face_mat[fi] == "Tire" for i in f]
+    fz = sum(p[1] for p in tire if p[1] < 0) / max(1, sum(1 for p in tire if p[1] < 0)) * sc
+    rz = sum(p[1] for p in tire if p[1] > 0) / max(1, sum(1 for p in tire if p[1] > 0)) * sc
+    ay = (sum(p[2] for p in tire) / len(tire) - ground) * sc
     # scale along the car so the axles land on the XLT's, and lift to its axle height
     kz = (xlt_rear_z - xlt_front_z) / (rz - fz)
     def place(p):
@@ -276,7 +277,7 @@ def dmi_cabin(path, xlt_front_z, xlt_rear_z, xlt_axle_y):
         mat = face_mat[fi]
         c = [sum(verts[v][k] for v in f) / 3 for k in range(3)]
         # seats, plus the dashboard / console / floor trim well inside the doors
-        if mat == "Siege" or (mat == "Interieur" and abs(c[0]) < 1.45 and c[2] < 0.75):
+        if mat == "Seat" or (mat == "Interior" and abs(c[0]) < 1.45 and c[2] < 0.75):
             out[mat].append(tuple(place(verts[v]) for v in f))
     return out
 
@@ -289,25 +290,25 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
     if refs:
         print("ignored reference objects:", ", ".join(sorted(refs)))
         model = [x for x in model if x[0] not in refs]
-    # Units: the part file is centimetres; a model exported in centimetres (car ~440 long) is
-    # brought to metres first.
+    # Units: the part file is centimeters; a model exported in centimeters (car ~440 long) is
+    # brought to meters first.
     zs = [p[2] for _, _, ts in model for t in ts for p in t]
     if max(zs) - min(zs) > 50:
         model = [(n, m, [tuple(tuple(c / 100 for c in p) for p in t) for t in ts]) for n, m, ts in model]
-        print("model in centimetres: scaled to metres")
+        print("model in centimeters: scaled to meters")
     by_name = any(named_part(node) for node, _, _ in model)
     print("parts", "from object names (Blender split)" if by_name else "from the outlines")
-    groups = defaultdict(list)          # (part, material) -> triangles (metres)
+    groups = defaultdict(list)          # (part, material) -> triangles (meters)
     paint_of = defaultdict(list)        # part -> its painted faces (for thickness)
-    tyres = {}
+    tires = {}
     for node, mat, tris in model:
         for t in tris:
             part = assign(node, t, by_name)
             m = material(node, mat)
-            if node.lower().startswith("reverse") and m.startswith("Feux"):
-                m = "Feux_recul"                # the reverse lens is clear, not red
+            if node.lower().startswith("reverse") and m in TAIL_LAMPS:
+                m = "ReverseLens"                # the reverse lens is clear, not red
             if node.lower().startswith("moonroof"):
-                m = "Vitre"                     # the moonroof is tinted glass, see-through
+                m = "Glass"                     # the moonroof is tinted glass, see-through
             groups[(part, m)].append(t)
             if m == "Body" and part != "body":
                 paint_of[part].append(t)
@@ -326,7 +327,7 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
             inner, walls = thicken(tris, (0, 0, -THICK["liftgate"]))
         else:
             continue
-        groups[(part, "Interieur" if part.startswith("door_") else "Partie_noir")] += inner
+        groups[(part, "Interior" if part.startswith("door_") else "BlackTrim")] += inner
         groups[(part, "Body")] += walls
 
     # The cabin (not when the model brings its own, like the DMI cut edited in Blender)
@@ -344,7 +345,7 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
 
     # Pivots (cm), as convert3ds.py: doors on their skin's front edge, liftgate on its top edge,
     # the liftgate glass on its top edge, hood on its rear edge, front lamps on their front face
-# (the headlight beams start there), tyres at their centres.
+# (the headlight beams start there), tires at their centers.
     def pts(part, mat=None):
         return [tuple(c * 100 for c in p) for (pt, m), ts in groups.items()
                 if pt == part and (mat is None or m == mat) for t in ts for p in t]

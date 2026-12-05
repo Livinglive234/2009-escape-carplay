@@ -22,7 +22,7 @@ the face view of each connector.
 Neither the FDIM nor FCIM connector carries any video pins, and none of the ACM
 connectors do either.
 
-## ACM C240A (24-pin, grey)
+## ACM C240A (24-pin, gray)
 
 | Pin | Circuit | Function |
 |-----|---------|----------|
@@ -48,7 +48,7 @@ connectors do either.
 Pins 2, 4, 5, 6, 14, 20 not used. Amplified (premium audio) cars use different
 wire gauges on the speaker pins; same pin positions.
 
-## ACM C240B (16-pin, grey)
+## ACM C240B (16-pin, gray)
 
 | Pin | Circuit | Function |
 |-----|---------|----------|
@@ -71,7 +71,7 @@ wire gauges on the speaker pins; same pin positions.
 Early production cars use pins 1, 2, 9, 10 (and 14) for satellite radio audio
 instead of APIM audio. Pin 13 not used.
 
-## ACM C240C (8-pin, grey)
+## ACM C240C (8-pin, gray)
 
 | Pin | Circuit | Function |
 |-----|---------|----------|
@@ -80,7 +80,7 @@ instead of APIM audio. Pin 13 not used.
 | 3 | DME22 | Subwoofer/amplifier audio shield |
 | 4 | SME23 (VT-RD) | Subwoofer/amplifier enable |
 
-## FDIM C2123 (12-pin, grey)
+## FDIM C2123 (12-pin, gray)
 
 | Pin | Circuit | Function |
 |-----|---------|----------|

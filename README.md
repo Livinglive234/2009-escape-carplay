@@ -44,7 +44,7 @@ Inputs
   ([ipod-gadget](https://github.com/oandrew/ipod-gadget)). The radio's AUX input is the
   fallback. A USB mic covers Siri and calls.
 - **Video:** a mux defaults to the factory picture. On SYNC screens the Pi shows the captured
-  factory picture with one extra button, labelled with the software's name and styled like any
+  factory picture with one extra button, labeled with the software's name and styled like any
   other SYNC button; tapping it opens the Pi's screens.
 - **I/O node:** an ESP32-S3-DevKitC-1 (any variant with PSRAM; see plan §4) handles touch,
   the steering-wheel interposer, the video, touch and USB switches, ignition and Pi power, and

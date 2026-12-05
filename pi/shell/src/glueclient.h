@@ -24,7 +24,7 @@ class GlueClient : public QObject
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)      // name -> bool
     Q_PROPERTY(bool navAvailable READ navAvailable NOTIFY settingsChanged)
     Q_PROPERTY(QString version READ version NOTIFY settingsChanged)
-    // The car: {doors: [...], speed_kph, tpms: {fl: {psi, temp_c}}, locked, gauges: {...}}
+    // The car: {doors: [...], speed_mph, tpms: {fl: {psi, temp_f}}, locked, gauges: {...}}
     Q_PROPERTY(QVariantMap car READ car NOTIFY carChanged)
 
 public:

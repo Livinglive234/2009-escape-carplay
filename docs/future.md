@@ -66,7 +66,7 @@ spot in the rest of the build:
   Use twisted pair, shielded cables, ferrite chokes, and the TVS and filtering already planned
   on every car-facing input.
 - **Noise from the Pi side:** the Pi 5, the buck converters and the dongle make RF noise that
-  can desensitise VHF/UHF reception. Use a metal (or shielded) enclosure, ferrites on power
+  can desensitize VHF/UHF reception. Use a metal (or shielded) enclosure, ferrites on power
   and USB leads, and quiet buck converters.
 - **Antenna:** roof-mounted, with the coax routed away from the radio harness and the hybrid
   system's wiring.
@@ -74,14 +74,14 @@ spot in the rest of the build:
   touch and the steering-wheel buttons. Do this before closing the dash.
 
 **Rules:**
-- Transmitting needs an amateur licence (in the US, Technician or higher).
+- Transmitting needs an amateur license (in the US, Technician or higher).
 - Check your state's laws on mobile radio use while driving. Keep the radio page simple while
   moving: big buttons, the repeater list, minimal typing.
 
 ## Wireless awareness: passive Wi-Fi/BLE scanner
 
 Similar in spirit to SØPHIA (an Android app): listen to nearby Wi-Fi and Bluetooth LE
-broadcasts and flag ones that match watch rules, for example equipment used by licence-plate
+broadcasts and flag ones that match watch rules, for example equipment used by license-plate
 cameras. **Receive only:** never jam, connect to or interfere with any device.
 
 - **Sensor:** a spare ESP32-S3 (from the 3-pack), separate from the I/O node so heavy scanning

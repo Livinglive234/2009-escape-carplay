@@ -3,7 +3,7 @@
 //
 // The car is the part file from pi/tools/car-model (cut from the DMI Escape Hybrid model, kept on
 // the Pi only: it isn't ours to share), or a stand-in built from boxes when that file is missing.
-// Coordinates: centimetres, car centred on the origin, front towards -Z, left towards -X.
+// Coordinates: centimeters, car centered on the origin, front towards -Z, left towards -X.
 import QtQuick
 import QtQuick3D
 import QtQuick3D.Helpers
@@ -13,10 +13,10 @@ Item {
     id: root
     property var doors: []                 // open: fl fr rl rr liftgate glass hood
     property bool showcase: false          // slow idle drift when nothing is open (Car page)
-    property var tpms: ({})                // wheel -> {psi, temp_c}
-    property bool showTyres: false         // pressures on the tyres: low ones always, others on a tap
-    property string tappedTyre: ""         // the tyre tapped last (its pressure shows for a while)
-    Timer { id: tyreTimer; interval: 5000; onTriggered: root.tappedTyre = "" }
+    property var tpms: ({})                // wheel -> {psi, temp_f}
+    property bool showTires: false         // pressures on the tires: low ones always, others on a tap
+    property string tappedTire: ""         // the tire tapped last (its pressure shows for a while)
+    Timer { id: tireTimer; interval: 5000; onTriggered: root.tappedTire = "" }
     property real lowPsi: 28
     property var lights: ({})
     // Interior lights (map, dome, cargo lamps): on with the car's dome signal (lights.dome), fading
@@ -66,7 +66,7 @@ Item {
 
         return 0
     }
-    function lampColour(name) {
+    function lampColor(name) {
         if (isInterior(name)) return Qt.vector3d(1.0, 0.86, 0.62)   // warm bulbs
         if (/brake/.test(name)) return Qt.vector3d(1.0, 0.08, 0.05)
         if (/signal|parking/.test(name)) return Qt.vector3d(1.0, 0.55, 0.08)
@@ -77,12 +77,12 @@ Item {
     function isLamp(name) { return /_lamp(_[lr])?$/.test(name) || /^(beam|parking|signal|fog)_[lr]$/.test(name) }
     function glowGain(name) { return isInterior(name) ? 2 : 6 }
     function isLow(w) { return tpms[w] !== undefined && tpms[w].psi < lowPsi }
-    readonly property var lowTyres: ["fl", "fr", "rl", "rr"].filter(w => isLow(w))
+    readonly property var lowTires: ["fl", "fr", "rl", "rr"].filter(w => isLow(w))
 
     // Each wheel: where it sits and where the camera goes to face it
     CarParts { id: carParts; source: typeof carModelFile !== "undefined" ? carModelFile : "" }
     readonly property bool realCar: carParts.loaded
-    function wheelPos(w, fallback) { return realCar ? carParts.pivot("tyre_" + w) : fallback }
+    function wheelPos(w, fallback) { return realCar ? carParts.pivot("tire_" + w) : fallback }
     readonly property var wheels: ({
         fl: { pos: wheelPos("fl", Qt.vector3d(-86, 35, -135)), yaw: -105 },
         fr: { pos: wheelPos("fr", Qt.vector3d(86, 35, -135)), yaw: 105 },
@@ -100,10 +100,10 @@ Item {
         const side = w === "fl" || w === "rl" ? -1 : 1
         return Math.max(0, side * Math.sin((orbit.yaw + orbit.drift + orbit.userYaw) * Math.PI / 180))
     }
-    // Swing round to the first low tyre (the Car page calls this when it opens)
-    function showLowTyre() {
-        if (doors.length === 0 && lowTyres.length > 0) {
-            orbit.yaw = nearest(wheels[lowTyres[0]].yaw, orbit.yaw)
+    // Swing round to the first low tire (the Car page calls this when it opens)
+    function showLowTire() {
+        if (doors.length === 0 && lowTires.length > 0) {
+            orbit.yaw = nearest(wheels[lowTires[0]].yaw, orbit.yaw)
             orbit.pitch = -12
         }
     }
@@ -116,8 +116,8 @@ Item {
 
     // Target view: one opening -> face it; several -> look from above; none -> rest.
     function targetYaw() {
-        if (doors.length === 0 && lowTyres.length > 0)
-            return wheels[lowTyres[0]].yaw           // a low tyre stays in view
+        if (doors.length === 0 && lowTires.length > 0)
+            return wheels[lowTires[0]].yaw           // a low tire stays in view
         if (doors.length === 1)
             return doorYaw[doors[0]] !== undefined ? doorYaw[doors[0]] : restYaw
         return doors.length > 1 ? 0 : restYaw
@@ -125,7 +125,7 @@ Item {
     function targetPitch() {
         if (doors.length > 1) return -70
         if (doors.length === 1) return -14
-        return lowTyres.length ? -12 : restPitch
+        return lowTires.length ? -12 : restPitch
     }
 
     // Take the short way round from where the camera is now.
@@ -185,11 +185,11 @@ Item {
         ScriptAction { script: root.flyDone() }
     }
     // Glue sends the whole car state on every change (a light, the speed...), so `doors` and
-    // `lowTyres` arrive as new lists each time: only move the camera when what's in them changes.
-    readonly property string lowKey: lowTyres.join(",")
+    // `lowTires` arrive as new lists each time: only move the camera when what's in them changes.
+    readonly property string lowKey: lowTires.join(",")
     readonly property string doorKey: doors.slice().sort().join(",")
     onLowKeyChanged: if (doors.length === 0) { userBack.restart(); orbit.yaw = nearest(targetYaw(), orbit.yaw)
-                                               orbit.pitch = lowTyres.length ? -12 : restPitch }
+                                               orbit.pitch = lowTires.length ? -12 : restPitch }
     onDoorKeyChanged: {
         userBack.restart()
         orbit.yaw = nearest(targetYaw(), orbit.yaw)
@@ -221,7 +221,7 @@ Item {
     View3D {
         id: view
         anchors.fill: parent
-        camera: cam             // explicit: mapFrom3DScene (tyre labels) needs it, rendering doesn't
+        camera: cam             // explicit: mapFrom3DScene (tire labels) needs it, rendering doesn't
         // Bloom, so lit lamps shine: only what is brighter than 4 (the lit lamps, not paint or chrome highlights) blooms.
         environment: ExtendedSceneEnvironment {
             backgroundMode: SceneEnvironment.Transparent
@@ -269,7 +269,7 @@ Item {
             property real pitch: root.restPitch
             property real drift: 0
             // Where a finger has turned the view (drag on the Car page), on top of the rest; eases
-            // back a while after the last touch, or when a door or a tyre takes the view.
+            // back a while after the last touch, or when a door or a tire takes the view.
             property real userYaw: 0
             property real userPitch: 0
             Behavior on yaw { enabled: root.smooth; NumberAnimation { duration: 1200; easing.type: Easing.InOutCubic } }
@@ -281,11 +281,11 @@ Item {
         }
 
         // Idle drift on the Car page: its own offset on top of the camera's yaw, so the drift and
-        // the camera's moves (to a door, a tyre, back to rest) never fight over one property. When
+        // the camera's moves (to a door, a tire, back to rest) never fight over one property. When
         // the drift stops, the offset eases back to nothing.
         SequentialAnimation {
-            // Swings far enough each way for both sides' tyres to come round to the screen.
-            running: root.showcase && root.doors.length === 0 && root.lowTyres.length === 0
+            // Swings far enough each way for both sides' tires to come round to the screen.
+            running: root.showcase && root.doors.length === 0 && root.lowTires.length === 0
                      && !root.touched && !root.flying
             loops: Animation.Infinite
             NumberAnimation { target: orbit; property: "drift"; to: 80; duration: 9000
@@ -321,11 +321,11 @@ Item {
                     position: carParts.pivot(host || modelData)
                     eulerRotation.y: host ? turn(hostSwing, "y", hostAmount) : turn(swing, "y", amount)
                     eulerRotation.x: host ? turn(hostSwing, "x", hostAmount) : turn(swing, "x", amount)
-                    readonly property bool tyre: modelData.startsWith("tyre_")
-                    readonly property bool low: tyre && root.isLow(modelData.substring(5))
+                    readonly property bool tire: modelData.startsWith("tire_")
+                    readonly property bool low: tire && root.isLow(modelData.substring(5))
                     readonly property bool lamp: root.isLamp(modelData)
                     readonly property real glow: lamp ? root.lampLevel(modelData) : 0
-                    readonly property vector3d glowColour: root.lampColour(modelData)
+                    readonly property vector3d glowColor: root.lampColor(modelData)
                     Node {
                         id: own
                         position: partNode.host ? carParts.pivot(partNode.modelData).minus(carParts.pivot(partNode.host))
@@ -340,7 +340,8 @@ Item {
                                 pickable: true
                                 geometry: CarMesh { parts: carParts; index: modelData.index }
                                 materials: PrincipledMaterial {
-                                    baseColor: partNode.low ? "#ffb020" : modelData.color
+                                    // a low tire: the rubber turns amber, the wheel stays as it is
+                                    baseColor: partNode.low && modelData.material === "Tire" ? "#ffb020" : modelData.color
                                     Behavior on baseColor { ColorAnimation { duration: 600 } }
                                     opacity: modelData.color.a
                                     alphaMode: modelData.color.a < 1 ? PrincipledMaterial.Blend
@@ -348,17 +349,17 @@ Item {
                                     // Paint: glossy metallic with clear coat; chrome and alloy: mirror-like;
                                     // glass and lenses: smooth; everything else: satin plastic.
                                     readonly property string m: modelData.material
-                                    readonly property bool shiny: ["Chrome", "Metal_alu", "Metal",
-                                        "Jante", "Feux_chrome", "Phare"].indexOf(m) >= 0
-                                    readonly property bool glass: m.startsWith("Vitre") || m === "Phare_vitre"
-                                    // satin paint, so its colour reads true; chrome bright but not mirror-black
+                                    readonly property bool shiny: ["Chrome", "Aluminum", "Metal",
+                                        "Wheel", "TailChrome", "Headlight"].indexOf(m) >= 0
+                                    readonly property bool glass: /Glass$/.test(m) || m === "HeadlightLens"
+                                    // satin paint, so its color reads true; chrome bright but not mirror-black
                                     metalness: m === "Body" ? 0.05 : shiny ? 0.6 : 0.0
                                     roughness: m === "Body" ? 0.5 : shiny ? 0.3 : glass ? 0.1 : 0.75
                                     specularAmount: m === "Body" ? 0.3 : glass ? 0.6 : 0.2
                                     clearcoatAmount: m === "Body" ? 0.15 : 0
                                     clearcoatRoughnessAmount: 0.3
                                     cullMode: Material.NoCulling
-                                emissiveFactor: partNode.glowColour.times(partNode.glow * root.glowGain(partNode.modelData))
+                                emissiveFactor: partNode.glowColor.times(partNode.glow * root.glowGain(partNode.modelData))
                                 }
                             }
                         }
@@ -380,7 +381,7 @@ Item {
                                                  : carParts.parts.indexOf(lamp + "_circ") >= 0 ? lamp + "_circ" : lamp
                     readonly property vector3d rmin: carParts.boundsMin(ring)
                     readonly property vector3d rmax: carParts.boundsMax(ring)
-                    // the ring's centre, on its front face; its radius from its width and height
+                    // the ring's center, on its front face; its radius from its width and height
                     readonly property vector3d start: Qt.vector3d((rmin.x + rmax.x) / 2, (rmin.y + rmax.y) / 2, rmin.z)
                     readonly property real r0: Math.max(2, Math.max(rmax.x - rmin.x, rmax.y - rmin.y) / 2)
                     readonly property real level: root.lampLevel(lamp)
@@ -458,7 +459,7 @@ Item {
         Model { source: "#Cube"; y: 135; z: 25; scale: Qt.vector3d(1.66, 0.62, 2.7); materials: Glass {} }
 
         // Wheels
-        // Wheels: black, amber when the tyre is low
+        // Wheels: black, amber when the tire is low
         Repeater3D {
             model: ["fl", "fr", "rl", "rr"]
             Model {
@@ -492,10 +493,10 @@ Item {
         }
     }
 
-    // Pressures on the tyres: each label sits on its wheel on screen, and fades in as that side of
+    // Pressures on the tires: each label sits on its wheel on screen, and fades in as that side of
     // the car turns towards the screen.
     Repeater {
-        model: root.showTyres ? ["fl", "fr", "rl", "rr"] : []
+        model: root.showTires ? ["fl", "fr", "rl", "rr"] : []
         Column {
             required property string modelData
             readonly property var t: root.tpms[modelData]
@@ -506,7 +507,9 @@ Item {
             }
             x: at.x - width / 2
             y: at.y - height
-            readonly property bool wanted: root.isLow(modelData) || root.tappedTyre === modelData
+            readonly property bool wanted: root.isLow(modelData) || root.tappedTire === modelData
+            // a tapped pressure goes for good once the tire turns away (it doesn't come back round)
+            onVisibleChanged: if (!visible && root.tappedTire === modelData) root.tappedTire = ""
             opacity: wanted ? Math.min(1, Math.max(0, (root.facing(modelData) - 0.45) * 3)) : 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
             visible: opacity > 0
@@ -520,15 +523,15 @@ Item {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: t !== undefined && t.temp_c !== undefined
-                text: visible ? t.temp_c.toFixed(0) + " °C" : ""
+                visible: t !== undefined && t.temp_f !== undefined
+                text: visible ? t.temp_f.toFixed(0) + " °F" : ""
                 color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
                 style: Text.Outline; styleColor: "#000000"
             }
         }
     }
 
-    // Touch (Car page): drag to turn the car round and tilt the view; tap a tyre for its pressure.
+    // Touch (Car page): drag to turn the car round and tilt the view; tap a tire for its pressure.
     property bool touched: false
     Timer { id: idle; interval: 8000; onTriggered: { root.touched = false; userBack.restart() } }
     ParallelAnimation {
@@ -548,7 +551,12 @@ Item {
             root.touched = true
             idle.stop()
             last = centroid.position
-        } else idle.restart()
+        } else {
+            // keep the turn within half a turn of the rest, so easing back never spins round
+            // as many times as the car was spun
+            orbit.userYaw = ((orbit.userYaw % 360) + 540) % 360 - 180
+            idle.restart()
+        }
         onCentroidChanged: if (active) {
             const p = centroid.position
             orbit.userYaw -= (p.x - last.x) * 0.35
@@ -556,7 +564,7 @@ Item {
             last = p
         }
     }
-    // Tap the rear licence plate (the rear camera sits just above it) for the rear camera
+    // Tap the rear license plate (the rear camera sits just above it) for the rear camera
     signal plateTapped()
     TapHandler {
         enabled: root.showcase
@@ -568,9 +576,9 @@ Item {
             const p = r.scenePosition
             if (p.z > 140 && Math.abs(p.x) < 50 && p.y > 70 && p.y < 135) {
                 root.plateTapped()
-            } else if (root.showTyres && hit.partName.startsWith("tyre_")) {
-                root.tappedTyre = hit.partName.substring(5)
-                tyreTimer.restart()
+            } else if (root.showTires && hit.partName.startsWith("tire_")) {
+                root.tappedTire = hit.partName.substring(5)
+                tireTimer.restart()
             }
         }
     }

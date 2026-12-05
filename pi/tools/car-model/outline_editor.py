@@ -66,7 +66,7 @@ def render(verts, faces, face_mat, view):
     zb = [-1e18] * (W * H)
     for fi, (a, b, c) in enumerate(faces):
         mat = face_mat[fi]
-        if mat in ("Interieur", "Siege"):
+        if mat in ("Interior", "Seat"):
             continue
         n = cv.norm(cv.cross(cv.sub(verts[b], verts[a]), cv.sub(verts[c], verts[a])))
         # Painted like the Car page (convert3ds.PALETTE, --paint), shaded so creases show.
@@ -97,7 +97,7 @@ def render(verts, faces, face_mat, view):
 
 def mesh_payload(verts, faces, face_mat):
     """The model's triangles for the in-browser 3D preview, plus the cut's constants."""
-    keep = [i for i, m in enumerate(face_mat) if m != "Siege"]
+    keep = [i for i, m in enumerate(face_mat) if m != "Seat"]
     mats = sorted({face_mat[i] for i in keep})
     index = {m: k for k, m in enumerate(mats)}
     pos = bytearray()
@@ -149,7 +149,7 @@ PAGE = r"""<!doctype html><meta charset="utf-8"><title>Car part outlines</title>
 <div id="p3">
  <div id="p3bar" title="drag here to move this panel"><b>⠿ 3D</b> drag: turn · wheel: zoom ·
   <label><input type="checkbox" id="open3"> open parts</label>
-  <label><input type="checkbox" id="paint3"> paint colours</label>
+  <label><input type="checkbox" id="paint3"> paint colors</label>
   <button id="hide3">hide</button></div>
  <canvas id="gl" width="460" height="340"></canvas>
 </div>
@@ -204,7 +204,7 @@ const POS=new Float32Array(B64(M.pos).buffer), MAT=B64(M.mat);
 const K=M.k, PARTMATS=new Set(K.part_mats), NF=MAT.length;
 const PARTCOL={body:[0.55,0.57,0.62],door_fl:[1,0.25,0.7],door_fr:[1,0.25,0.7],door_rl:[1,0.69,0.12],
  door_rr:[1,0.69,0.12],liftgate:[0.25,0.88,1],hood:[0.63,1,0.25],
- tyre_fl:[0.12,0.12,0.12],tyre_fr:[0.12,0.12,0.12],tyre_rl:[0.12,0.12,0.12],tyre_rr:[0.12,0.12,0.12]};
+ tire_fl:[0.12,0.12,0.12],tire_fr:[0.12,0.12,0.12],tire_rl:[0.12,0.12,0.12],tire_rr:[0.12,0.12,0.12]};
 function inside(poly,y,z){let hit=false;for(let i=0;i<poly.length;i++){const[y1,z1]=poly[i],[y2,z2]=poly[(i+1)%poly.length];
  if((z1>z)!==(z2>z)&&y<y1+(z-z1)*(y2-y1)/(z2-z1))hit=!hit}return hit}
 function split(pc,a,b,u,v){const side=p=>(b[0]-a[0])*(p[v]-a[1])-(b[1]-a[1])*(p[u]-a[0]);
@@ -222,7 +222,7 @@ function sliceBy(tri,polys,u,v){let pieces=[tri];
  const out=[];for(const pc of pieces){let cy=0,cz=0;for(const p of pc){cy+=p[u];cz+=p[v]}cy/=pc.length;cz/=pc.length;
   let which=null;for(const[n,poly]of polys)if(inside(poly,cy,cz)){which=n;break}
   for(let i=1;i<pc.length-1;i++)out.push([which,[pc[0],pc[i],pc[i+1]]])}return out}
-function depth(mat,y){return mat!=="Interieur"?K.door_inner_x:(y<K.dash_y?K.dash_inner_x:K.card_inner_x)}
+function depth(mat,y){return mat!=="Interior"?K.door_inner_x:(y<K.dash_y?K.dash_inner_x:K.card_inner_x)}
 function cut(){
  const o=outlines, parts={};
  const add=(n,t)=>{(parts[n]||(parts[n]=[])).push(t)};
@@ -234,15 +234,15 @@ function cut(){
   let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
   const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
   const big=Math.max(Math.abs(n[0]),Math.abs(n[1]),Math.abs(n[2]));
-  const rest=mat==="Pneu"?"tyre_"+(c[1]<0?"f":"r")+(c[0]>0?"l":"r"):"body";
-  const movable=!["Pneu","Jante","Siege","Dessous"].includes(mat)&&!mat.startsWith("Feux")&&!mat.startsWith("Phare");
+  const rest=mat==="Tire"?"tire_"+(c[1]<0?"f":"r")+(c[0]>0?"l":"r"):"body";
+  const movable=!["Tire","Wheel","Seat","Underbody"].includes(mat)&&!["TailLight","BrakeLight","TailChrome","ReverseLens"].includes(mat)&&!mat.startsWith("Headlight");
   const side=c[0]>0?"l":"r";let res=null;
   const xs=tri.map(p=>Math.abs(p[0]));
-  if(!movable||mat==="Siege")res=[[null,tri]];
+  if(!movable||mat==="Seat")res=[[null,tri]];
   else if(K.mirror_y[0]<c[1]&&c[1]<K.mirror_y[1]&&K.mirror_z[0]<c[2]&&c[2]<K.mirror_z[1]&&
-   (Math.abs(c[0])>K.mirror_far_x||((mat==="Miroir"||mat==="Plastique_noir")&&Math.abs(c[0])>K.mirror_x)))
+   (Math.abs(c[0])>K.mirror_far_x||((mat==="Mirror"||mat==="BlackPlastic")&&Math.abs(c[0])>K.mirror_x)))
    res=[["door_f"+side,tri]];
-  else if(mat==="Interieur"&&(c[2]>K.belt_z||(K.b_pillar_y[0]<c[1]&&c[1]<K.b_pillar_y[1])))res=[[null,tri]];
+  else if(mat==="Interior"&&(c[2]>K.belt_z||(K.b_pillar_y[0]<c[1]&&c[1]<K.b_pillar_y[1])))res=[[null,tri]];
   else if(Math.max(...xs)>depth(mat,c[1])&&tri.some(p=>inside(o.front,p[1],p[2])||inside(o.rear,p[1],p[2]))){
    // cut exactly at the door's depth, as convert3ds.py
    const lim=depth(mat,c[1]), sx=side==="l"?1:-1;res=[];

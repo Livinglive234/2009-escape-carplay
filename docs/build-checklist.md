@@ -67,7 +67,7 @@ measurement with the radio running happens **in the car**, never on the bench:
 Unpowered (bench):
 - [x] Radio part number: 9L8T-18K931-BC / NA6W-4202BF.
 - [ ] Photograph the unit, rear connectors, every board and every ribbon cable.
-- [ ] LCD panel part number and datasheet: interface, resolution, timing, colour depth.
+- [ ] LCD panel part number and datasheet: interface, resolution, timing, color depth.
 - [ ] Path from the main board to the panel (direct, or through a driver board).
 - [ ] Touch lines and connector; touch type.
 - [ ] Free space near the disc drive.
@@ -79,7 +79,7 @@ Powered (in the car):
 - [ ] 3.3V/5V rails (for powering the mux and touch switch from the radio side); heat after a
       long run.
 - [ ] GPS antenna bias voltage (plan §3).
-- [ ] Photograph every SYNC screen, day and night: button style (font, colours, shape) and a dead spot for the extra button. Also every screen
+- [ ] Photograph every SYNC screen, day and night: button style (font, colors, shape) and a dead spot for the extra button. Also every screen
       with a way into SYNC, and where its SYNC buttons are (the screen map for early switching).
 
 ## 5. Interposer harness ([plan §8](plan.md#8-steering-wheel-buttons-and-the-interposer-harness))

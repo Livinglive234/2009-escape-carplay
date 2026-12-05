@@ -1,4 +1,4 @@
-// Settings: what glue keeps on /data (it echoes each change back), plus the shell's own colours.
+// Settings: what glue keeps on /data (it echoes each change back), plus the shell's own colors.
 import QtQuick
 import QtQuick.Layouts
 
@@ -90,7 +90,13 @@ Rectangle {
                     onToggled: glue.setSetting("nav_cut_in", !on)
                 }
                 SettingRow {
-                    label: "Night colours"
+                    label: "Rear camera on any screen"
+                    detail: "In reverse, show the rear camera from any screen, not only the Car page"
+                    on: glue.settings.reverse_any_screen === true
+                    onToggled: glue.setSetting("reverse_any_screen", !on)
+                }
+                SettingRow {
+                    label: "Night colors"
                     detail: "Until the headlight signal is read from the car"
                     on: Theme.night
                     onToggled: Theme.night = !Theme.night
