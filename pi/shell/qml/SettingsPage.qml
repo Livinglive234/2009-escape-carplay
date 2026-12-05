@@ -89,20 +89,22 @@ Rectangle {
                     on: glue.navAvailable && glue.settings.nav_cut_in === true
                     onToggled: glue.setSetting("nav_cut_in", !on)
                 }
-                SettingRow {
-                    label: "Rear camera on any screen"
-                    detail: "In reverse, show the rear camera from any screen, not only the Car page"
-                    on: glue.settings.reverse_any_screen === true
-                    onToggled: glue.setSetting("reverse_any_screen", !on)
-                }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
+                    FordButton { text: "Phones"; Layout.fillWidth: true; implicitHeight: 48
+                                 onClicked: glue.button("phones") }
                     FordButton { text: "Wi-Fi"; Layout.fillWidth: true; implicitHeight: 48
                                  onClicked: glue.button("wifi") }
                     FordButton { text: "Desktop passcode"; Layout.fillWidth: true; implicitHeight: 48
                                  enabled: glue.desktop.passcode_set === true
                                  onClicked: passcodeChange.active = true }
+                }
+                SettingRow {
+                    label: "Rear camera on any screen"
+                    detail: "In reverse, show the rear camera from any screen, not only the Car page"
+                    on: glue.settings.reverse_any_screen === true
+                    onToggled: glue.setSetting("reverse_any_screen", !on)
                 }
                 SettingRow {
                     label: "Night colors"

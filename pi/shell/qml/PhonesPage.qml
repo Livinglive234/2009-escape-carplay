@@ -15,7 +15,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             FordButton { text: "Back"; implicitWidth: 100; implicitHeight: 40
-                         onClicked: glue.button("home") }
+                         onClicked: glue.button("settings") }       // opened from Settings
             Text {
                 Layout.fillWidth: true
                 text: "Phones"
