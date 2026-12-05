@@ -50,13 +50,18 @@ Rectangle {
     onSpeedChanged: {
         if (speed < 0.5) timerShown = true
         update()
-        if (speed > 0.5 && !swung && !leaving) {        // moving: round to the camera by the rear tire
+        if (leaving) return
+        if (speed >= 60 && !topped) {                    // 60 mph: up to an angled look down
+            topped = true; swung = true
+            model3d.topView()
+        } else if (speed > 0.5 && !swung) {              // moving: round to the camera by the rear tire
             swung = true
             model3d.chaseView()
         }
     }
     property bool swung: false
-    onPhaseChanged: if (phase === "done" && !leaving) model3d.topView()   // 60 mph: up to an angled look down
+    property bool topped: false
+    onPhaseChanged: if (phase === "done" && !leaving && !topped) { topped = true; model3d.topView() }
     onBrakeChanged: update()
     Component.onCompleted: update()
     Timer {
@@ -91,7 +96,11 @@ Rectangle {
         showcase: false
         Component.onCompleted: {
             startFrom(Theme.carYaw, Theme.carPitch)            // where the Car page was
-            glideTo(nearest(180, Theme.carYaw), -5, 900, 35, 900)
+            // the same rules opened at any speed: stopped, the front; moving, the camera by the
+            // rear tire; at 60 mph or more, the angled look down
+            if (page.speed >= 60) { page.topped = true; page.swung = true; topView() }
+            else if (page.speed > 0.5) { page.swung = true; chaseView(1100) }
+            else glideTo(nearest(180, Theme.carYaw), -5, 900, 35, 900)
             splitIn.start()
         }
         onGlideDone: if (page.leaving) glue.button("leave-performance")

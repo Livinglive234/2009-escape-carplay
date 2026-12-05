@@ -245,24 +245,12 @@ Item {
     function frontView() { startFrom(180, -5) }
     function orbitYaw() { return orbit.yaw + orbit.drift + orbit.userYaw }
     function orbitPitch() { return Math.max(-80, Math.min(5, orbit.pitch + orbit.userPitch + orbit.driftPitch)) }
-    function chaseView() {
-        chaseYaw = nearest(26, orbit.yaw)
-        chase.restart()
-    }
-    property real chaseYaw: 34
-    SequentialAnimation {
-        id: chase
-        ParallelAnimation {
-            NumberAnimation { target: orbit; property: "yaw"; to: root.chaseYaw; duration: 1500; easing.type: Easing.InOutCubic }
-            NumberAnimation { target: orbit; property: "pitch"; to: -3; duration: 1500; easing.type: Easing.InOutCubic }
-            NumberAnimation { target: cam; property: "z"; to: 380; duration: 1500; easing.type: Easing.InOutCubic }
-            NumberAnimation { target: cam; property: "fieldOfView"; to: 52; duration: 1500; easing.type: Easing.InOutCubic }
-        }
+    function chaseView(ms) {                  // one glide, like every other camera move
+        glideTo(26, -3, 380, 52, ms || 1500)
     }
     // ...and at 60 mph, rise to an angled look down at the car from behind on that side
     function topView() {
-        chase.stop()
-        glideTo(nearest(20, orbit.yaw), -24, 620, 38, 1600)
+        glideTo(20, -24, 620, 38, 1600)
     }
 
     // Glide the camera to a view (yaw, pitch, distance, field of view) over ms; glideDone after.
@@ -273,7 +261,7 @@ Item {
     property real gFov: 35
     property int gMs: 900
     function glideTo(yaw, pitch, z, fov, ms) {
-        chase.stop(); glide.stop(); driftHome.stop(); userBack.stop()
+        glide.stop(); driftHome.stop(); userBack.stop()
         const wasSmooth = smooth
         smooth = false                         // fold the drift and finger turns into the view
         orbit.yaw = orbitYaw(); orbit.pitch = orbitPitch()
