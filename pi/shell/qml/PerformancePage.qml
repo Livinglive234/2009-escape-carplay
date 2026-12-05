@@ -1,10 +1,11 @@
 // Performance (launch) screen: glue shows it from the Car page when the brake is held (or tapped)
 // with the accelerator past 75%; only Back closes it. The car; dials for speed, RPM, engine load
 // and electric assist; the hybrid battery's charge; and a 0-60 mph timer, shown once the car is
-// stopped (opened while moving, just the dials until it stops): armed while the brake is held,
-// running from the moment it's released, stopped at 60 mph. The view opens on the front of the
-// car, swings round to a low camera just out from the rear-right tire once it moves, and rises
-// from that side to an angled look down at 60 mph.
+// stopped: armed while the brake is held, running from the moment it's released, stopped at
+// 60 mph. Opened at a stop, the view is the front of the car until the brake is let go, then a low
+// camera just out from the rear-right tire until 60 mph or 25 s, then an angled look down from that
+// side. Opened above 5 mph, it's the look down without the timer until the car stops (under
+// 2 mph); then the front and the timer, and the same rules again.
 import QtQuick
 import QtQuick.Layouts
 
@@ -20,7 +21,7 @@ Rectangle {
     // 0-60 mph timer: idle -> armed (brake held, stopped) -> running (brake released) -> done
     property string phase: "idle"
     // Opened while moving: just the dials until the car comes to a stop, then the timer too
-    property bool timerShown: speed < 0.5
+    property bool timerShown: false       // set once as the page opens (a binding would hide it at speed)
     property double startedAt: 0
     property real elapsed: 0              // s on the clock
     property real result: NaN             // s, 0-60
@@ -47,22 +48,32 @@ Rectangle {
         }
         lastSpeed = speed; lastAt = now
     }
-    onSpeedChanged: {
-        if (speed < 0.5) timerShown = true
-        update()
-        if (leaving) return
-        if (speed >= 60 && !topped) {                    // 60 mph: up to an angled look down
-            topped = true; swung = true
-            model3d.topView()
-        } else if (speed > 0.5 && !swung) {              // moving: round to the camera by the rear tire
-            swung = true
-            model3d.chaseView()
-        }
+    // The camera: "front" (waiting at a stop), "chase" (by the rear tire, from the moment the brake
+    // is let go until 60 mph or 25 s), "top" (the angled look down). Opened above 5 mph it starts
+    // on "top" without the timer; once the car comes to a stop (under 2 mph) it goes to the front,
+    // shows the timer, and the same rules start over.
+    property string view: ""
+    property bool movedSinceTop: false                 // over 5 mph since going to "top"
+    function goView(v) {
+        if (view === v || leaving) return
+        view = v
+        if (v === "front") model3d.glideTo(model3d.nearest(180, model3d.orbitYaw()), -5, 900, 35, 1200)
+        else if (v === "chase") { model3d.chaseView(1100); chaseLimit.restart() }
+        else { movedSinceTop = speed > 5; model3d.topView() }
+        if (v !== "chase") chaseLimit.stop()
     }
-    property bool swung: false
-    property bool topped: false
-    onPhaseChanged: if (phase === "done" && !leaving && !topped) { topped = true; model3d.topView() }
-    onBrakeChanged: update()
+    Timer { id: chaseLimit; interval: 25000; onTriggered: page.goView("top") }
+    onSpeedChanged: {
+        update()
+        if (speed > 5) movedSinceTop = true
+        if (view === "chase" && speed >= 60) goView("top")
+        else if (view === "top" && movedSinceTop && speed < 2) { timerShown = true; goView("front") }
+        else if (view === "front" && !brake && speed > 0.5) goView("chase")   // brake never held
+    }
+    onBrakeChanged: {
+        update()
+        if (!brake && view === "front") goView("chase")
+    }
     Component.onCompleted: update()
     Timer {
         interval: 30; repeat: true; running: page.phase === "running"
@@ -96,11 +107,9 @@ Rectangle {
         showcase: false
         Component.onCompleted: {
             startFrom(Theme.carYaw, Theme.carPitch)            // where the Car page was
-            // the same rules opened at any speed: stopped, the front; moving, the camera by the
-            // rear tire; at 60 mph or more, the angled look down
-            if (page.speed >= 60) { page.topped = true; page.swung = true; topView() }
-            else if (page.speed > 0.5) { page.swung = true; chaseView(1100) }
-            else glideTo(nearest(180, Theme.carYaw), -5, 900, 35, 900)
+            // opened above 5 mph, the angled look down; otherwise the front
+            page.timerShown = page.speed <= 5
+            page.goView(page.speed > 5 ? "top" : "front")
             splitIn.start()
         }
         onGlideDone: if (page.leaving) glue.button("leave-performance")
