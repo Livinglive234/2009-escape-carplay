@@ -23,4 +23,9 @@ QtObject {
     readonly property int radius: 6
     readonly property int statusBarHeight: 32
     readonly property int margin: 12
+
+    // The Car page's last view of the car (CarModel), so the reverse screen picks up from it
+    property real carYaw: 0
+    property real carPitch: -20
+    property double reverseEnded: 0        // when the reverse screen closed (ms), for the way back
 }

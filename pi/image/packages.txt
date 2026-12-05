@@ -16,6 +16,7 @@ qml6-module-qtmultimedia
 qt6-quick3d-dev
 qml6-module-qtquick3d
 qml6-module-qtquick3d-assetutils
+qml6-module-qtquick3d-helpers
 qt6-wayland
 gstreamer1.0-plugins-good
 gstreamer1.0-libav

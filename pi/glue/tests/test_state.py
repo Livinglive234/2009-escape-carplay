@@ -1,7 +1,7 @@
 import unittest
 
 from glue.state import (
-    RapEnded, CarDoors, CarSpeed, EndRap, DOOR_WARNING,
+    RapEnded, CarDoors, CarSpeed, CarReverse, EndRap, DOOR_WARNING, REVERSE,
     Brain, Settings,
     PiReady, FordBootDone, PhoneConnected, PhoneDisconnected, SyncLead, SyncScreen,
     SyncButtonTap, WheelCombo, VoiceHold, ShellButton, AudioEvent, SourceChanged, UsbDetect,
@@ -413,6 +413,65 @@ class CarAndRap(unittest.TestCase):
         b.handle(CarDoors(frozenset()))
         b.handle(WheelCombo())
         self.assertEqual(b.handle(CarDoors(frozenset({"fl"}))), [])  # parked
+
+
+class Reverse(unittest.TestCase):
+    def car_page(self):
+        b = ready()
+        b.handle(WheelCombo())                                     # the Pi's screens
+        b.handle(ShellButton("car"))
+        return b
+
+    def test_reverse_on_the_car_page_shows_the_camera_and_comes_back(self):
+        b = self.car_page()
+        self.assertEqual(b.page, "car")
+        out = b.handle(CarReverse(True))
+        self.assertEqual((b.display, b.page), (PI, REVERSE))
+        self.assertTrue(has(out, ShowPage(REVERSE)))
+        b.handle(CarReverse(False))
+        self.assertEqual((b.display, b.page), (PI, "car"))
+
+    def test_back_leaves_reverse_until_engaged_again(self):
+        b = self.car_page()
+        b.handle(CarReverse(True))
+        b.handle(ShellButton("leave-reverse"))
+        self.assertEqual(b.page, "car")
+        self.assertEqual(b.handle(CarReverse(False)), [])            # released: nothing to undo
+        b.handle(CarReverse(True))
+        self.assertEqual(b.page, REVERSE)                              # engaged again: shows again
+
+    def test_plate_tap_opens_the_camera_until_back(self):
+        b = self.car_page()
+        b.handle(ShellButton("rear-camera"))                           # not in reverse
+        self.assertEqual(b.page, REVERSE)
+        b.handle(CarReverse(True)); b.handle(CarReverse(False))        # reverse comes and goes
+        self.assertEqual(b.page, REVERSE)                              # stays: opened by hand
+        b.handle(ShellButton("leave-reverse"))
+        self.assertEqual(b.page, "car")
+
+    def test_plate_tap_in_reverse_closes_on_release(self):
+        b = self.car_page()
+        b.handle(CarReverse(True))
+        b.handle(ShellButton("leave-reverse"))                         # Back while in reverse
+        b.handle(ShellButton("rear-camera"))                           # reopened in reverse
+        self.assertEqual(b.page, REVERSE)
+        b.handle(CarReverse(False))
+        self.assertEqual(b.page, "car")
+
+    def test_reverse_elsewhere_changes_nothing(self):
+        b = ready()                                                # factory screen
+        self.assertEqual(b.handle(CarReverse(True)), [])
+        self.assertEqual(b.handle(CarReverse(False)), [])
+        b.handle(WheelCombo())
+        page = b.page
+        self.assertEqual(b.handle(CarReverse(True)), [])
+        self.assertEqual(b.page, page)
+
+    def test_no_reverse_screen_while_booting(self):
+        b = Brain()
+        self.assertEqual(b.handle(CarReverse(True)), [])
+        b.handle(CarReverse(False))
+        self.assertFalse(b.reversing)
 
 
 if __name__ == "__main__":

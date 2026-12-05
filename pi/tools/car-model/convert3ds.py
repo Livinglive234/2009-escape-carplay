@@ -29,16 +29,16 @@ LENGTH_CM = 442.0          # 2008-12 Escape Hybrid, bumper to bumper
 
 # Colours per material (the file's own are dull placeholders). PAINT is the body colour: set it
 # to the car's with --paint. Alpha below 1 is see-through (glass, lamp lenses).
-PAINT = "#9cb8d2"          # Ice Blue Metallic, the Escape Hybrid colour
+PAINT = "#a2bad0"          # Light Ice Blue Metallic, matched to photos of the car (the grey-blue it is)
 PALETTE = {
     "Body": None,                       # the paint
     "Chrome": "#cfd3d8", "Metal_alu": "#b4b9bf", "Metal": "#9aa0a6", "Jante": "#c2c6cc",
     "Plastique_noir": "#4a4e54", "Partie_noir": "#141516", "Body_Text_noir": "#1c1d1f",
     "Grille": "#2a2c2e", "Miroir": "#8a9098", "Dessous": "#202122",
-    "Pneu": "#151515", "Interieur": "#38393c", "Siege": "#3e3f42",
+    "Pneu": "#151515", "Interieur": "#bdb7aa", "Siege": "#b4b1aa",   # stone cloth and trim
     "Vitre": "#1a2630c0", "Vitre_ar": "#10161cd0", "Vitre_noir": "#10161cd0",
     "Phare": "#d6dade", "Phare_vitre": "#e8eef460", "Phare_orange": "#f09a2a",
-    "Feux_ar": "#b5121b", "Feux_stop": "#c8101c", "Feux_chrome": "#cfd3d8",
+    "Feux_ar": "#b5121b", "Feux_stop": "#c8101c", "Feux_chrome": "#cfd3d8", "Feux_recul": "#e4e8ec",
     "FORD_bleu": "#1b3c8f", "FORD_blanc": "#f2f2f2", "Logo_vert": "#2f8a4a",
     "Plaque": "#f2f2f2", "Plaque_b": "#f2f2f2",
 }

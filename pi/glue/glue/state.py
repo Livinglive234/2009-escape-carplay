@@ -30,6 +30,7 @@ PAIRING = "pairing"
 GAUGES = "gauges"
 CAR = "car"
 DOOR_WARNING = "door-warning"
+REVERSE = "reverse"            # reverse on the Car page: a fly-through of the car, then the rear camera
 PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR)
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
@@ -143,6 +144,10 @@ class CarDoors:                             # which doors are open (from MS-CAN)
     open: frozenset
 
 @dataclass
+class CarReverse:                           # reverse engaged / released (the reverse lamps' signal)
+    on: bool
+
+@dataclass
 class CarSpeed:
     kph: float
 
@@ -243,6 +248,9 @@ class Brain:
     door_warning: bool = False
     door_warning_from: Optional[str] = None     # page to go back to
     door_warning_dismissed: bool = False
+    reversing: bool = False
+    reverse_from: Optional[tuple] = None        # (display, page) to go back to
+    reverse_closes: bool = False                # the camera closes when reverse is released
 
     # -- entry point --
 
@@ -406,6 +414,11 @@ class Brain:
         elif ev.name == "back-to-pi":
             self.usb = USB_PI
             out.append(SetUsb(USB_PI))
+        elif ev.name == "rear-camera":
+            if self.display == PI and self.page == CAR:
+                self._open_camera(out)
+        elif ev.name == "leave-reverse":
+            self._leave_reverse(out)            # stays away until reverse is engaged again
         elif ev.name == "dismiss-door-warning":
             if self.door_warning:
                 self.door_warning_dismissed = True
@@ -522,6 +535,40 @@ class Brain:
         if opened:
             self.door_warning_dismissed = False     # a newly opened door warns again
         self._check_door_warning(out)
+
+    def _on_CarReverse(self, ev, out):
+        """Reverse on the Car page: the fly-through to the rear camera, back to the Car page when
+        it's released. Other screens stay as they are (the mirror shows the camera)."""
+        if ev.on and not self.reversing:
+            self.reversing = True
+            if not (self.display == PI and self.page == CAR):
+                return
+            self._open_camera(out)
+        elif not ev.on and self.reversing:
+            self.reversing = False
+            if self.reverse_closes:
+                self._leave_reverse(out)
+
+    def _open_camera(self, out):
+        """The rear camera (the reverse screen): opened by reverse on the Car page, or by a tap on
+        the licence plate there. It closes on release only if it was opened in reverse."""
+        self.reverse_from = (self.display, self.page)
+        self.reverse_closes = self.reversing
+        self._show(PI, out, REVERSE)
+
+    def _leave_reverse(self, out):
+        """Back to the screen reverse took over (release, or the reverse screen's Back)."""
+        back, self.reverse_from = self.reverse_from, None
+        self.reverse_closes = False
+        if back is None or self.display != PI or self.page != REVERSE:
+            return
+        display, page = back
+        if display == PI:
+            self._show(PI, out, page if page != REVERSE else HOME)
+            if page == CARPLAY:
+                self._carplay_audio(out)
+        else:
+            self._show(display, out, page)
 
     def _on_CarSpeed(self, ev, out):
         was_moving = self.speed_kph > MOVING_KPH

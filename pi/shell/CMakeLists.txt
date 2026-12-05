@@ -24,6 +24,10 @@ foreach(f IN LISTS SHELL_QML)
     set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${name})
 endforeach()
 
+# Shaders for CustomMaterials, served next to the QML that uses them (qrc:/Shell/beam.frag)
+set_source_files_properties(qml/beam.vert PROPERTIES QT_RESOURCE_ALIAS beam.vert)
+set_source_files_properties(qml/beam.frag PROPERTIES QT_RESOURCE_ALIAS beam.frag)
+
 qt_add_qml_module(shell
     URI Shell
     VERSION 1.0
@@ -48,6 +52,10 @@ qt_add_qml_module(shell
         qml/FactoryView.qml
         qml/DevBar.qml
         qml/MediaIcon.qml
+        qml/ReversePage.qml
+    RESOURCES
+        qml/beam.vert
+        qml/beam.frag
 )
 
 target_link_libraries(shell PRIVATE Qt6::Quick Qt6::Network Qt6::Multimedia Qt6::Quick3D)

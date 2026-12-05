@@ -23,8 +23,20 @@ Axes as the part file: y up, front towards -z, the car's left towards -x; metres
 The shell model can be the XLT as downloaded (parts picked by the outlines below) or, better, as
 split in Blender: objects named door_fl, door_fr, door_rl, door_rr, hood, liftgate, and glass or
 liftgate_glass for the liftgate's flip-up glass (pieces may
-add a suffix: "door_fl.glass", "door_fl.001"), exported as glTF/.glb. Tyres keep their names
+add a suffix: "door_fl.glass", "door_fl.001"; a name starting with a part's, like
+"liftgate_glass_hinge", goes with that part), exported as glTF/.glb. Tyres keep their names
 ("tire..."); objects named REF_... (tracing guides) are ignored; everything else is the body.
+
+Lamps that light up on the Car page are parts of their own, by object name:
+  beam_l/_r (headlights: low and high beam), parking_l/_r, signal_l/_r (front turn signals),
+  fog_l/_r, and anything ending in "_lamp": brake_l_lamp / brake_r_lamp (tail, brake and rear
+  turn signal), reverse_l_lamp / reverse_r_lamp, liftgate_brake_lamp (the third brake light).
+A lamp whose name starts with a moving part's ("liftgate_brake_lamp") swings with it. The rear
+lenses brake_l/_r and reverse_l/_r are parts too. beam_l_ring / beam_r_ring (or _circ) mark where each
+headlight's beam leaves the lamp (a ring round the lens): the beam starts there, at its size; the
+ring itself isn't drawn;
+reverse_* objects get the clear reverse lens colour (Feux_recul) in place of the red, and a
+"moonroof" object is glass (Vitre).
 
 Neither model may be committed (see README.md): their files and the output stay local.
 """
@@ -34,6 +46,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import struct
 import sys
 from collections import defaultdict
@@ -93,13 +106,24 @@ def inside(poly, a, b):
 
 PARTS = ("door_fl", "door_fr", "door_rl", "door_rr", "hood", "liftgate", "glass")
 ALIASES = {"liftgate_glass": "glass"}             # the liftgate's flip-up glass
+FRONT_LAMP = re.compile(r"^(beam|parking|signal|fog)_[lr]$")    # the whole object lights up
+LENS = re.compile(r"^(brake|reverse)_[lr]$")                     # a rear lens, glowing with its lamp
+RING = re.compile(r"^beam_[lr]_(ring|circ)$")   # where a headlight's beam leaves the lamp (not drawn)
 
 
 def named_part(node):
-    """A part from a Blender object name: "door_fl", "door_fl.glass", "hood.001", "liftgate_glass"..."""
+    """A part from a Blender object name: "door_fl", "door_fl.glass", "hood.001", "liftgate_glass",
+    a lamp ("beam_l", "brake_l_lamp", "liftgate_brake_lamp"), or "liftgate_glass_hinge" (-> glass)."""
     base = node.split(".")[0].lower()
+    if base.endswith("_lamp") or FRONT_LAMP.match(base) or LENS.match(base) or RING.match(base):
+        return base
     base = ALIASES.get(base, base)
-    return base if base in PARTS else None
+    if base in PARTS:
+        return base
+    for name in sorted(list(PARTS) + list(ALIASES), key=len, reverse=True):
+        if base.startswith(name + "_"):
+            return ALIASES.get(name, name)
+    return None
 
 
 def assign(node, tri, by_name=False):
@@ -278,6 +302,10 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
         for t in tris:
             part = assign(node, t, by_name)
             m = material(node, mat)
+            if node.lower().startswith("reverse") and m.startswith("Feux"):
+                m = "Feux_recul"                # the reverse lens is clear, not red
+            if node.lower().startswith("moonroof"):
+                m = "Vitre"                     # the moonroof is tinted glass, see-through
             groups[(part, m)].append(t)
             if m == "Body" and part != "body":
                 paint_of[part].append(t)
@@ -313,7 +341,8 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
             groups[("body", mat)] += tris
 
     # Pivots (cm), as convert3ds.py: doors on their skin's front edge, liftgate on its top edge,
-    # the liftgate glass on its top edge, hood on its rear edge, tyres at their centres.
+    # the liftgate glass on its top edge, hood on its rear edge, front lamps on their front face
+# (the headlight beams start there), tyres at their centres.
     def pts(part, mat=None):
         return [tuple(c * 100 for c in p) for (pt, m), ts in groups.items()
                 if pt == part and (mat is None or m == mat) for t in ts for p in t]
@@ -336,6 +365,8 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
             pivots[part] = (0.0, mx[1], min(p[2] for p in top))
         elif part == "hood":
             pivots[part] = (0.0, mx[1], mx[2])
+        elif FRONT_LAMP.match(part):
+            pivots[part] = (mid[0], mid[1], mn[2])     # its front face: where the light comes out
         else:
             pivots[part] = tuple(mid)
 

@@ -45,6 +45,15 @@ class VehicleUpdates(unittest.TestCase):
         self.assertTrue(snap["locked"])
         self.assertEqual(snap["gauges"]["rpm"], 900)
 
+    def test_lights(self):
+        v = Vehicle()
+        self.assertEqual(v.update({"lights": {"brake": True, "turn_l": True, "bogus": True, "low": 1}}), [])
+        self.assertEqual(v.update({"lights": {"reverse": True}}), [state.CarReverse(True)])
+        self.assertEqual(v.update({"lights": {"reverse": True}}), [])
+        self.assertEqual(v.update({"lights": {"reverse": False}}), [state.CarReverse(False)])
+        v.update({"lights": {"brake": False}})
+        self.assertEqual(v.snapshot()["lights"], {"brake": False, "turn_l": True, "reverse": False})
+
 
 class Logging(unittest.TestCase):
     def test_log_fields_handle_sets(self):

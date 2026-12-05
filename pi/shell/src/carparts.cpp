@@ -83,6 +83,32 @@ QVector3D CarParts::pivot(const QString &part) const
     return {};
 }
 
+QVector3D CarParts::boundsMin(const QString &part) const
+{
+    QVector3D mn(1e9f, 1e9f, 1e9f);
+    bool any = false;
+    for (const Entry &e : m_entries)
+        if (e.part == part) {
+            const QVector3D b = e.pivot + e.boundsMin;
+            mn = QVector3D(qMin(mn.x(), b.x()), qMin(mn.y(), b.y()), qMin(mn.z(), b.z()));
+            any = true;
+        }
+    return any ? mn : QVector3D();
+}
+
+QVector3D CarParts::boundsMax(const QString &part) const
+{
+    QVector3D mx(-1e9f, -1e9f, -1e9f);
+    bool any = false;
+    for (const Entry &e : m_entries)
+        if (e.part == part) {
+            const QVector3D b = e.pivot + e.boundsMax;
+            mx = QVector3D(qMax(mx.x(), b.x()), qMax(mx.y(), b.y()), qMax(mx.z(), b.z()));
+            any = true;
+        }
+    return any ? mx : QVector3D();
+}
+
 void CarMesh::setParts(CarParts *p)
 {
     if (p == m_parts)

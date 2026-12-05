@@ -28,6 +28,9 @@ public:
     QVariantList entries() const;
     QStringList parts() const;
     Q_INVOKABLE QVector3D pivot(const QString &part) const;
+    // A part's bounding box in the scene (cm), e.g. a headlight beam's ring
+    Q_INVOKABLE QVector3D boundsMin(const QString &part) const;
+    Q_INVOKABLE QVector3D boundsMax(const QString &part) const;
 
     struct Entry {
         QString part, material;

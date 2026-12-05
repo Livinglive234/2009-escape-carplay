@@ -1,4 +1,4 @@
-"""The car's state for our screens (plan §14): doors, speed, tyre pressures, locks, gauges.
+"""The car's state for our screens (plan §14): doors, speed, tyre pressures, locks, lights, gauges.
 
 Values arrive from several places, all as plain updates:
 - MS-CAN broadcasts, decoded by `candecode` from the I/O node's `can` frames (doors, speed...),
@@ -18,6 +18,10 @@ from . import state
 
 DOORS = ("fl", "fr", "rl", "rr", "liftgate", "glass", "hood")
 WHEELS = ("fl", "fr", "rl", "rr")
+# Lights, as the car reports them (GEM on MS-CAN; brake maybe HS-CAN or a wired input): parking
+# lamps, low and high beam, fogs, brake, reverse, and the turn signals (on while the stalk or
+# hazards are on; the shell does the flashing). Hazards = both turn signals.
+LIGHTS = ("park", "low", "high", "fog", "brake", "reverse", "turn_l", "turn_r")
 
 
 @dataclass
@@ -26,6 +30,7 @@ class Vehicle:
     speed_kph: Optional[float] = None
     tpms: dict = field(default_factory=dict)        # wheel -> {"psi": float, "temp_c": float?}
     locked: Optional[bool] = None
+    lights: dict = field(default_factory=dict)      # name (LIGHTS) -> bool
     gauges: dict = field(default_factory=dict)      # name -> number (rpm, coolant_c, ...)
 
     def update(self, data: dict) -> list:
@@ -47,6 +52,13 @@ class Vehicle:
                                         if k in ("psi", "temp_c") and isinstance(x, (int, float))}
         if isinstance(data.get("locked"), bool):
             self.locked = data["locked"]
+        if isinstance(data.get("lights"), dict):
+            was_reverse = bool(self.lights.get("reverse"))
+            for name, on in data["lights"].items():
+                if name in LIGHTS and isinstance(on, bool):
+                    self.lights[name] = on
+            if bool(self.lights.get("reverse")) != was_reverse:
+                events.append(state.CarReverse(bool(self.lights.get("reverse"))))
         if isinstance(data.get("gauges"), dict):
             for name, v in data["gauges"].items():
                 if isinstance(v, (int, float)):
@@ -57,4 +69,4 @@ class Vehicle:
         # Copies, so a caller can compare one snapshot with the next.
         return {"doors": sorted(self.doors), "speed_kph": self.speed_kph,
                 "tpms": {w: dict(v) for w, v in self.tpms.items()},
-                "locked": self.locked, "gauges": dict(self.gauges)}
+                "locked": self.locked, "lights": dict(self.lights), "gauges": dict(self.gauges)}
