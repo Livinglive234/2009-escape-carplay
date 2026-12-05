@@ -22,3 +22,7 @@ firmware/*/dependencies.lock
 *.lwo
 pi/tools/car-model/editor.html
 pi/tools/car-model/outlines.json
+
+# Firmware host-test binaries
+firmware/io-node/test/test_logic
+firmware/io-node/test/*.dSYM/
