@@ -24,7 +24,7 @@ The shell model can be the XLT as downloaded (parts picked by the outlines below
 split in Blender: objects named door_fl, door_fr, door_rl, door_rr, hood, liftgate, and glass or
 liftgate_glass for the liftgate's flip-up glass (pieces may
 add a suffix: "door_fl.glass", "door_fl.001"), exported as glTF/.glb. Tyres keep their names
-("tire..."); everything else is the body.
+("tire..."); objects named REF_... (tracing guides) are ignored; everything else is the body.
 
 Neither model may be committed (see README.md): their files and the output stay local.
 """
@@ -258,6 +258,11 @@ def dmi_cabin(path, xlt_front_z, xlt_rear_z, xlt_axle_y):
 # ------------------------------------------------------------------ main
 def build(xlt_path, dmi_path, dst, own_cabin=False):
     model = load_gltf(xlt_path)
+    # Reference objects (tracing guides such as REF_xlt_tail_l) are never part of the car
+    refs = {n for n, _, _ in model if n.upper().startswith("REF_")}
+    if refs:
+        print("ignored reference objects:", ", ".join(sorted(refs)))
+        model = [x for x in model if x[0] not in refs]
     # Units: the part file is centimetres; a model exported in centimetres (car ~440 long) is
     # brought to metres first.
     zs = [p[2] for _, _, ts in model for t in ts for p in t]
