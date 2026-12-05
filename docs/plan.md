@@ -981,8 +981,12 @@ the performance page; Back is the only way out. Dials for speed, RPM, load and e
 (positive helping, negative regenerating), hybrid battery and accelerator bars, a brake light.
 Stopped, a **0-60 mph timer** arms while the brake is held, starts on release and stops at
 60 mph (interpolated between samples); opened while moving, only the dials show until the car
-stops. The camera swings from the Car page view to the car's front as the dials fade in, sits low
-by the rear-right tire once moving, and looks down from the rear right at 60.
+stops. Camera, by the speed it opens at (every move the same smooth glide):
+- **Stopped:** from the Car page view to the car's front as the dials fade in, then low by the
+  rear-right tire once it moves.
+- **Moving, under 60 mph:** straight to the rear-tire camera, no front view.
+- **60 mph or more:** straight to the angled look down from behind on the right.
+- **Passing 60** (from either of the first two): it rises to that look down.
 
 ### Trouble codes
 
