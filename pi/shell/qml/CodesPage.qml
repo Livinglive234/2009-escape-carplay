@@ -114,7 +114,8 @@ Rectangle {
                        color: "#ffb020"; font.family: Theme.font; font.pixelSize: 16; font.bold: true }
             }
             Text {
-                visible: page.note !== ""
+                // always takes its line, so the list doesn't jump under a finger as notes come and go
+                Layout.preferredHeight: 18
                 text: page.note
                 color: "#ffb020"; font.family: Theme.font; font.pixelSize: 14
             }
