@@ -916,7 +916,7 @@ driven from the fakes until the real CAN signals are found (§15).
   them separately (open the glass, then the gate, while logging), the model flips up the
   **glass alone** (60°, hinged at its top edge) or the **whole liftgate**, the glass riding
   with it. If only one "liftgate ajar" signal is sent, the whole gate opens for either.
-- **Idle camera:** a slow drift, and every so often a move to one of five spots round the car at
+- **Idle camera:** every so often a move (about 4.2 s) to one of five spots round the car at
   varying heights, held about 6.5 s. Easing back after a drag takes the short way round.
 - **Touch:** drag to turn and tilt the car (eases back 8 s after the last touch); tap a tire for
   its pressure; tap the **hood** for trouble codes (below); tap the **rear license plate** for
@@ -931,10 +931,12 @@ driven from the fakes until the real CAN signals are found (§15).
   - **Parking, low, high** (high wins over low, low over parking): the parking lamps, rear lamps
     and front signals glow at a low level.
   - **Turn signals and hazards** flash between full and that level (the brake lamps are the
-    rear signals), in time with the car's flasher, not a timer of our own.
+    rear signals), on the shell's own 370 ms timer while `turn_l` / `turn_r` (stalk or hazards)
+    are on; if the real CAN signal turns out to be the flasher itself, it can follow that.
   - **Braking:** brake lamps full, plus the third brake light (on the liftgate, riding with it).
   - **Fogs** only with parking or low.
-  - **Reverse** lenses light white.
+  - **Reverse** bulbs light white. At the rear only the `*_lamp` bulbs light; the `brake_*` and
+    `reverse_*` lenses round them keep their color.
   - **Headlight beams:** an open funnel from each headlamp, held inside the ring drawn in
     Blender until past it, fading with distance; low beam dipped 10° and dimmer, high beam level
     and longer. Light bloom, kept low.
@@ -958,8 +960,9 @@ driven from the fakes until the real CAN signals are found (§15).
   the setting **Rear camera on any screen** (`reverse_any_screen`, off by default) it opens from
   any screen once booted. A tap on the rear plate opens it any time. About 1.75 s: the car spins
   to its front, the view flies through it and out the back, and the camera (QtMultimedia, the
-  first video input) fades in. No guide lines (the camera draws its own). Opened by reverse, it
-  closes when reverse is released; otherwise it stays until Back. Closing plays the same
+  first video input) fades in. No guide lines (the camera draws its own). Opened while in reverse
+  (by reverse itself or a plate tap), it closes when reverse is released; opened outside
+  reverse, it stays until Back. Closing plays the same
   animation backward. See [future.md](future.md#rear-camera-on-the-screen) for the capture stick.
 - **Look:** one soft light from above with ambient fill, satin paint (`#98b0c6`, matched to
   photos of the car), stone interior, see-through moonroof.

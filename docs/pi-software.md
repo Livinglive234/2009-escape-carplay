@@ -150,8 +150,9 @@ the key pipe.
   `rear-camera` (plate tap), `leave-reverse`, `leave-performance`, `dismiss-door-warning`.
 - Glue → shell, car: `car` snapshot {doors, tpms, `speed_mph`, `lights` {park, low, high, fog,
   brake, reverse, turn_l, turn_r, dome}, `gauges` {coolant_f, intake_f, ambient_f, volts,
-  pedal_pct, assist_kw, light_pct, …}, `dtcs`, `mil`, `dtc_ignored`}; `dtc-result` {ok,
-  message}. Settings include `reverse_any_screen`. Units are US (mph, °F, psi); `obd.py`
+  pedal_pct, assist_kw, light_pct, …}, `dtcs`, `mil`, `dtc_ignored`}; `dtc-result` {action:
+  clear, code, ok, refused} (refused: the module said no, use Clear all) or {action: read, ok,
+  count}. Settings include `reverse_any_screen`. Units are US (mph, °F, psi); `obd.py`
   converts the PCM's metric values as they are read.
 
 **ipod client (Unix socket `/run/glue/ipod.sock`, glue is the server):** glue → client `track`
