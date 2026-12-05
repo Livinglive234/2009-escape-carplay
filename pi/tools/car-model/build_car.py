@@ -21,7 +21,8 @@ names (Body, Chrome, Vitre... as in convert3ds.PALETTE; Blender's ".001" suffixe
 Axes as the part file: y up, front towards -z, the car's left towards -x; metres or centimetres.
 
 The shell model can be the XLT as downloaded (parts picked by the outlines below) or, better, as
-split in Blender: objects named door_fl, door_fr, door_rl, door_rr, hood, liftgate (pieces may
+split in Blender: objects named door_fl, door_fr, door_rl, door_rr, hood, liftgate, and glass or
+liftgate_glass for the liftgate's flip-up glass (pieces may
 add a suffix: "door_fl.glass", "door_fl.001"), exported as glTF/.glb. Tyres keep their names
 ("tire..."); everything else is the body.
 
@@ -90,12 +91,14 @@ def inside(poly, a, b):
     return cv.inside(poly, a, b)
 
 
-PARTS = ("door_fl", "door_fr", "door_rl", "door_rr", "hood", "liftgate")
+PARTS = ("door_fl", "door_fr", "door_rl", "door_rr", "hood", "liftgate", "glass")
+ALIASES = {"liftgate_glass": "glass"}             # the liftgate's flip-up glass
 
 
 def named_part(node):
-    """A part from a Blender object name: "door_fl", "door_fl.glass", "hood.001"..."""
+    """A part from a Blender object name: "door_fl", "door_fl.glass", "hood.001", "liftgate_glass"..."""
     base = node.split(".")[0].lower()
+    base = ALIASES.get(base, base)
     return base if base in PARTS else None
 
 
@@ -305,7 +308,7 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
             groups[("body", mat)] += tris
 
     # Pivots (cm), as convert3ds.py: doors on their skin's front edge, liftgate on its top edge,
-    # hood on its rear edge, tyres at their centres.
+    # the liftgate glass on its top edge, hood on its rear edge, tyres at their centres.
     def pts(part, mat=None):
         return [tuple(c * 100 for c in p) for (pt, m), ts in groups.items()
                 if pt == part and (mat is None or m == mat) for t in ts for p in t]
@@ -323,7 +326,7 @@ def build(xlt_path, dmi_path, dst, own_cabin=False):
             near = [p for p in skin if p[2] < front + 15] or skin
             x = max(p[0] for p in near) if part.endswith("r") else min(p[0] for p in near)
             pivots[part] = (x, mid[1], front)
-        elif part == "liftgate":
+        elif part in ("liftgate", "glass"):
             top = [p for p in ps if p[1] > mx[1] - 4]
             pivots[part] = (0.0, mx[1], min(p[2] for p in top))
         elif part == "hood":

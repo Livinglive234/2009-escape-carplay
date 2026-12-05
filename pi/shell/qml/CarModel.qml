@@ -28,11 +28,13 @@ Item {
         fr: { pos: wheelPos("fr", Qt.vector3d(86, 35, -135)), yaw: 105 },
         rl: { pos: wheelPos("rl", Qt.vector3d(-86, 35, 140)), yaw: -75 },
         rr: { pos: wheelPos("rr", Qt.vector3d(86, 35, 140)), yaw: 75 } })
-    // How each moving part opens: the door it belongs to and its swing (degrees)
+    // How each moving part opens: the door it belongs to and its swing (degrees). A part that
+    // `rides` on another (the liftgate's flip-up glass) also swings with it, round that one's hinge.
     readonly property var swings: ({
         door_fl: { door: "fl", y: -62 }, door_fr: { door: "fr", y: 62 },
         door_rl: { door: "rl", y: -58 }, door_rr: { door: "rr", y: 58 },
-        liftgate: { door: "liftgate", x: -80 }, hood: { door: "hood", x: 50 } })
+        liftgate: { door: "liftgate", x: -80 }, hood: { door: "hood", x: 50 },
+        glass: { door: "glass", rides: "liftgate", x: -60 } })
     // How squarely a wheel faces the camera, 0..1 (left wheels face -X, right +X)
     function facing(w) {
         const side = w === "fl" || w === "rl" ? -1 : 1
@@ -145,35 +147,50 @@ Item {
                     id: partNode
                     required property string modelData
                     readonly property var swing: root.swings[modelData]
+                    // The part it rides on, if that's in the model: this node then sits on that
+                    // part's hinge and swings with it; `own` adds the part's own swing.
+                    readonly property string host: swing && swing.rides
+                                                   && carParts.parts.indexOf(swing.rides) >= 0 ? swing.rides : ""
+                    readonly property var hostSwing: host ? root.swings[host] : null
                     property real amount: swing && root.isOpen(swing.door) ? 1 : 0
                     Behavior on amount { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
-                    position: carParts.pivot(modelData)
-                    eulerRotation.y: swing && swing.y ? swing.y * amount : 0
-                    eulerRotation.x: swing && swing.x ? swing.x * amount : 0
+                    property real hostAmount: hostSwing && root.isOpen(hostSwing.door) ? 1 : 0
+                    Behavior on hostAmount { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                    function turn(s, axis, a) { return s && s[axis] ? s[axis] * a : 0 }
+                    position: carParts.pivot(host || modelData)
+                    eulerRotation.y: host ? turn(hostSwing, "y", hostAmount) : turn(swing, "y", amount)
+                    eulerRotation.x: host ? turn(hostSwing, "x", hostAmount) : turn(swing, "x", amount)
                     readonly property bool tyre: modelData.startsWith("tyre_")
                     readonly property bool low: tyre && root.isLow(modelData.substring(5))
-                    Repeater3D {
-                        model: carParts.entries.filter(e => e.part === partNode.modelData)
-                        Model {
-                            required property var modelData
-                            geometry: CarMesh { parts: carParts; index: modelData.index }
-                            materials: PrincipledMaterial {
-                                baseColor: partNode.low ? "#ffb020" : modelData.color
-                                Behavior on baseColor { ColorAnimation { duration: 600 } }
-                                opacity: modelData.color.a
-                                alphaMode: modelData.color.a < 1 ? PrincipledMaterial.Blend
-                                                                 : PrincipledMaterial.Opaque
-                                // Paint: glossy metallic with clear coat; chrome and alloy: mirror-like;
-                                // glass and lenses: smooth; everything else: satin plastic.
-                                readonly property string m: modelData.material
-                                readonly property bool shiny: ["Chrome", "Metal_alu", "Metal",
-                                    "Jante", "Feux_chrome", "Phare"].indexOf(m) >= 0
-                                readonly property bool glass: m.startsWith("Vitre") || m === "Phare_vitre"
-                                metalness: m === "Body" ? 0.45 : shiny ? 1.0 : 0.0
-                                roughness: m === "Body" ? 0.28 : shiny ? 0.18 : glass ? 0.05 : 0.65
-                                clearcoatAmount: m === "Body" ? 0.8 : 0
-                                clearcoatRoughnessAmount: 0.05
-                                cullMode: Material.NoCulling
+                    Node {
+                        id: own
+                        position: partNode.host ? carParts.pivot(partNode.modelData).minus(carParts.pivot(partNode.host))
+                                                : Qt.vector3d(0, 0, 0)
+                        eulerRotation.y: partNode.host ? partNode.turn(partNode.swing, "y", partNode.amount) : 0
+                        eulerRotation.x: partNode.host ? partNode.turn(partNode.swing, "x", partNode.amount) : 0
+                        Repeater3D {
+                            model: carParts.entries.filter(e => e.part === partNode.modelData)
+                            Model {
+                                required property var modelData
+                                geometry: CarMesh { parts: carParts; index: modelData.index }
+                                materials: PrincipledMaterial {
+                                    baseColor: partNode.low ? "#ffb020" : modelData.color
+                                    Behavior on baseColor { ColorAnimation { duration: 600 } }
+                                    opacity: modelData.color.a
+                                    alphaMode: modelData.color.a < 1 ? PrincipledMaterial.Blend
+                                                                     : PrincipledMaterial.Opaque
+                                    // Paint: glossy metallic with clear coat; chrome and alloy: mirror-like;
+                                    // glass and lenses: smooth; everything else: satin plastic.
+                                    readonly property string m: modelData.material
+                                    readonly property bool shiny: ["Chrome", "Metal_alu", "Metal",
+                                        "Jante", "Feux_chrome", "Phare"].indexOf(m) >= 0
+                                    readonly property bool glass: m.startsWith("Vitre") || m === "Phare_vitre"
+                                    metalness: m === "Body" ? 0.45 : shiny ? 1.0 : 0.0
+                                    roughness: m === "Body" ? 0.28 : shiny ? 0.18 : glass ? 0.05 : 0.65
+                                    clearcoatAmount: m === "Body" ? 0.8 : 0
+                                    clearcoatRoughnessAmount: 0.05
+                                    cullMode: Material.NoCulling
+                                }
                             }
                         }
                     }
