@@ -914,9 +914,9 @@ the Settings page.
   the model opens the **glass alone** (hinged at its top edge) or the **whole liftgate**. If only
   one "liftgate ajar" signal is sent, the whole gate opens for either.
 - **Rolling road:** while driving, the tires **turn at the car's real speed** (speed ÷ tire
-  circumference, about 86 in for 235/70R16) and a **road texture scrolls** under the car at the
-  same rate, so tires and road stay in step. Eases to a stop with the car. Speed from MS-CAN
-  (`CarSpeed`), already in glue.
+  circumference, about 91 in for the factory P235/70R16) and a **road texture scrolls** under
+  the car at the same rate, so tires and road stay in step. Eases to a stop with the car. Speed
+  from MS-CAN (`CarSpeed`), already in glue.
 - **Interior lights:** the map, dome and cargo lamps on the model glow warm and dimly light the
   cabin while the car's interior lights are on (fade in 0.4 s, out 1.2 s). Driven by a `dome`
   light state for now; later perhaps door open below 10 mph instead. Source: the GEM drives the

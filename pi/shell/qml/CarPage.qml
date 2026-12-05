@@ -17,6 +17,7 @@ Rectangle {
         doors: car.doors || []
         tpms: parent.tpms
         lights: car.lights || ({})
+        speedMph: typeof car.speed_mph === "number" ? car.speed_mph : 0
         lowPsi: parent.lowPsi
         showTires: true
         showcase: true

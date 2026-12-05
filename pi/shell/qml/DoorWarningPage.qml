@@ -35,6 +35,8 @@ Rectangle {
         }
         CarModel {
             doors: open
+            speedMph: typeof glue.car.speed_mph === "number" ? glue.car.speed_mph : 0
+            lights: glue.car.lights || ({})
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 360
             Layout.preferredHeight: 160

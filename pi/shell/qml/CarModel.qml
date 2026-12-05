@@ -19,6 +19,39 @@ Item {
     Timer { id: tireTimer; interval: 5000; onTriggered: root.tappedTire = "" }
     property real lowPsi: 28
     property var lights: ({})
+    property real speedMph: 0              // the car's speed: wheels turn and the road rolls by
+
+    // Rolling (plan §14): the tires turn at the car's real speed (factory P235/70R16: 28.9 in
+    // across, 90.9 in round) and the road scrolls under the car at the same speed. Backward in
+    // reverse. Speed changes ease, so it rolls to a stop rather than freezing.
+    readonly property real tireInches: 90.9
+    property real rollMph: speedMph
+    Behavior on rollMph { NumberAnimation { duration: 700; easing.type: Easing.OutQuad } }
+    readonly property real direction: lights.reverse ? -1 : 1
+    property real wheelAngle: 0            // degrees, about the axles
+    property real travel: 0                // cm of road gone by (wrapped; the road repeats)
+    FrameAnimation {
+        running: root.rollMph > 0.01
+        onTriggered: {
+            const dt = Math.min(frameTime, 0.1)
+            root.travel = (root.travel + root.direction * root.rollMph * 44.704 * dt + 10971) % 10971
+            // Real speed, but never more than about a third of a spoke (72° apart) per frame:
+            // beyond that the eye loses the spokes and the wheel seems to stutter or run backward
+            // (the wagon-wheel effect), so faster than that it's just a fast, smooth spin.
+            const turn = Math.min(root.rollMph * 17.6 / root.tireInches * 360 * dt, 24)
+            root.wheelAngle = (root.wheelAngle - root.direction * turn) % 360
+        }
+    }
+    // The road shows once the car moves, and fades a few seconds after it stops
+    property bool roadOn: false
+    onSpeedMphChanged: if (speedMph > 0.5) { roadOn = true; roadOff.stop() } else roadOff.restart()
+    Timer { id: roadOff; interval: 4000; onTriggered: root.roadOn = root.speedMph > 0.5 }
+    Component.onCompleted: roadOn = speedMph > 0.5      // a page opened while driving
+    // which way the road stretches: ahead of the car going forward, behind it in reverse
+    property real roadForward: lights.reverse ? 0 : 1
+    Behavior on roadForward { NumberAnimation { duration: 900; easing.type: Easing.InOutCubic } }
+    property real roadShown: roadOn ? 1 : 0
+    Behavior on roadShown { NumberAnimation { duration: root.roadOn ? 600 : 1500 } }
     // Interior lights (map, dome, cargo lamps): on with the car's dome signal (lights.dome), fading
     // in and out as the car's do.
     readonly property bool interiorOn: !!lights.dome
@@ -320,7 +353,8 @@ Item {
                     function turn(s, axis, a) { return s && s[axis] ? s[axis] * a : 0 }
                     position: carParts.pivot(host || modelData)
                     eulerRotation.y: host ? turn(hostSwing, "y", hostAmount) : turn(swing, "y", amount)
-                    eulerRotation.x: host ? turn(hostSwing, "x", hostAmount) : turn(swing, "x", amount)
+                    eulerRotation.x: modelData.startsWith("tire_") ? root.wheelAngle
+                                     : host ? turn(hostSwing, "x", hostAmount) : turn(swing, "x", amount)
                     readonly property bool tire: modelData.startsWith("tire_")
                     readonly property bool low: tire && root.isLow(modelData.substring(5))
                     readonly property bool lamp: root.isLamp(modelData)
@@ -364,6 +398,28 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            // The road under the car (road.vert / road.frag), on the ground the tires stand on
+            Model {
+                // hidden whenever the view drops to the road or below it (dragged down under it)
+                readonly property real groundY: carParts.boundsMin("tire_fl").y
+                visible: root.roadShown > 0.01 && cam.scenePosition.y > groundY + 3
+                source: "#Rectangle"                       // 100 x 100 in its XY plane
+                eulerRotation.x: -90
+                position: Qt.vector3d(0, groundY + 0.5, 0)
+                scale: Qt.vector3d(5, 60, 1)               // a strip 5 m wide, 30 m each way
+                materials: CustomMaterial {
+                    property real travel: root.travel
+                    property real shown: root.roadShown
+                    property real forward: root.roadForward
+                    shadingMode: CustomMaterial.Unshaded
+                    vertexShader: "road.vert"
+                    fragmentShader: "road.frag"
+                    sourceBlend: CustomMaterial.SrcAlpha
+                    destinationBlend: CustomMaterial.OneMinusSrcAlpha
+                    cullMode: Material.NoCulling
                 }
             }
 

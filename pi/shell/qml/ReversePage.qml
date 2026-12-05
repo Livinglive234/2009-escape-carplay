@@ -22,6 +22,7 @@ Rectangle {
         doors: car.doors || []
         tpms: car.tpms || ({})
         lights: car.lights || ({})
+        speedMph: typeof car.speed_mph === "number" ? car.speed_mph : 0
         showcase: false
         opacity: page.showCamera ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 250 } }

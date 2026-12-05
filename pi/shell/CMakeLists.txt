@@ -27,6 +27,8 @@ endforeach()
 # Shaders for CustomMaterials, served next to the QML that uses them (qrc:/Shell/beam.frag)
 set_source_files_properties(qml/beam.vert PROPERTIES QT_RESOURCE_ALIAS beam.vert)
 set_source_files_properties(qml/beam.frag PROPERTIES QT_RESOURCE_ALIAS beam.frag)
+set_source_files_properties(qml/road.vert PROPERTIES QT_RESOURCE_ALIAS road.vert)
+set_source_files_properties(qml/road.frag PROPERTIES QT_RESOURCE_ALIAS road.frag)
 
 qt_add_qml_module(shell
     URI Shell
@@ -56,6 +58,8 @@ qt_add_qml_module(shell
     RESOURCES
         qml/beam.vert
         qml/beam.frag
+        qml/road.vert
+        qml/road.frag
 )
 
 target_link_libraries(shell PRIVATE Qt6::Quick Qt6::Network Qt6::Multimedia Qt6::Quick3D)
