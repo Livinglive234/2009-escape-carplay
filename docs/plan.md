@@ -979,14 +979,16 @@ driven from the fakes until the real CAN signals are found (§15).
 From the Car page, the **brake held or tapped with the accelerator past 75%** (any speed) opens
 the performance page; Back is the only way out. Dials for speed, RPM, load and electric assist
 (positive helping, negative regenerating), hybrid battery and accelerator bars, a brake light.
-Stopped, a **0-60 mph timer** arms while the brake is held, starts on release and stops at
-60 mph (interpolated between samples); opened while moving, only the dials show until the car
-stops. Camera, by the speed it opens at (every move the same smooth glide):
-- **Stopped:** from the Car page view to the car's front as the dials fade in, then low by the
-  rear-right tire once it moves.
-- **Moving, under 60 mph:** straight to the rear-tire camera, no front view.
-- **60 mph or more:** straight to the angled look down from behind on the right.
-- **Passing 60** (from either of the first two): it rises to that look down.
+The **0-60 mph timer** arms while the brake is held, starts on release and stops at 60 mph
+(interpolated between samples). Camera (every move the same smooth glide):
+- **Opened at a stop** (5 mph or less): the car's front and the timer. Letting go of the brake
+  (or, if it wasn't held, moving off over 0.5 mph) drops to the **tire-level camera** out from
+  the rear-right tire; at 60 mph or after 25 s, whichever comes first, it rises to the **angled
+  look down** from behind on the right.
+- **Opened above 5 mph:** straight to the angled look down, dials only, no timer. Once the car
+  is under 2 mph: the front view and the timer, then as above.
+- **After a run:** stopping (under 2 mph) in the angled view returns to the front view, ready
+  for another run.
 
 ### Trouble codes
 
