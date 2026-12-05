@@ -88,3 +88,7 @@ The biggest unknowns, all listed with how to answer them in
 - [docs/links.md](docs/links.md): references
 - [docs/service-manual/README.md](docs/service-manual/README.md): index of the local Ford
   workshop manual pages (content gitignored)
+
+## License
+
+MIT, see [LICENSE](LICENSE): use, change and redistribute freely, keeping the copyright notice (credit to livinggg). Covers this repository only; the FastCarPlay and ipod forks keep their own upstream licenses, and the 3D car models are not included.
