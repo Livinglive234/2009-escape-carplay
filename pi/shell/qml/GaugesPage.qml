@@ -23,7 +23,8 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.titleSize
             }
-            Item { implicitWidth: 100 }
+            FordButton { text: "Battery"; implicitWidth: 100; implicitHeight: 40
+                         onClicked: glue.button("hv-battery") }
         }
 
         GridLayout {

@@ -153,6 +153,14 @@ btn(f, "In range", () => send(`wifi range ${ssid.value} ${sig.value}`));
 btn(f, "Out of range", () => send(`wifi range ${ssid.value} off`));
 btn(f, "Forget", () => send(`wifi forget ${ssid.value}`));
 
+f = box("Hybrid battery");
+slider(f, "Current A", -80, 120, 0, x => send(`hv current ${x}`));
+btn(f, "Current auto", () => send("hv current auto"));
+slider(f, "SOC %", 20, 80, 55, x => send(`hv soc ${x}`));
+const wb = text(f, "7", 3), wmv = text(f, "120", 4);
+btn(f, "Weak block (mV low)", () => send(`hv weak ${Number(wb.value) - 1} ${wmv.value}`));
+btn(f, "No weak block", () => send("hv weak off"));
+
 f = box("Desktop session");
 btn(f, "Log out", () => send("desktop logout"));
 </script></body></html>

@@ -1032,6 +1032,26 @@ The **0-60 mph timer** arms while the brake is held, starts on release and stops
 - **After a run:** stopping (under 2 mph) in the angled view returns to the front view, ready
   for another run.
 
+### Hybrid battery
+
+Gauges → **Battery**: the high-voltage battery's health, from its control module (BECM) the way
+FORScan reads it, through the OBD-port adapter (Ford mode 22 requests; `ObdCan.ask` sends any
+request to any module, and stays quiet while another tester is on the port).
+- **Shown:** state of charge, pack voltage, current (in / out / rest), power, **block spread**
+  (delta: highest minus lowest block, colored as a rough guide: under 150 mV, under 300 mV,
+  over), temperatures (lowest to highest), and **every block** as its difference from the
+  average, the weakest in red; tap a block for its voltage and resistance.
+- **Internal resistance** per block, estimated from how each block's voltage moves with the
+  current over many samples (needs some driving with varied load); a high-resistance block is the
+  usual early sign of a failing module.
+- **Trend:** once a minute while the car is on, glue logs the spread at rest and under load, SOC
+  and the top temperature to `/data/glue/hv-history.jsonl`; the page draws it.
+- **What to ask for is a file, not code:** `/data/glue/becm.json` lists each value's module ids,
+  DID, byte position, length, scale and offset (`pi/glue/glue/hvbattery.py` describes the
+  format), filled in from FORScan captures. Polled every second while the page is open, once a
+  minute otherwise. Values the module doesn't answer are listed as missing.
+- The sim has a fake BECM (25 blocks, a weak block, current and SOC set from the fakes).
+
 ### Trouble codes
 
 Engine computer codes on the Car page, over the OBD-port adapter:
@@ -1113,6 +1133,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Maestro's MS-CAN requests for TPMS and gauges; door, lock, speed and RAP frames | Log with the Kenwood + Maestro installed, each screen up, doors and locks worked | Car screen, gauges, RAP |
 | Liftgate glass and liftgate as separate MS-CAN signals? | Log while opening the glass, then the gate | Glass-only opening on the Car screen |
 | Light, turn-signal, hazard, reverse and brake states: which frames, which bus | Log while working each light; brake pedal pressed and released | Lights on the model |
+| BECM: module ids, DIDs and scaling for SOC, pack voltage, current, block voltages, temperatures | FORScan captures (the user's tool) | Hybrid battery page |
 | Does the PCM clear a single code with UDS 0x14, or only all with mode 04? | Try on the car with a harmless stored code | Per-code Clear |
 | Other modules' codes (ABS, airbag, body) over UDS 0x19: addresses and support | FORScan module list; try on the car | Codes from other modules |
 | Electric assist (traction motor power, kW) and accelerator pedal position for the launch screen | OBD: PID 0x49 for the pedal; HV battery current × voltage from the BECM (mode 22) for assist; drive and log | Launch screen |

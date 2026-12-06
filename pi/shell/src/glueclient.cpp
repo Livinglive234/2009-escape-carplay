@@ -86,6 +86,11 @@ void GlueClient::onLine(const QByteArray &line)
     } else if (t == "wifi") {
         m_wifi = msg.toVariantMap();
         emit wifiChanged();
+    } else if (t == "hv") {
+        m_hv = msg.toVariantMap();
+        if (msg.contains("history"))
+            m_hvHistory = msg.value("history").toArray().toVariantList();
+        emit hvChanged();
     } else if (t == "desktop") {
         m_desktop = msg.toVariantMap();
         emit desktopChanged();
@@ -175,6 +180,8 @@ void GlueClient::desktopAction(const QString &action, const QString &code, const
 {
     send({{"t", "desktop"}, {"action", action}, {"code", code}, {"new", newCode}});
 }
+
+void GlueClient::hvWatch(bool on) { send({{"t", "hv"}, {"action", "watch"}, {"on", on}}); }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }
 void GlueClient::syncButtonTap() { send({{"t", "sync-button"}}); }

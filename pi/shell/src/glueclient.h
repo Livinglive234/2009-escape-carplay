@@ -31,6 +31,10 @@ class GlueClient : public QObject
     Q_PROPERTY(QVariantMap wifi READ wifi NOTIFY wifiChanged)
     // Desktop passcode: {passcode_set, locked_for, error, ok}
     Q_PROPERTY(QVariantMap desktop READ desktop NOTIFY desktopChanged)
+    // Hybrid battery: {configured, source, missing, values: {soc_pct, pack_v, current_a, block_v,
+    // delta_mv, ...}, car_on, history (on first send / watch)}
+    Q_PROPERTY(QVariantMap hv READ hv NOTIFY hvChanged)
+    Q_PROPERTY(QVariantList hvHistory READ hvHistory NOTIFY hvChanged)
 
 public:
     explicit GlueClient(const QString &path, QObject *parent = nullptr);
@@ -50,6 +54,8 @@ public:
     QVariantMap car() const { return m_car; }
     QVariantMap wifi() const { return m_wifi; }
     QVariantMap desktop() const { return m_desktop; }
+    QVariantMap hv() const { return m_hv; }
+    QVariantList hvHistory() const { return m_hvHistory; }
 
     // Shell -> glue
     Q_INVOKABLE void ready();                       // first full frame rendered
@@ -68,6 +74,7 @@ public:
     // Desktop passcode: status | set | unlock | change (code = current, newCode for change)
     Q_INVOKABLE void desktopAction(const QString &action, const QString &code = QString(),
                                    const QString &newCode = QString());
+    Q_INVOKABLE void hvWatch(bool on);            // the battery page is open: poll fast
     Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
     Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)
@@ -84,6 +91,7 @@ signals:
     void carChanged();
     void wifiChanged();
     void desktopChanged();
+    void hvChanged();
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
     // The radio's volume changed on our screens: {level, max, call, nav, siri}
@@ -115,4 +123,6 @@ private:
     QVariantMap m_car;
     QVariantMap m_wifi;
     QVariantMap m_desktop;
+    QVariantMap m_hv;
+    QVariantList m_hvHistory;
 };

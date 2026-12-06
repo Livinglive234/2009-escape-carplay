@@ -25,6 +25,7 @@ I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood ope
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 Wi-Fi:        wifi saved <ssid> [auto]   wifi range <ssid> <signal>|off   wifi forget <ssid>
+hybrid batt:  hv current <A>|auto   hv weak <block 0-24> <mV>   hv weak off   hv soc <pct>
 desktop:      desktop logout   (the desktop session's Log out)
 gateway:      gw select on|off   (direct source select, enables the nav setting)
 other:        state   help   quit"""
@@ -285,6 +286,8 @@ class Fakes:
             case [kind, ("start" | "stop") as s] if kind in ("call", "nav", "siri"):
                 code = {"call": 4, "nav": 6, "siri": 8}[kind] + (s == "stop")
                 fcp(event="audio", kind=kind, start=s == "start", code=code)
+            case ["hv", *rest]:
+                self._hv(rest)
             case ["wifi", *rest]:
                 self._wifi(rest)
             case ["desktop", "logout"]:
@@ -297,6 +300,32 @@ class Fakes:
                     print("? no desktop running")
             case _:
                 print("? unknown; type help")
+
+    def _hv(self, w: list) -> None:
+        """The sim's hybrid battery module (glue's FakeBecm reads hv.json)."""
+        path = os.path.join(self.dir, "hv.json")
+        try:
+            with open(path) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = {}
+        match w:
+            case ["current", "auto"]:
+                d.pop("current_a", None)
+            case ["current", amps]:
+                d["current_a"] = float(amps)
+            case ["weak", "off"]:
+                d.pop("weak_block", None); d.pop("weak_mv", None)
+            case ["weak", block, mv]:
+                d["weak_block"], d["weak_mv"] = int(block), float(mv)
+            case ["soc", pct]:
+                d["soc_pct"] = float(pct)
+            case _:
+                print("? hv current <A>|auto | hv weak <block> <mV> | hv weak off | hv soc <pct>")
+                return
+        with open(path, "w") as f:
+            json.dump(d, f)
+        print(f"hv: {d}")
 
     def _wifi(self, w: list) -> None:
         """The sim's NetworkManager (glue reads wifi.json, see glue/wifi.py FakeNm)."""

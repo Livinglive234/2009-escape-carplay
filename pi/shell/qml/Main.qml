@@ -33,6 +33,7 @@ Window {
                 case "performance": return "PerformancePage.qml"
                 case "codes": return "CodesPage.qml"
                 case "wifi": return "WifiPage.qml"
+                case "hv-battery": return "HvBatteryPage.qml"
                 case "desktop-lock": return "DesktopLockPage.qml"
                 case "desktop": return "DesktopPage.qml"
                 default: return "HomePage.qml"

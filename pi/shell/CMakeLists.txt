@@ -59,6 +59,7 @@ qt_add_qml_module(shell
         qml/PerformancePage.qml
         qml/CodesPage.qml
         qml/WifiPage.qml
+        qml/HvBatteryPage.qml
         qml/DesktopLockPage.qml
         qml/DesktopPage.qml
         qml/DtcNames.js

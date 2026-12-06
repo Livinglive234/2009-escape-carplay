@@ -26,6 +26,7 @@ from .phones import PhonePolicy, PhoneStore
 from .store import load_json, save_json
 from .volume import Volume
 from .wifi import FakeNm, Nmcli, Wifi
+from .hvbattery import FAKE_ENTRIES, FakeBecm, History, HvBattery, load_entries
 from .desktop import DesktopSession, Passcode, valid_code
 from . import candecode
 from .obd import ObdCan, ObdPoller
@@ -53,6 +54,9 @@ DEFAULTS = {
     "poweroff_command": ["systemctl", "poweroff"],
     "focus_command": ["wlrctl", "toplevel", "focus"],
     "wifi_device": "wlan0",
+    "becm_config": "/data/glue/becm.json",   # the BECM's values (from FORScan captures)
+    "hv_history": "/data/glue/hv-history.jsonl",
+    "hv_fake": None,                      # sim: hv.json for the fake battery module
     "wifi_fake": None,                    # sim: a JSON file standing in for NetworkManager
     "desktop_store": "/data/glue/desktop.json",
     # the desktop session: a nested labwc with its own config (pi/system/desktop)
@@ -79,6 +83,8 @@ def sim_config(run_dir: str) -> dict:
             "volume_store": os.path.join(run_dir, "volume.json"),
             "focus_command": None,
             "wifi_fake": os.path.join(run_dir, "wifi.json"),
+            "hv_fake": os.path.join(run_dir, "hv.json"),
+            "hv_history": os.path.join(run_dir, "hv-history.jsonl"),
             "desktop_store": os.path.join(run_dir, "desktop.json"),
             "desktop_command": [sys.executable, "-m", "glue.fakes.desktop", run_dir],
             "poweroff_command": None}
@@ -136,6 +142,15 @@ class Glue:
         self.obd_can = ObdCan(cfg["obd_can"], self._obd_values, enabled=car_on,
                               on_codes=self._codes, on_result=self._dtc_result)
         self._scanning = False
+        # the hybrid battery page (plan §14): the BECM through the OBD-port adapter, or a fake
+        if cfg["hv_fake"]:
+            fake = FakeBecm(cfg["hv_fake"])
+            entries, ask, source = FAKE_ENTRIES, fake.ask, "sim"
+        else:
+            entries, ask, source = load_entries(cfg["becm_config"]), self.obd_can.ask, "becm"
+        self.hv = HvBattery(entries, ask, lambda **f: self.shell.send("hv", **f), car_on,
+                            History(cfg["hv_history"]), source)
+        self.shell.on_hv = lambda msg: self.hv.watch(msg.get("action") == "watch" and msg.get("on"))
         self._nav_available = None
         self._last_phones = None
 
@@ -389,7 +404,7 @@ class Glue:
 
     async def run(self) -> None:
         tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self.obd.run(), self.obd_can.run(),
-                 self.wifi.run(), self._ticks(),
+                 self.wifi.run(), self.hv.run(), self._ticks(),
                  self._events()]
         await asyncio.gather(*tasks)
 

@@ -34,9 +34,10 @@ CODES = "codes"                # trouble codes, opened from the Car page's hood
 PERFORMANCE = "performance"    # brake held + accelerator past 75% on the Car page: the launch screen
 REVERSE = "reverse"            # reverse on the Car page: a fly-through of the car, then the rear camera
 WIFI = "wifi"                  # saved Wi-Fi networks in range: join, leave, forget
+HV_BATTERY = "hv-battery"      # the hybrid battery's health (from the BECM)
 DESKTOP_LOCK = "desktop-lock"  # the desktop's passcode (set on first use)
 DESKTOP = "desktop"            # the desktop session has the screen (the shell shows a stand-in)
-PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES, WIFI)
+PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES, WIFI, HV_BATTERY)
 PARKED_MPH = 1.0                       # the desktop opens below it and logs out above it
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood

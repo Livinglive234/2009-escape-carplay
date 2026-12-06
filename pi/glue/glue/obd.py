@@ -103,6 +103,16 @@ class ObdPoller:
     def clear(self, code: Optional[str]) -> None:
         self.jobs.append(("clear", code))
 
+    def ask(self, req_id: int, resp_id: int, payload: bytes) -> "asyncio.Future":
+        """Any diagnostic request to any module (e.g. Ford mode 22 to the BECM): a future for
+        the reply's payload, or None (no answer, the car off, or another tester on the port)."""
+        fut = asyncio.get_running_loop().create_future()
+        if not self.iface:
+            fut.set_result(None)
+        else:
+            self.jobs.append(("ask", req_id, resp_id, payload, fut))
+        return fut
+
     @property
     def iface_or_path(self) -> Optional[str]:
         return self.path
@@ -118,6 +128,11 @@ class ObdPoller:
             mil = mil_from_pid01(elm_payload(await self._ask(fd, "0101")))
             if self.on_codes:
                 self.on_codes({"dtcs": dtcs, "mil": bool(mil)})
+        elif job[0] == "ask":
+            _, req_id, resp_id, payload, fut = job
+            reply = await self._request(sock, loop, fmt, payload, req_id=req_id, resp_id=resp_id)
+            if not fut.done():
+                fut.set_result(reply)
         elif job[0] == "clear":
             code = job[1]
             reply = elm_payload(await self._ask(fd, clear_request(code).hex().upper(), timeout=3.0))
@@ -269,7 +284,7 @@ class ObdCan:
         self.unsupported: set[str] = set()
         self.misses: dict[str, int] = {}
         self.quiet_until = 0.0
-        self.jobs: list = []              # ("read",) or ("clear", code or None)
+        self.jobs: list = []              # ("read",), ("clear", code or None), ("ask", ...)
         self.codes_at = -CODES_EVERY
 
     def read_codes(self) -> None:
@@ -307,6 +322,10 @@ class ObdCan:
         n = 0
         while True:
             if not self.enabled() or loop.time() < self.quiet_until:
+                for job in [j for j in self.jobs if j[0] == "ask"]:   # nobody waits on a paused port
+                    self.jobs.remove(job)
+                    if not job[4].done():
+                        job[4].set_result(None)
                 await self._drain(sock, loop, 0.5, fmt, None)
                 continue
             if self.on_codes and loop.time() - self.codes_at >= CODES_EVERY:
@@ -356,10 +375,12 @@ class ObdCan:
                                 "refused": bool(reply) and reply[0] == 0x7F})
             self.jobs.append(("read",))
 
-    async def _request(self, sock, loop, fmt, payload: bytes, timeout: float = 1.0) -> Optional[bytes]:
-        """One ISO-TP request to the PCM and its reply, single- or multi-frame."""
+    async def _request(self, sock, loop, fmt, payload: bytes, timeout: float = 1.0,
+                       req_id: int = PCM_REQ, resp_id: int = PCM_RESP) -> Optional[bytes]:
+        """One ISO-TP request to a module (the PCM by default) and its reply, single- or
+        multi-frame. A "response pending" (7F xx 78) extends the wait."""
         import struct
-        await loop.sock_sendall(sock, struct.pack(fmt, PCM_REQ, 8,
+        await loop.sock_sendall(sock, struct.pack(fmt, req_id, 8,
                                                   bytes([len(payload)]) + payload.ljust(7, b"\0")))
         end = loop.time() + timeout
         data, want = b"", None
@@ -371,15 +392,19 @@ class ObdCan:
             can_id, _, d = struct.unpack(fmt, frame)
             can_id &= 0x1FFFFFFF
             self.seen(can_id, loop.time(), ours=False)
-            if can_id != PCM_RESP:
+            if can_id != resp_id:
                 continue
             kind = d[0] >> 4
             if kind == 0:                                           # single frame
-                return d[1:1 + (d[0] & 0xF)]
+                single = d[1:1 + (d[0] & 0xF)]
+                if len(single) >= 3 and single[0] == 0x7F and single[2] == 0x78:
+                    end = loop.time() + 2.0                          # response pending
+                    continue
+                return single
             if kind == 1:                                           # first frame: ask for the rest
                 want = ((d[0] & 0xF) << 8) | d[1]
                 data = d[2:8]
-                await loop.sock_sendall(sock, struct.pack(fmt, PCM_REQ, 8, b"\x30\x00\x00" + b"\0" * 5))
+                await loop.sock_sendall(sock, struct.pack(fmt, req_id, 8, b"\x30\x00\x00" + b"\0" * 5))
             elif kind == 2 and want is not None:                    # consecutive frames
                 data += d[1:8]
                 if len(data) >= want:
