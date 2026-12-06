@@ -115,13 +115,18 @@ class DesktopSession:
         log.info("desktop started (pid %d)", self.proc.pid)
         rc = await self.proc.wait()
         log.info("desktop ended (%s)", rc)
+        # whatever the session left running (kwalletd, kiod and the like outlive their D-Bus)
+        # goes with it, or an open wallet would stay open after the log out
+        self._sweep(self.proc.pid)
         self.on_exit()
 
     def stop(self) -> None:
         """Log out now: SIGTERM to the whole session, SIGKILL if it hasn't gone in 3 s."""
         if not self.running:
             return
-        pgid = self.proc.pid
+        self._sweep(self.proc.pid)
+
+    def _sweep(self, pgid: int) -> None:
         try:
             os.killpg(pgid, signal.SIGTERM)
         except ProcessLookupError:

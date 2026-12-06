@@ -2,15 +2,34 @@
 # app (MOZ_ENABLE_WAYLAND, the default in current Firefox).
 export MOZ_ENABLE_WAYLAND=1
 export QT_QPA_PLATFORM=wayland          # KDE apps (Qt) as native Wayland apps
-export ELECTRON_OZONE_PLATFORM_HINT=auto  # Tabby (Electron) too
+export ELECTRON_OZONE_PLATFORM_HINT=wayland  # Tabby (Electron) too; "auto" picked X11 here (no XDG_SESSION_TYPE)
+export XDG_SESSION_TYPE=wayland
 # KDE apps in Breeze Dark, without Plasma: the Breeze style and color scheme from kdeglobals
 mkdir -p "$HOME/.config"
-[ -f "$HOME/.config/kdeglobals" ] || cp /etc/escapi/desktop/kdeglobals "$HOME/.config/kdeglobals"
+# kdeglobals names the scheme, but the colors themselves have to be in the file too
+[ -f "$HOME/.config/kdeglobals" ] || cat /etc/escapi/desktop/kdeglobals \
+    /usr/share/color-schemes/BreezeDark.colors > "$HOME/.config/kdeglobals"
 export QT_STYLE_OVERRIDE=Breeze
+export QT_QPA_PLATFORMTHEME=kde         # plasma-integration: reads kdeglobals (colors, icons)
 export GTK_THEME=Breeze-Dark            # GTK apps (Firefox's dialogs) to match
 # KWallet keeps the passwords Dolphin, Kate and the other KDE apps are given (SFTP, SMB...);
 # it opens on first use with its own password, and closes when the desktop logs out (its
 # D-Bus session ends). ksshaskpass asks for SSH key passphrases and can keep them there too.
 export SSH_ASKPASS=/usr/bin/ksshaskpass SSH_ASKPASS_REQUIRE=prefer
+# ssh-add from a terminal needs an agent. In the foreground (-D) and stopped when the desktop's
+# Wayland socket goes: autostart programs are outside the process group glue cleans up after.
+export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/tmp}/escapi-desktop-agent.sock"
+rm -f "$SSH_AUTH_SOCK"
+(
+    ssh-agent -D -a "$SSH_AUTH_SOCK" >/dev/null 2>&1 &
+    agent=$!
+    while [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do sleep 2; done
+    kill "$agent"
+) &
+# the session bus was started before this, with the outer compositor's environment: hand its
+# services (kiod, kwalletd: they draw the password and SFTP login dialogs) this desktop's, or
+# their windows open on the EscaPi screen instead
+dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
+    QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE GTK_THEME SSH_ASKPASS SSH_ASKPASS_REQUIRE SSH_AUTH_SOCK
 swaybg -c '#1b2a3e' >/dev/null 2>&1 &
 waybar -c /etc/escapi/desktop/waybar.jsonc -s /etc/escapi/desktop/waybar.css >/dev/null 2>&1 &

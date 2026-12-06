@@ -54,6 +54,7 @@ breeze-gtk-theme
 plasma-integration
 kwalletmanager
 ksshaskpass
+libqca-qt6-plugins
 openssh-client
 curl
 # Audio
