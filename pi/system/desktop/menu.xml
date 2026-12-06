@@ -6,7 +6,7 @@
     <item label="Text editor"><action name="Execute" command="kate" /></item>
     <item label="Browser"><action name="Execute" command="firefox" /></item>
     <item label="Files"><action name="Execute" command="dolphin" /></item>
-    <item label="Wi-Fi networks"><action name="Execute" command="tabby nmtui" /></item>
+    <item label="Wi-Fi networks"><action name="Execute" command="foot nmtui" /></item>
     <separator />
     <item label="Log out (back to EscaPi)"><action name="Exit" /></item>
   </menu>
