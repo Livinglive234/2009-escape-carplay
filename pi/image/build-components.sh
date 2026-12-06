@@ -40,6 +40,16 @@ deb="$WORK/tabby-$TABBY_VERSION-linux-arm64.deb"
     "https://github.com/Eugeny/tabby/releases/download/v$TABBY_VERSION/tabby-$TABBY_VERSION-linux-arm64.deb"
 apt-get install -y "$deb"
 
+# CHIRP (ham radio programming, on the desktop): not packaged in Debian any more, and its
+# download site blocks scripts, so from its GitHub source at a pinned commit, into its own
+# venv with the system's wxPython (python3-wxgtk4.0). Bump CHIRP_COMMIT to update.
+CHIRP_COMMIT=${CHIRP_COMMIT:-6d04bd6e67feb454bb1d8abeaa780889a6aed8dd}
+python3 -m venv --system-site-packages /opt/escapi/chirp
+/opt/escapi/chirp/bin/pip install -q "chirp @ git+https://github.com/kk7ds/chirp@$CHIRP_COMMIT"
+ln -sf /opt/escapi/chirp/bin/chirp /usr/local/bin/chirp
+# radios' programming cables are USB serial: the user needs the dialout group (the nodes too)
+usermod -aG dialout escapi 2>/dev/null || echo "add the escapi user to dialout by hand"
+
 # The IEEE OUI list for the wireless radar's maker names (plan §3): "AABBCC<tab>Vendor" lines
 # (MA-L: 6 hex digits, MA-M: 7, MA-S: 9; smaller makers such as Leonardo's units are in the last two)
 curl -fL -o "$WORK/oui.csv" https://standards-oui.ieee.org/oui/oui.csv

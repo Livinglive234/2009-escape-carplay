@@ -182,7 +182,8 @@ dongle's, so this never touches CarPlay.
 - The session is a **nested labwc** (`labwc -C /etc/escapi/desktop`, config in
   `pi/system/desktop/`) in its own window, made fullscreen by EscaPi's labwc. A panel with
   Terminal (Tabby, for SSH with saved hosts and its password vault), Browser (Firefox, for the
-  Proxmox web UI), Files (Dolphin), Kate, plus Ark, Okular and Gwenview from Dolphin, all in
+  Proxmox web UI), Files (Dolphin), Kate, CHIRP (ham radio programming; USB
+  programming cables need the dialout group, set by the image), plus Ark, Okular and Gwenview from Dolphin, all in
   Breeze Dark; Wi-Fi (nmtui), the open
   windows, the clock and **Log out**; the same on right-click.
 - **Log out** ends the session and glue brings Home back.

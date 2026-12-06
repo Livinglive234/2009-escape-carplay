@@ -53,6 +53,9 @@ breeze
 breeze-gtk-theme
 plasma-integration
 kwalletmanager
+# CHIRP (radio programming): its GUI toolkit and venv
+python3-wxgtk4.0
+python3-venv
 ksshaskpass
 libqca-qt6-plugins
 openssh-client
