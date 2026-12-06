@@ -126,10 +126,15 @@ Rectangle {
             // voltage: bars up/down from the average, scaled to the biggest difference (at least
             // ±50 mV); resistance: bars up from zero, scaled to the biggest
             readonly property var series: showResistance ? res : dev
+            // The scale follows the second-biggest bar (x2.5), not the biggest, so one very bad
+            // block can't flatten the other 24: a bar past the scale is drawn to the edge,
+            // clipped (a notch at its end) with its value written on it.
             readonly property real span: {
-                let m = showResistance ? 1 : 50
-                for (const x of series) if (typeof x === "number") m = Math.max(m, Math.abs(x))
-                return m
+                const xs = series.filter(x => typeof x === "number").map(Math.abs).sort((a, b) => b - a)
+                const floor = showResistance ? 1 : 50
+                if (xs.length === 0) return floor
+                const second = xs.length > 1 ? xs[1] : xs[0]
+                return Math.max(floor, Math.min(xs[0], second * 2.5))
             }
             readonly property real base: showResistance ? height - 18 : height / 2
 
@@ -147,9 +152,12 @@ Rectangle {
                         readonly property bool worst: !showResistance && blocks.length > 0 && index === v.block_min.i
                         width: (chart.width - 12 - 2 * (chart.series.length - 1)) / Math.max(1, chart.series.length)
                         height: chart.height
+                        readonly property real room: showResistance ? chart.base - 6 : chart.height / 2 - 18
+                        readonly property bool clipped: typeof x0 === "number" && Math.abs(x0) > chart.span
                         Rectangle {
+                            id: bar
                             readonly property real h: typeof x0 === "number"
-                                ? Math.abs(x0) / chart.span * (showResistance ? chart.base - 6 : chart.height / 2 - 18) : 0
+                                ? Math.min(Math.abs(x0) / chart.span, 1) * parent.room : 0
                             width: parent.width
                             height: Math.max(2, h)
                             y: showResistance || x0 >= 0 ? chart.base - height : chart.base
@@ -159,6 +167,20 @@ Rectangle {
                                    : showResistance ? Theme.accent
                                    : Math.abs(x0) > 100 ? "#ffb020" : "#4cd964"
                             Behavior on height { NumberAnimation { duration: 300 } }
+                        }
+                        // clipped: a notch cut into the bar's far end, and its value beside it
+                        Rectangle {
+                            visible: parent.clipped
+                            width: bar.width; height: 3
+                            color: chart.color
+                            y: showResistance || x0 >= 0 ? bar.y + 5 : bar.y + bar.height - 8
+                        }
+                        Text {
+                            visible: parent.clipped
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: showResistance || x0 >= 0 ? bar.y - height - 1 : bar.y + bar.height + 1
+                            text: typeof x0 === "number" ? Math.round(x0) : ""
+                            color: Theme.text; font.pixelSize: 10; font.bold: true
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
