@@ -106,3 +106,14 @@ class Logging(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ParkingAid(unittest.TestCase):
+    def test_park_distances(self):
+        from glue.vehicle import Vehicle
+        v = Vehicle()
+        self.assertEqual(v.snapshot()["park"], [None] * 4)
+        v.update({"park": [30, None, 11.04, -1]})
+        self.assertEqual(v.snapshot()["park"], [30.0, None, 11.0, None])
+        v.update({"park": [5]})
+        self.assertEqual(v.snapshot()["park"], [5.0, None, None, None])

@@ -34,6 +34,8 @@ class GlueClient : public QObject
     // Hybrid battery: {configured, source, missing, values: {soc_pct, pack_v, current_a, block_v,
     // delta_mv, ...}, car_on, history (on first send / watch)}
     Q_PROPERTY(QVariantMap hv READ hv NOTIFY hvChanged)
+    // The parking boxes' calibration on the camera picture (ParkOverlay.qml's fields)
+    Q_PROPERTY(QVariantMap parkCal READ parkCal NOTIFY parkCalChanged)
     Q_PROPERTY(QVariantList hvHistory READ hvHistory NOTIFY hvChanged)
 
 public:
@@ -55,6 +57,7 @@ public:
     QVariantMap wifi() const { return m_wifi; }
     QVariantMap desktop() const { return m_desktop; }
     QVariantMap hv() const { return m_hv; }
+    QVariantMap parkCal() const { return m_parkCal; }
     QVariantList hvHistory() const { return m_hvHistory; }
 
     // Shell -> glue
@@ -74,7 +77,8 @@ public:
     // Desktop passcode: status | set | unlock | change (code = current, newCode for change)
     Q_INVOKABLE void desktopAction(const QString &action, const QString &code = QString(),
                                    const QString &newCode = QString());
-    Q_INVOKABLE void hvWatch(bool on);            // the battery page is open: poll fast
+    Q_INVOKABLE void hvWatch(bool on);
+    Q_INVOKABLE void setParkCal(const QVariantMap &values);            // the battery page is open: poll fast
     Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
     Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)
@@ -92,6 +96,7 @@ signals:
     void wifiChanged();
     void desktopChanged();
     void hvChanged();
+    void parkCalChanged();
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
     // The radio's volume changed on our screens: {level, max, call, nav, siri}
@@ -124,5 +129,6 @@ private:
     QVariantMap m_wifi;
     QVariantMap m_desktop;
     QVariantMap m_hv;
+    QVariantMap m_parkCal;
     QVariantList m_hvHistory;
 };

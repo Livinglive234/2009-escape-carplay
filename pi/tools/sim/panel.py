@@ -153,6 +153,12 @@ btn(f, "In range", () => send(`wifi range ${ssid.value} ${sig.value}`));
 btn(f, "Out of range", () => send(`wifi range ${ssid.value} off`));
 btn(f, "Forget", () => send(`wifi forget ${ssid.value}`));
 
+f = box("Parking sensors (inches, 0 = nothing)");
+const ps = [0, 0, 0, 0];
+["Outer L", "Inner L", "Inner R", "Outer R"].forEach((l, i) => slider(f, l, 0, 80, 0, x => {
+  ps[i] = x; send("park " + ps.map(d => d ? d : "-").join(" ")); }));
+btn(f, "Clear", () => send("park off"));
+
 f = box("Hybrid battery");
 slider(f, "Current A", -80, 120, 0, x => send(`hv current ${x}`));
 btn(f, "Current auto", () => send("hv current auto"));

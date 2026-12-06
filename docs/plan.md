@@ -1090,19 +1090,26 @@ then enable the buttons. Only while parked.
 ### Parking aid (reverse sensing)
 
 The Escape's rear parking aid (four ultrasonic sensors in the rear bumper, run by the parking
-aid module, PAM) beeps faster as an object gets closer. Goal: show **how far each sensor's
-object is**, on the rear camera page and on the Car page model (a colored arc behind each
-sensor, green / yellow / red as it closes in, with the distance in inches or feet).
-
-- **Listen first:** the PAM tells the cluster or ACM what to chime over MS-CAN. That message
-  likely carries a **zone or beep rate**, maybe per sensor, maybe only the closest. Log in
-  reverse with an object moved toward each sensor in turn, near to far.
-- **Ask if needed:** FORScan reads per-sensor distances from the PAM as diagnostic data (PIDs),
-  which suggests the I/O node could request them over MS-CAN the same way, while in reverse
-  only and rate-limited, like the Maestro's TPMS requests.
-- **Show what we get:** per-sensor distances if available; otherwise zones (per sensor or
-  closest only) drawn as arcs without numbers.
-- Only while in reverse (the PAM is active then); the factory chime stays as it is.
+aid module, PAM) beeps faster as an object gets closer. **On the rear camera page** (built,
+like the 2016 Taurus): the ground behind the bumper is drawn in perspective over the picture as
+one column per sensor (outer left, inner left, inner right, outer right) and rows by distance;
+the box where a sensor sees something lights up, red close, then amber, then green.
+- **Calibration by trial and error, on the car:** the camera page's **Adjust** button (parked)
+  shows the boxes' outline with four corner handles to drag onto the ground as the camera sees
+  it (a tape measure or chalk marks behind the car help), plus the bumper width, the range and
+  each band's far edge (defaults: red to 12 in, amber to 24, green to 40, far green to 72).
+  **Save** keeps it on /data (`/data/glue/park-overlay.json`, through glue).
+- **Data:** glue's car state carries `park` (four distances in inches, null for nothing),
+  from wherever the PAM's data turns out to be:
+  - **Listen first:** the PAM tells the cluster or ACM what to chime over MS-CAN; that message
+    likely carries a zone or beep rate, maybe per sensor, maybe only the closest. Log in reverse
+    with an object moved toward each sensor in turn, near to far.
+  - **Ask if needed:** FORScan reads per-sensor distances from the PAM as diagnostic data, so
+    glue could request them the same way, in reverse only and rate-limited.
+  - Zones only (no inches): each zone maps to a distance inside its band; a single closest
+    object lights one box in its sensor's column, or across if the sensor isn't known.
+- The factory chime stays as it is. In the sim: `park <ol> <il> <ir> <or>` (inches, `-` for
+  nothing), `park off`.
 
 ### RAP (retained accessory power)
 

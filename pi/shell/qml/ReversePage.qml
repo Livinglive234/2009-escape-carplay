@@ -52,6 +52,14 @@ Rectangle {
             fillMode: VideoOutput.PreserveAspectCrop
         }
 
+        // the parking aid's boxes over the picture (and Adjust mode, to line them up)
+        ParkOverlay {
+            id: park
+            anchors.fill: parent
+            distances: car.park || [null, null, null, null]
+            onDoneAdjusting: adjusting = false
+        }
+
         // No capture stick yet (or no signal): say so, the mirror's camera still works
         Text {
             visible: devices.videoInputs.length === 0
@@ -59,6 +67,14 @@ Rectangle {
             text: "No rear camera"
             color: Theme.textDim; font.family: Theme.font; font.pixelSize: Theme.titleSize
         }
+    }
+
+    // Adjust: line the parking boxes up with the ground (parked only)
+    FordButton {
+        anchors { left: parent.left; bottom: parent.bottom; margins: Theme.margin }
+        visible: page.showCamera && !park.adjusting && !(car.speed_mph >= 1)
+        text: "Adjust"; implicitWidth: 100; implicitHeight: 40
+        onClicked: park.adjusting = true
     }
 
     // Back: to the Car page with the same animation the other way (it stays away until reverse

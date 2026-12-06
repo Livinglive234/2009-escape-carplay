@@ -56,6 +56,7 @@ class Shell:
         self.on_wifi: Optional[Callable[[dict], None]] = None
         self.on_desktop: Optional[Callable[[dict], None]] = None
         self.on_hv: Optional[Callable[[dict], None]] = None
+        self.on_park_cal: Optional[Callable[[dict], None]] = None
         self._writer: Optional[asyncio.StreamWriter] = None
         self.ready = False
         self.last: dict[str, dict] = {}       # last message of each type, replayed on connect
@@ -110,6 +111,8 @@ class Shell:
             self.on_dtc(msg)
         elif t == "wifi" and self.on_wifi:
             self.on_wifi(msg)
+        elif t == "park-cal" and self.on_park_cal:
+            self.on_park_cal(msg)
         elif t == "hv" and self.on_hv:
             self.on_hv(msg)
         elif t == "desktop" and self.on_desktop:

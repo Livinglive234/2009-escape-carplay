@@ -25,6 +25,7 @@ I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood ope
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 Wi-Fi:        wifi saved <ssid> [auto]   wifi range <ssid> <signal>|off   wifi forget <ssid>
+parking aid:  park <ol> <il> <ir> <or> (inches, - for nothing)   park off
 hybrid batt:  hv current <A>|auto   hv weak <block 0-24> <mV>   hv weak off   hv soc <pct>
 desktop:      desktop logout   (the desktop session's Log out)
 gateway:      gw select on|off   (direct source select, enables the nav setting)
@@ -286,6 +287,10 @@ class Fakes:
             case [kind, ("start" | "stop") as s] if kind in ("call", "nav", "siri"):
                 code = {"call": 4, "nav": 6, "siri": 8}[kind] + (s == "stop")
                 fcp(event="audio", kind=kind, start=s == "start", code=code)
+            case ["park", "off"]:
+                io(t="car", park=[None] * 4)
+            case ["park", *dist] if len(dist) == 4:
+                io(t="car", park=[None if d == "-" else float(d) for d in dist])
             case ["hv", *rest]:
                 self._hv(rest)
             case ["wifi", *rest]:

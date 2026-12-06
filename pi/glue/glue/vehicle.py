@@ -40,6 +40,9 @@ class Vehicle:
     mil: bool = False
     dtc_ignored: list = field(default_factory=list)
     gauges: dict = field(default_factory=dict)      # name -> number (rpm, coolant_f, ...)
+    # Rear parking aid (plan §14): what each bumper sensor sees, left to right (outer left,
+    # inner left, inner right, outer right), in inches, None for nothing in range
+    park: list = field(default_factory=lambda: [None] * 4)
 
     def update(self, data: dict) -> list:
         events: list = []
@@ -74,6 +77,9 @@ class Vehicle:
             self.mil = data["mil"]
         if isinstance(data.get("dtc_ignored"), list):
             self.dtc_ignored = sorted({str(c).upper() for c in data["dtc_ignored"]})
+        if isinstance(data.get("park"), list):
+            self.park = [round(float(x), 1) if isinstance(x, (int, float)) and x >= 0 else None
+                         for x in (data["park"] + [None] * 4)[:4]]
         if isinstance(data.get("gauges"), dict):
             for name, v in data["gauges"].items():
                 if isinstance(v, (int, float)):
@@ -91,4 +97,4 @@ class Vehicle:
                 "tpms": {w: dict(v) for w, v in self.tpms.items()},
                 "locked": self.locked, "lights": dict(self.lights), "gauges": dict(self.gauges),
                 "dtcs": [dict(d) for d in self.dtcs], "mil": self.mil,
-                "dtc_ignored": list(self.dtc_ignored)}
+                "dtc_ignored": list(self.dtc_ignored), "park": list(self.park)}

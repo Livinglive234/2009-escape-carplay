@@ -60,6 +60,7 @@ qt_add_qml_module(shell
         qml/CodesPage.qml
         qml/WifiPage.qml
         qml/HvBatteryPage.qml
+        qml/ParkOverlay.qml
         qml/DesktopLockPage.qml
         qml/DesktopPage.qml
         qml/DtcNames.js

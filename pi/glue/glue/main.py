@@ -54,6 +54,7 @@ DEFAULTS = {
     "poweroff_command": ["systemctl", "poweroff"],
     "focus_command": ["wlrctl", "toplevel", "focus"],
     "wifi_device": "wlan0",
+    "park_overlay": "/data/glue/park-overlay.json",   # parking boxes lined up on the camera
     "becm_config": "/data/glue/becm.json",   # the BECM's values (from FORScan captures)
     "hv_history": "/data/glue/hv-history.jsonl",
     "hv_fake": None,                      # sim: hv.json for the fake battery module
@@ -84,6 +85,7 @@ def sim_config(run_dir: str) -> dict:
             "focus_command": None,
             "wifi_fake": os.path.join(run_dir, "wifi.json"),
             "hv_fake": os.path.join(run_dir, "hv.json"),
+            "park_overlay": os.path.join(run_dir, "park-overlay.json"),
             "hv_history": os.path.join(run_dir, "hv-history.jsonl"),
             "desktop_store": os.path.join(run_dir, "desktop.json"),
             "desktop_command": [sys.executable, "-m", "glue.fakes.desktop", run_dir],
@@ -150,6 +152,8 @@ class Glue:
             entries, ask, source = load_entries(cfg["becm_config"]), self.obd_can.ask, "becm"
         self.hv = HvBattery(entries, ask, lambda **f: self.shell.send("hv", **f), car_on,
                             History(cfg["hv_history"]), source)
+        self.shell.on_park_cal = self._park_cal
+        self.shell.send("park-cal", values=load_json(cfg["park_overlay"], {}))
         self.shell.on_hv = lambda msg: self.hv.watch(msg.get("action") == "watch" and msg.get("on"))
         self._nav_available = None
         self._last_phones = None
@@ -320,6 +324,18 @@ class Glue:
         self.emit(state.DesktopEnded())
         # anything added from the desktop stays off autoconnect, and the list is fresh
         self.loop.create_task(self.wifi.refresh(rescan=False))
+
+    def _park_cal(self, msg: dict) -> None:
+        """The parking boxes' calibration from the camera page's Adjust mode (shell-defined
+        fields: corners, bumper width, range, band edges): kept on /data, sent back."""
+        values = msg.get("values")
+        if not isinstance(values, dict):
+            return
+        try:
+            save_json(self.cfg["park_overlay"], values)
+        except OSError as e:
+            log.error("can't save the parking overlay: %s", e)
+        self.shell.send("park-cal", values=values)
 
     def _save_settings(self) -> None:
         try:
