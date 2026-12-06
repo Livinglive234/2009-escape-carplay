@@ -57,7 +57,9 @@ Rectangle {
                 FordButton {
                     required property var modelData
                     text: modelData[1]
-                    implicitWidth: r.show_cars ? 66 : 78; implicitHeight: 36
+                    // each as wide as its word needs, so five still fit beside the title
+                    implicitWidth: ({ all: 52, watched: 78, cars: 62, wifi: 66, ble: 50 })[modelData[0]]
+                    implicitHeight: 36
                     checked: page.filter === modelData[0]
                     onClicked: page.filter = modelData[0]
                 }
