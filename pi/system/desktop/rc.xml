@@ -21,7 +21,7 @@
   <windowRules>
     <!-- CHIRP (wxPython, runs through Xwayland) opens at about 1024x690: maximized it fits the
          800x480 screen with its menus and edges reachable -->
-    <windowRule identifier="chirp">
+    <windowRule identifier="chirp" title="CHIRP*">
       <action name="Maximize" />
     </windowRule>
   </windowRules>
