@@ -147,7 +147,7 @@ the key pipe.
   call…}.
 - Shell → glue: `sync-screen` {screen id, `on`|`off`}, `button` {name}, `phone` {action: connect|disconnect|forget|autoconnect|move|pair|inrange|search}, `music` {title, artist, album, duration_ms, position_ms, playing}, `ford-boot-done`,
   `dtc` {action: read|clear|ignore|unignore, code}. `wifi` {action: scan|connect|disconnect|forget, uuid};
-  `desktop` {action: status|set|unlock|change, code, new}. Buttons `desktop`,
+  `desktop` {action: status|set|unlock|change, code, new}. `hv` {action: watch, on} (the battery page is open). Buttons `desktop`,
   `leave-desktop-lock`. Car page buttons (`button` names):
   `rear-camera` (plate tap), `leave-reverse`, `leave-performance`, `dismiss-door-warning`.
 - Glue → shell, car: `car` snapshot {doors, tpms, `speed_mph`, `lights` {park, low, high, fog,
@@ -156,7 +156,7 @@ the key pipe.
   clear, code, ok, refused} (refused: the module said no, use Clear all) or {action: read, ok,
   count}. Settings include `reverse_any_screen`. `wifi` {networks [{name, uuid, ssid, signal, secure,
   active}] (saved and in range), scanning, busy, error, ip}; `desktop` {passcode_set,
-  locked_for, error, ok}. Pages `wifi`, `desktop-lock`, `desktop` (the desktop session has the
+  locked_for, error, ok}. `hv` {configured, source, missing, values, car_on, history}. Pages `hv-battery`, `wifi`, `desktop-lock`, `desktop` (the desktop session has the
   screen; glue focuses its window). Units are US (mph, °F, psi); `obd.py`
   converts the PCM's metric values as they are read.
 

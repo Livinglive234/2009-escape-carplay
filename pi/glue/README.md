@@ -34,6 +34,8 @@ on|off`, `turn left|right|hazard|off`, `door fl|fr|rl|rr|liftgate|glass|hood ope
 Wi-Fi and desktop: `wifi saved <ssid> [auto]`, `wifi range <ssid> <signal>|off`,
 `wifi forget <ssid>` (glue reads them from `wifi.json`, standing in for NetworkManager), and
 `desktop logout` (the sim's desktop session is `glue.fakes.desktop`).
+Hybrid battery (the fake BECM): `hv current <A>|auto`, `hv weak <block> <mV>`, `hv weak off`,
+`hv soc <pct>`.
 
 To try it with the real shell instead of the text stand-in (`python3 -m glue.fakes.shell`), see
 `pi/shell/README.md`.
