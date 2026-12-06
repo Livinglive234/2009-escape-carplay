@@ -11,5 +11,3 @@ SSH_AUTH_SOCK=/data/desktop/.ssh/agent.sock
 SSH_ASKPASS=/usr/bin/ksshaskpass
 SSH_ASKPASS_REQUIRE=prefer
 BROWSER=firefox
-# CHIRP (wxPython / GTK) as a native Wayland app
-GDK_BACKEND=wayland

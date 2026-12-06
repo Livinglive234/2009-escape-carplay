@@ -8,7 +8,7 @@
   "custom/terminal": { "format": "Terminal", "on-click": "tabby", "tooltip": false },
   "custom/browser": { "format": "Browser", "on-click": "firefox", "tooltip": false },
   "custom/editor": { "format": "Kate", "on-click": "kate", "tooltip": false },
-  "custom/chirp": { "format": "CHIRP", "on-click": "chirp", "tooltip": false },
+  "custom/chirp": { "format": "CHIRP", "on-click": "env GTK_THEME=Breeze chirp", "tooltip": false },
   "custom/files": { "format": "Files", "on-click": "dolphin", "tooltip": false },
   "custom/wifi": { "format": "Wi-Fi", "on-click": "foot nmtui", "tooltip": false },
   "wlr/taskbar": { "on-click": "activate" },
