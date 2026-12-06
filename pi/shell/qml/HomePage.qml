@@ -20,6 +20,27 @@ Rectangle {
             Item { Layout.fillWidth: true }
             FordButton { text: "Factory"; implicitWidth: 120; implicitHeight: 40
                          onClicked: glue.button("factory") }
+            FordButton {                    // Settings: a cog, drawn (no icon font on the Pi)
+                implicitWidth: 52; implicitHeight: 40
+                onClicked: glue.button("settings")
+                Canvas {
+                    anchors.centerIn: parent
+                    width: 26; height: 26
+                    onPaint: {
+                        const c = getContext("2d"), r = width / 2, teeth = 8
+                        c.reset(); c.translate(r, r); c.fillStyle = Theme.text
+                        c.beginPath()
+                        for (let i = 0; i < teeth * 2; i++) {
+                            const a0 = i * Math.PI / teeth, a1 = (i + 1) * Math.PI / teeth
+                            const rr = i % 2 ? r * 0.72 : r
+                            c.arc(0, 0, rr, a0, a1)
+                        }
+                        c.closePath(); c.fill()
+                        c.globalCompositeOperation = "destination-out"
+                        c.beginPath(); c.arc(0, 0, r * 0.32, 0, 2 * Math.PI); c.fill()
+                    }
+                }
+            }
         }
 
         GridLayout {
@@ -55,8 +76,6 @@ Rectangle {
                          text: "Car"; onClicked: glue.button("car") }
             FordButton { Layout.fillWidth: true; Layout.fillHeight: true
                          text: "Gauges"; onClicked: glue.button("gauges") }
-            FordButton { Layout.fillWidth: true; Layout.fillHeight: true
-                         text: "Settings"; onClicked: glue.button("settings") }
             FordButton {
                 // the desktop: parked only (glue checks too)
                 readonly property bool parked: !(glue.car.speed_mph >= 1)
