@@ -15,6 +15,9 @@ mkdir -p "$HOME/.config"
 mkdir -p "$HOME/.config/tabby"
 [ -f "$HOME/.config/tabby/config.yaml" ] || cp /etc/escapi/desktop/tabby-config.yaml "$HOME/.config/tabby/config.yaml"
 [ -f "$HOME/.config/kwalletrc" ] || cp /etc/escapi/desktop/kwalletrc "$HOME/.config/kwalletrc"
+# default apps: Firefox for the web (so it knows it's the default browser), KDE apps for files
+[ -f "$HOME/.config/mimeapps.list" ] || cp /etc/escapi/desktop/mimeapps.list "$HOME/.config/mimeapps.list"
+export BROWSER=firefox
 export QT_STYLE_OVERRIDE=Breeze
 export QT_QPA_PLATFORMTHEME=kde         # plasma-integration: reads kdeglobals (colors, icons)
 export GTK_THEME=Breeze-Dark            # GTK apps (Firefox's dialogs) to match

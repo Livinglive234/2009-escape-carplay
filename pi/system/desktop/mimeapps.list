@@ -1,0 +1,26 @@
+# The desktop's default apps (copied to ~/.config/mimeapps.list the first time): Firefox for the
+# web, so it knows it's the default browser, and the KDE apps for files.
+[Default Applications]
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+text/html=firefox.desktop
+application/xhtml+xml=firefox.desktop
+application/x-xpinstall=firefox.desktop
+inode/directory=org.kde.dolphin.desktop
+text/plain=org.kde.kate.desktop
+application/json=org.kde.kate.desktop
+application/x-yaml=org.kde.kate.desktop
+text/x-python=org.kde.kate.desktop
+application/x-shellscript=org.kde.kate.desktop
+application/pdf=org.kde.okular.desktop
+image/png=org.kde.gwenview.desktop
+image/jpeg=org.kde.gwenview.desktop
+image/webp=org.kde.gwenview.desktop
+image/gif=org.kde.gwenview.desktop
+image/svg+xml=org.kde.gwenview.desktop
+application/zip=org.kde.ark.desktop
+application/x-tar=org.kde.ark.desktop
+application/x-compressed-tar=org.kde.ark.desktop
+application/x-7z-compressed=org.kde.ark.desktop

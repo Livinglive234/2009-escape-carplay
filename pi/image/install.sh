@@ -45,7 +45,7 @@ inst "$SYS/labwc/rc.xml" "/home/$USER_NAME/.config/labwc/rc.xml"
 inst "$SYS/labwc/autostart" "/home/$USER_NAME/.config/labwc/autostart" 755
 # the desktop session (plan §3): a nested labwc's config, read with `labwc -C`
 for f in rc.xml menu.xml autostart waybar.jsonc waybar.css kdeglobals themerc-override \
-         tabby-config.yaml kwalletrc; do
+         tabby-config.yaml kwalletrc mimeapps.list; do
     inst "$SYS/desktop/$f" "/etc/escapi/desktop/$f"
 done
 # Firefox's first run: no welcome or terms screen, no telemetry, studies or default-browser
