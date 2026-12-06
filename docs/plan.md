@@ -181,7 +181,7 @@ dongle's, so this never touches CarPlay.
   60 s, doubling each time. Forgotten: delete that file over SSH.
 - The session is a **nested labwc** (`labwc -C /etc/escapi/desktop`, config in
   `pi/system/desktop/`) in its own window, made fullscreen by EscaPi's labwc. A panel with
-  Terminal (foot, for SSH), Browser (Chromium, for the Proxmox web UI), Wi-Fi (nmtui), the open
+  Terminal (foot, for SSH), Browser (Firefox, for the Proxmox web UI), Files (Thunar), Wi-Fi (nmtui), the open
   windows, the clock and **Log out**; the same on right-click.
 - **Log out** ends the session and glue brings Home back.
 - **The car moving off** (1 mph or more) **or reverse**: the shell takes the screen at once and
@@ -1105,7 +1105,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Ambient light level (the automatic-headlamp light sensor) | Log MS-CAN at dusk and with the sensor covered; else wire the sensor to an I/O node input | Road lighting on the Car page |
 | Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
 | Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
-| Desktop: does the nested labwc go fullscreen and take focus over FastCarPlay's window? Chromium usable at 800x480? | Try on the Pi | Desktop |
+| Desktop: does the nested labwc go fullscreen and take focus over FastCarPlay's window? Firefox and Thunar usable at 800x480? | Try on the Pi | Desktop |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
 | MS-CAN termination: where are the ends? | Ohmmeter, battery off, radio unplugged | Gateway termination |

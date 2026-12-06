@@ -41,7 +41,9 @@ network-manager
 waybar
 swaybg
 foot
-chromium
+firefox
+thunar
+gvfs
 openssh-client
 # Audio
 pipewire
