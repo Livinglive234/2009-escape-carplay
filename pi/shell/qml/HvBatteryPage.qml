@@ -168,7 +168,7 @@ Rectangle {
                                    : Math.abs(x0) > 100 ? "#ffb020" : "#4cd964"
                             Behavior on height { NumberAnimation { duration: 300 } }
                         }
-                        // clipped: a notch cut into the bar's far end, and its value beside it
+                        // clipped: a notch cut into the bar's far end, and its value inside the bar next to it
                         Rectangle {
                             visible: parent.clipped
                             width: bar.width; height: 3
@@ -178,7 +178,7 @@ Rectangle {
                         Text {
                             visible: parent.clipped
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: showResistance || x0 >= 0 ? bar.y - height - 1 : bar.y + bar.height + 1
+                            y: showResistance || x0 >= 0 ? bar.y + 10 : bar.y + bar.height - 8 - height - 2   // inside the bar, past the notch
                             text: typeof x0 === "number" ? Math.round(x0) : ""
                             color: Theme.text; font.pixelSize: 10; font.bold: true
                         }
