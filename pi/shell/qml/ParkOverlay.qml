@@ -127,17 +127,26 @@ Item {
         }
     }
 
+    // the settings panel: on the right to start; "Move" swaps sides when it covers a corner
+    property bool panelLeft: false
     Rectangle {
         visible: ov.adjusting
-        anchors { right: parent.right; top: parent.top; margins: Theme.margin }
+        x: ov.panelLeft ? Theme.margin : ov.width - width - Theme.margin
+        y: ov.panelLeft ? 60 : Theme.margin
+        Behavior on x { NumberAnimation { duration: 200 } }
         width: 250; height: panel.implicitHeight + 16
         radius: Theme.radius; color: "#d00b1424"
         ColumnLayout {
             id: panel
             anchors { fill: parent; margins: 8 }
             spacing: 4
-            Text { text: "Line the boxes up with the ground"; color: Theme.text
-                   font.family: Theme.font; font.pixelSize: 14; font.bold: true }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "Line the boxes up"; color: Theme.text; Layout.fillWidth: true
+                       font.family: Theme.font; font.pixelSize: 14; font.bold: true }
+                FordButton { text: ov.panelLeft ? "Move ▶" : "◀ Move"; implicitWidth: 86; implicitHeight: 28
+                             onClicked: ov.panelLeft = !ov.panelLeft }
+            }
             component Stepper: RowLayout {
                 property string label
                 property int value
