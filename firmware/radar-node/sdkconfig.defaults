@@ -3,11 +3,13 @@ CONFIG_IDF_TARGET="esp32s3"
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 # Receive only: Wi-Fi in promiscuous mode (never associates, never transmits a frame of its own)
 CONFIG_ESP_WIFI_ENABLED=y
-# Bluetooth LE, NimBLE host, observer role only (passive scan: no scan requests sent)
+# Bluetooth LE, NimBLE host. Observer role, passive scan (no scan requests sent, never connects). Central must stay
+# enabled too: with it and peripheral both off ESP-IDF 5.4's NimBLE does not compile (ble_gap.c).
 CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
-CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+# The scan stays passive and the node never connects; this only lets the stack build.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
 CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
 CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
 CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
