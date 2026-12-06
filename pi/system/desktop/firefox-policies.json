@@ -51,6 +51,42 @@
       "browser.newtabpage.activity-stream.feeds.topsites.sponsored": {
         "Value": false,
         "Status": "default"
+      },
+      "browser.ml.enable": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ml.chat.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ml.chat.sidebar": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ml.chat.shortcuts": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ml.linkPreview.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ml.pageAssist.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.tabs.groups.smart.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "extensions.ml.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "extensions.activeThemeID": {
+        "Value": "visionary-bold-colorway@mozilla.org",
+        "Status": "default"
       }
     },
     "FirefoxHome": {
@@ -64,6 +100,23 @@
       "SponsoredStories": false,
       "Snippets": false,
       "Locked": false
+    },
+    "GenerativeAI": {
+      "Enabled": false,
+      "Chatbot": false,
+      "LinkPreviews": false,
+      "TabGroups": false,
+      "Locked": false
+    },
+    "ExtensionSettings": {
+      "uBlock0@raymondhill.net": {
+        "installation_mode": "force_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
+      },
+      "visionary-bold-colorway@mozilla.org": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/visionary-bold/latest.xpi"
+      }
     }
   }
 }
