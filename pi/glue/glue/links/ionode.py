@@ -12,6 +12,7 @@ from .jsonlines import JsonLink
 log = logging.getLogger(__name__)
 
 APPLE_VID = 0x05AC
+ESPRESSIF_VID = 0x303A
 PROTOCOL = 1
 
 # Messages that set a switch or a mode on the node. The node returns everything to stock when
@@ -36,7 +37,11 @@ def node_events(msg: dict, now: float) -> list:
         return [state.SourceChanged(source=str(msg.get("source")))]
     if t == "usb-detect":
         vid = int(msg.get("vid", 0))
-        kind = "phone" if vid == APPLE_VID or msg.get("android") else str(msg.get("class", "other"))
+        # Espressif's built-in USB (303a:1001): a radar node, e.g. the hunting antenna plugged
+        # into the console port. It stays on the Pi hub; glue's radar finds it.
+        kind = ("phone" if vid == APPLE_VID or msg.get("android")
+                else "radar" if vid == ESPRESSIF_VID and int(msg.get("pid", 0)) == 0x1001
+                else str(msg.get("class", "other")))
         return [state.UsbDetect(kind=kind, now=now)]
     if t == "shutdown":
         return [state.KeyOffWaitOver()]

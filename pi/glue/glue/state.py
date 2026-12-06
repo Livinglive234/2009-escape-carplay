@@ -141,7 +141,7 @@ class SourceFailed:                         # source selector gave up on reachin
 
 @dataclass
 class UsbDetect:                            # something plugged into the console port (Pi mode)
-    kind: str                               # phone | storage | keyboard | other
+    kind: str                               # phone | radar | storage | keyboard | other
     now: float
 
 @dataclass
@@ -534,6 +534,7 @@ class Brain:
             self._select(SYNC_USB, out)         # one more try: the call must be heard
 
     def _on_UsbDetect(self, ev, out):
+        # Anything but a phone (a stick, a keyboard, a radar node) stays on the Pi hub
         if self.usb == USB_PI and ev.kind == "phone":
             self.usb = USB_WIRED_PHONE
             self.usb_wired_deadline = ev.now + self.settings.wired_phone_timeout

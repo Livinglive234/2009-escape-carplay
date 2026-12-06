@@ -729,6 +729,10 @@ SYNC (APIM) ─────┤ Mux S: SYNC → [ console | Pi 5 USB-C (iPod) ]  
 - **In Pi mode, the Pi acts on what's plugged in:** a USB stick is mounted (music through the
   iPod stream, files, updates); a keyboard works in your UI; a phone (Apple vendor ID `05ac`, or
   an Android device) switches Mux C to the Carlinkit for wired CarPlay / Android Auto.
+- **The radar's hunting antenna** (an ESP32-S3, Espressif `303a:1001`) plugged into the console
+  port stays on the Pi hub like a stick: udev names it `/dev/radar-node-*`, glue finds it within
+  3 s, and its hello (role `hunt`) puts the radar page into hunt mode. Unplugged, it goes back.
+  In Stock mode the port goes to SYNC and the Pi can't see it.
 - **Unplugging a wired phone:** the Pi can't see the console port then, so FastCarPlay's
   `on-disconnect-script` switches Mux C back to the Pi hub. Fallback: if no phone session starts
   within ~10 s of switching, go back to the Pi hub.

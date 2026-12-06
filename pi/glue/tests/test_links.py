@@ -270,3 +270,18 @@ class IpodLink(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConsoleRadarNode(unittest.TestCase):
+    def test_radar_node_on_the_console_port_stays_on_the_pi(self):
+        from glue.links.ionode import node_events
+        from glue.state import Brain, PiReady, ShellButton, UsbDetect, SetUsb, USB_PI
+        ev = node_events({"t": "usb-detect", "vid": 0x303A, "pid": 0x1001}, 0)[0]
+        self.assertEqual(ev.kind, "radar")
+        b = Brain()
+        b.handle(PiReady())
+        b.handle(ShellButton("home"))
+        out = b.handle(ev)
+        self.assertEqual(b.usb, USB_PI)
+        self.assertFalse(any(isinstance(c, SetUsb) for c in out))
+        self.assertEqual(node_events({"t": "usb-detect", "vid": 0x05AC}, 0)[0].kind, "phone")
