@@ -49,6 +49,37 @@ bool frame_sighting(const uint8_t *f, size_t len, int8_t rssi, uint8_t ch, sight
     return false;
 }
 
+static const char *value_after(const char *line, const char *key)
+{
+    const char *p = strstr(line, key);
+    if (!p)
+        return NULL;
+    p += strlen(key);
+    while (*p == ' ' || *p == ':' || *p == '"')
+        p++;
+    return p;
+}
+
+cmd_t parse_command(const char *line, int *ch)
+{
+    const char *t = value_after(line, "\"t\"");
+    if (!t)
+        return CMD_NONE;
+    if (strncmp(t, "hop", 3) == 0)
+        return CMD_HOP;
+    if (strncmp(t, "lock", 4) == 0) {
+        const char *c = value_after(line, "\"ch\"");
+        int v = 0;
+        while (c && *c >= '0' && *c <= '9')
+            v = v * 10 + (*c++ - '0');
+        if (v < 1 || v > 13)
+            return CMD_NONE;
+        *ch = v;
+        return CMD_LOCK;
+    }
+    return CMD_NONE;
+}
+
 void merge_init(merge_t *m) { m->n = 0; }
 
 void merge_add(merge_t *m, const sighting_t *s)

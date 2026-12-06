@@ -157,6 +157,8 @@ f = box("Wireless radar");
 btn(f, "Demo crowd", () => send("radar demo"));
 for (const k of ["axon", "cradlepoint", "flock"]) btn(f, "Add " + k, () => send(`radar add ${k} ${k === "axon" ? "ble" : "ap"} -60`));
 btn(f, "Add private phone", () => send("radar add random client -65"));
+toggle(f, "Hunting antenna plugged in", on => send(`radar hunt ${on ? "on" : "off"}`));
+slider(f, "Aim °", 0, 359, 0, x => send(`radar aim ${x}`));
 btn(f, "Clear", () => send("radar clear"));
 
 f = box("Parking sensors (inches, 0 = nothing)");

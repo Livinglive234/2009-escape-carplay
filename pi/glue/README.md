@@ -36,7 +36,7 @@ Wi-Fi and desktop: `wifi saved <ssid> [auto]`, `wifi range <ssid> <signal>|off`,
 `desktop logout` (the sim's desktop session is `glue.fakes.desktop`).
 Wireless radar (the fake radar node on `radar.sock`): `radar demo` (a crowd plus a few watched
 devices), `radar add <axon|cradlepoint|flock|motorola|apple|...|random> <ap|client|ble> <rssi>`,
-`radar clear`.
+`radar clear`, the hunting antenna: `radar hunt on|off` (plug it in or out), `radar aim <degrees>`.
 Parking aid: `park <ol> <il> <ir> <or>` (inches, `-` for nothing), `park off`.
 Hybrid battery (the fake BECM): `hv current <A>|auto`, `hv weak <block> <mV>`, `hv weak off`,
 `hv soc <pct>`.

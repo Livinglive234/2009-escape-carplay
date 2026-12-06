@@ -231,6 +231,16 @@ Cradlepoint vehicle routers, Flock Safety cameras, and any others added to the l
 - **Alerts:** a watched device seen with a strong enough signal: a chime and a banner over any
   screen (CarPlay included), naming what it is and how strong; once per device per 10 minutes.
   Settings: alerts on or off, minimum signal.
+- **Hunting antenna (plug in when wanted):** a second radar node with a directional 2.4 GHz
+  antenna (panel or Yagi, ~8-14 dBi), same firmware, GPIO 4 tied to ground for the hunting role.
+  When it's plugged in, the radar page's top becomes where the antenna points: glue compares
+  each device's signal on it with the main node's (in the beam it's ~GAIN dB louder, behind it
+  quieter) and places the device from the beam (0°) to behind (180°), on a fixed side (one
+  antenna can't tell left from right). **Lock on** to a device: the hunting node stays on its
+  Wi-Fi channel for fast updates, and the page shows a big signal meter with a beep that speeds
+  up as the antenna points closer. Unplugged, the radar goes back to normal. A compass and tilt
+  sensor on the hunting node could later give real bearings (not built). `GAIN` in `radar.py`
+  (10 dB) is to calibrate against the real antenna.
 - **Leonardo (ELSAG) plate readers,** being fitted alongside Axon and Flock cameras: watched
   by maker name across all three IEEE registries (MA-L, MA-M, MA-S: Leonardo's blocks are in
   the smaller two), and **logged**: each sighting goes to `/data/glue/radar-log.jsonl` (time,

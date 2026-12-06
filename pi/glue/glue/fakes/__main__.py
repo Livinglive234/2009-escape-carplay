@@ -27,7 +27,7 @@ I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood ope
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 Wi-Fi:        wifi saved <ssid> [auto]   wifi range <ssid> <signal>|off   wifi forget <ssid>
-radar:        radar demo   radar add <axon|cradlepoint|flock|leonardo|ford|apple|...|random> <ap|client|ble> <rssi>   radar clear
+radar:        radar hunt on|off (the hunting antenna)   radar aim <degrees>   radar demo   radar add <axon|cradlepoint|flock|leonardo|ford|apple|...|random> <ap|client|ble> <rssi>   radar clear
 parking aid:  park <ol> <il> <ir> <or> (inches, - for nothing)   park off
 hybrid batt:  hv current <A>|auto   hv weak <block 0-24> <mV>   hv weak off   hv soc <pct>
 desktop:      desktop logout   (the desktop session's Log out)
@@ -42,6 +42,8 @@ class Fakes:
         self.fcp_clients: list[asyncio.StreamWriter] = []
         self.gw_clients: list[asyncio.StreamWriter] = []
         self.radar_clients: list[asyncio.StreamWriter] = []
+        self.hunt_clients: list[asyncio.StreamWriter] = []
+        self.hunt_server = None
         self.radar = FakeRadar()
         self.gw_select = False
         self.source = "fm"
@@ -60,7 +62,7 @@ class Fakes:
 
     async def serve(self) -> None:
         os.makedirs(self.dir, exist_ok=True)
-        for name in ("io-node.sock", "fastcarplay.sock", "gateway.sock", "radar.sock", "keys"):
+        for name in ("io-node.sock", "fastcarplay.sock", "gateway.sock", "radar.sock", "radar-hunt.sock", "keys"):
             try:
                 os.unlink(os.path.join(self.dir, name))
             except FileNotFoundError:
@@ -86,10 +88,57 @@ class Fakes:
             self.radar_clients.remove(w)
 
     async def _radar_lines(self) -> None:
+        n = 0
         while True:
-            await asyncio.sleep(0.5)
-            for line in self.radar.lines():
-                self._send(self.radar_clients, line)
+            await asyncio.sleep(0.25 if self.radar.lock_ch else 0.5)
+            n += 1
+            if not self.radar.lock_ch or n % 2 == 0:
+                for line in self.radar.lines():
+                    self._send(self.radar_clients, line)
+            for line in self.radar.lines(hunt=True):
+                self._send(self.hunt_clients, line)
+
+    async def _hunt_client(self, r, w) -> None:
+        """The hunting node: plugged in with `radar hunt on`; takes lock / hop from glue."""
+        self.hunt_clients.append(w)
+        self._send(self.hunt_clients, {"t": "hello", "fw": "radar-node (sim)", "v": 2, "role": "hunt"})
+        try:
+            while line := await r.readline():
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                if msg.get("t") == "lock" and isinstance(msg.get("ch"), int):
+                    self.radar.lock_ch = msg["ch"]
+                    print(f"[hunt] locked on channel {msg['ch']}")
+                elif msg.get("t") == "hop":
+                    self.radar.lock_ch = 0
+                    print("[hunt] hopping")
+        finally:
+            if w in self.hunt_clients:
+                self.hunt_clients.remove(w)
+
+    async def _hunt(self, on: bool) -> None:
+        path = os.path.join(self.dir, "radar-hunt.sock")
+        if on and self.hunt_server is None:
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                pass
+            self.hunt_server = await asyncio.start_unix_server(self._hunt_client, path)
+            print("hunting antenna plugged in")
+        elif not on and self.hunt_server is not None:
+            self.hunt_server.close()
+            for w in list(self.hunt_clients):
+                w.close()
+            self.hunt_clients.clear()
+            self.hunt_server = None
+            self.radar.lock_ch = 0
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                pass
+            print("hunting antenna unplugged")
 
     async def _io_client(self, r, w) -> None:
         self.io_clients.append(w)
@@ -311,6 +360,11 @@ class Fakes:
             case ["radar", "demo"]:
                 self.radar.demo()
                 print(f"radar: {len(self.radar.devices)} devices")
+            case ["radar", "hunt", ("on" | "off") as oo]:
+                asyncio.get_running_loop().create_task(self._hunt(oo == "on"))
+            case ["radar", "aim", deg]:
+                self.radar.aim = float(deg) % 360
+                print(f"hunting antenna aimed at {self.radar.aim:.0f}°")
             case ["radar", "clear"]:
                 self.radar.devices.clear()
             case ["radar", "add", key, kind, rssi]:

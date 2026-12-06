@@ -3,11 +3,18 @@
 // Receive only: Wi-Fi in promiscuous mode hopping channels 1-13 (never associated, nothing
 // sent), BLE passive scanning (no scan requests). The Pi names the makers and raises alerts.
 //
-// Pi -> node: nothing needed. Node -> Pi: {"t":"hello","fw":"radar-node","v":1} on start,
-// {"t":"seen",...} lines (logic/sighting.h), {"t":"stats",...} every 10 s.
+// Two roles, same firmware: the main node (omni antenna, everyday detection) and the hunting node
+// (a directional antenna, plugged in to find something): GPIO 4 tied to ground at start-up
+// makes it the hunting node. Glue compares the two to tell what's in the antenna's beam.
+//
+// Pi -> node: {"t":"lock","ch":N} (stay on one channel, to follow one device fast),
+// {"t":"hop"}. Node -> Pi: {"t":"hello","fw":"radar-node","v":2,"role":"main|hunt"} on start
+// (and again every 10 s with the stats, for a Pi that connects later), {"t":"seen",...} lines
+// (logic/sighting.h), {"t":"stats",...} every 10 s.
 #include <stdio.h>
 #include <string.h>
 
+#include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -25,11 +32,14 @@
 #define HOP_MS 250             // per Wi-Fi channel: long enough to catch a 100 ms beacon twice
 #define FLUSH_MS 500           // merged sightings go to the Pi this often
 #define CHANNELS 13
+#define ROLE_PIN GPIO_NUM_4    // tied to ground: the hunting node
 
 static QueueHandle_t q;        // sighting_t from the radio callbacks
 static merge_t merged;
 static uint32_t frames, dropped;
 static uint8_t channel = 1;
+static volatile bool locked;
+static const char *role = "main";
 
 static void put(const char *s, size_t n)
 {
@@ -53,6 +63,8 @@ static void on_frame(void *buf, wifi_promiscuous_pkt_type_t type)
 static void hop(void *arg)
 {
     (void)arg;
+    if (locked)
+        return;
     channel = channel % CHANNELS + 1;
     esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
 }
@@ -121,6 +133,39 @@ static void ble_start(void)
     nimble_port_freertos_init(ble_host);
 }
 
+// --- commands from the Pi ---
+
+static void command_task(void *arg)
+{
+    (void)arg;
+    char line[128];
+    size_t n = 0;
+    for (;;) {
+        uint8_t c;
+        if (usb_serial_jtag_read_bytes(&c, 1, portMAX_DELAY) != 1)
+            continue;
+        if (c != '\n' && n < sizeof line - 1) {
+            line[n++] = (char)c;
+            continue;
+        }
+        line[n] = 0;
+        n = 0;
+        int ch;
+        switch (parse_command(line, &ch)) {
+        case CMD_LOCK:
+            locked = true;
+            channel = (uint8_t)ch;
+            esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
+            break;
+        case CMD_HOP:
+            locked = false;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
 // --- the link: merge, then one line per device per half second ---
 
 static void link_task(void *arg)
@@ -144,8 +189,11 @@ static void link_task(void *arg)
             next = now + FLUSH_MS * 1000;
         }
         if (now >= stats) {
-            int n = snprintf(line, sizeof line, "{\"t\":\"stats\",\"frames\":%lu,\"dropped\":%lu}\n",
-                             (unsigned long)frames, (unsigned long)dropped);
+            int n = snprintf(line, sizeof line,
+                             "{\"t\":\"hello\",\"fw\":\"radar-node\",\"v\":2,\"role\":\"%s\"}\n"
+                             "{\"t\":\"stats\",\"frames\":%lu,\"dropped\":%lu,\"ch\":%u,\"locked\":%s}\n",
+                             role, (unsigned long)frames, (unsigned long)dropped, channel,
+                             locked ? "true" : "false");
             put(line, (size_t)n);
             stats = now + 10000000;
         }
@@ -161,10 +209,17 @@ void app_main(void)
     }
     usb_serial_jtag_driver_config_t usb = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
+    gpio_config_t strap = {.pin_bit_mask = 1ULL << ROLE_PIN, .mode = GPIO_MODE_INPUT,
+                           .pull_up_en = GPIO_PULLUP_ENABLE};
+    gpio_config(&strap);
+    vTaskDelay(pdMS_TO_TICKS(5));
+    role = gpio_get_level(ROLE_PIN) == 0 ? "hunt" : "main";
     q = xQueueCreate(256, sizeof(sighting_t));
-    const char hello[] = "{\"t\":\"hello\",\"fw\":\"radar-node\",\"v\":1}\n";
-    put(hello, sizeof hello - 1);
+    char hello[80];
+    int n = snprintf(hello, sizeof hello, "{\"t\":\"hello\",\"fw\":\"radar-node\",\"v\":2,\"role\":\"%s\"}\n", role);
+    put(hello, (size_t)n);
     xTaskCreate(link_task, "link", 4096, NULL, 5, NULL);
+    xTaskCreate(command_task, "cmd", 3072, NULL, 4, NULL);
     wifi_start();
     ble_start();
 }

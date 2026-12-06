@@ -4,8 +4,15 @@
 // (inward) or weaker. Watched makers (the watch list) are red and listed first; car makers'
 // hotspots (purple) show only with Settings → Show car hotspots. Tap a dot or a
 // row for its details. Receive only: nothing here transmits.
+//
+// Hunting: with the directional antenna's node plugged in, the top of the radar is where the
+// antenna points. Glue compares each device's signal on it with the main node's and gives an
+// angle from the beam (0) to behind it (180); left or right isn't known, so each device keeps
+// a side. Lock onto a device (its details) for a big signal meter and a beep that speeds up as
+// the antenna points closer; the hunting node then stays on that device's channel.
 import QtQuick
 import QtQuick.Layouts
+import QtMultimedia
 
 Rectangle {
     id: page
@@ -21,6 +28,28 @@ Rectangle {
         || (filter === "cars" && d.category === "car")
         || (filter === "wifi" && d.kind !== "ble") || (filter === "ble" && d.kind === "ble"))
     readonly property var pickedDev: shown.find(d => d.kind + "/" + d.mac === picked) || null
+    readonly property var hunt: r.hunt || ({})
+    readonly property bool hunting: hunt.up === true
+    readonly property var lock: hunt.lock || null
+    readonly property var lockedDev: lock ? (r.devices || []).find(d => d.kind === lock.kind && d.mac === lock.mac) || null : null
+    // screen angle (radians, 0 = up, clockwise): hunting, from glue's angle off the beam and the
+    // device's own side; otherwise the stable angle from its address
+    function place(d) {
+        const a = angle(d.mac)
+        if (hunting && typeof d.angle === "number")
+            return (a < Math.PI ? 1 : -1) * d.angle * Math.PI / 180
+        return a
+    }
+    // the hunt meter: the directional signal (or the main one), -100 .. -30 dBm
+    readonly property real huntLevel: lockedDev
+        ? Math.max(0, Math.min(1, ((typeof lockedDev.dir_rssi === "number" ? lockedDev.dir_rssi : lockedDev.rssi) + 100) / 70)) : 0
+    SoundEffect { id: beep; source: "qrc:/Shell/hunt-beep.wav"; volume: 0.5 }
+    Timer {
+        running: page.lockedDev !== null && page.hunting
+        repeat: true
+        interval: 1100 - 1000 * page.huntLevel          // faster as the signal gets stronger
+        onTriggered: beep.play()
+    }
 
     function angle(mac) {                    // a stable angle per device, from its address
         let h = 0
@@ -96,7 +125,28 @@ Rectangle {
                     Component.onCompleted: requestPaint()
                     onWidthChanged: requestPaint()
                 }
-                Rectangle {                          // the car, in the middle
+                Canvas {                             // hunting: the antenna's beam, straight up
+                    anchors.fill: parent
+                    visible: page.hunting
+                    onVisibleChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onPaint: {
+                        const c = getContext("2d"), cx = width / 2, cy = height / 2, w = 25 * Math.PI / 180
+                        c.reset()
+                        c.fillStyle = "#33ffb020"
+                        c.beginPath(); c.moveTo(cx, cy)
+                        c.arc(cx, cy, scope.rad, -Math.PI / 2 - w, -Math.PI / 2 + w)
+                        c.closePath(); c.fill()
+                    }
+                }
+                Text {
+                    visible: page.hunting
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    text: "antenna ▲"
+                    color: "#ffb020"; font.family: Theme.font; font.pixelSize: 11
+                }
+                Rectangle {                          // the car (or the antenna), in the middle
                     anchors.centerIn: parent
                     width: 10; height: 18; radius: 3; color: Theme.accent
                 }
@@ -104,11 +154,11 @@ Rectangle {
                     model: page.shown
                     Item {
                         required property var modelData
-                        readonly property real a: page.angle(modelData.mac)
+                        readonly property real a: page.place(modelData)
                         readonly property real d: page.radius(modelData.rssi, scope.rad)
                         readonly property bool sel: page.picked === modelData.kind + "/" + modelData.mac
-                        x: scope.width / 2 + Math.cos(a) * d - 8
-                        y: scope.height / 2 + Math.sin(a) * d - 8
+                        x: scope.width / 2 + Math.sin(a) * d - 8
+                        y: scope.height / 2 - Math.cos(a) * d - 8
                         width: 16; height: 16
                         Behavior on x { NumberAnimation { duration: 800 } }
                         Behavior on y { NumberAnimation { duration: 800 } }
@@ -119,7 +169,7 @@ Rectangle {
                             x: 8; y: 7
                             color: page.watched(modelData) ? "#ff4d4d" : modelData.category === "car" ? "#c08cff" : Theme.textDim
                             transformOrigin: Item.Left
-                            rotation: (parent.a * 180 / Math.PI) + (modelData.trend > 0 ? 0 : 180)
+                            rotation: (parent.a * 180 / Math.PI) - 90 + (modelData.trend > 0 ? 0 : 180)
                         }
                         Rectangle {
                             anchors.centerIn: parent
@@ -154,7 +204,7 @@ Rectangle {
                 Layout.fillHeight: true
                 spacing: 4
                 Text {
-                    text: (r.count || 0) + " nearby · " + (r.watched || 0) + " watched"
+                    text: (page.hunting ? "Hunting · " : "") + (r.count || 0) + " nearby · " + (r.watched || 0) + " watched"
                           + (r.show_cars ? " · " + (r.cars || 0) + " cars" : "") + (r.alerts === false ? " · alerts off" : "")
                     color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
                 }
@@ -182,6 +232,26 @@ Rectangle {
                         Text { text: page.pickedDev ? detail.d.rssi + " dBm" + (detail.d.trend > 1 ? " · getting stronger"
                                      : detail.d.trend < -1 ? " · getting weaker" : "") + " · seen " + detail.d.seen_for + " s" : ""
                                color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                        Row {
+                            spacing: 6
+                            FordButton {
+                                readonly property bool isLocked: page.lock !== null && detail.d.mac === page.lock.mac
+                                                                 && detail.d.kind === page.lock.kind
+                                text: isLocked ? "Unlock" : "Lock on"
+                                implicitWidth: 110; implicitHeight: 32
+                                onClicked: isLocked ? glue.radarAction("unlock", "", "")
+                                                    : glue.radarAction("lock", detail.d.kind, detail.d.mac)
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: !page.hunting ? "plug in the hunting antenna to point at it"
+                                      : typeof detail.d.angle === "number"
+                                        ? (detail.d.angle < 30 ? "in the beam" : detail.d.angle > 140 ? "behind the antenna"
+                                           : "off to the side (" + detail.d.angle + "°)")
+                                        : "waiting for both antennas"
+                                color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12
+                            }
+                        }
                         Canvas {                      // signal over the last half minute
                             width: parent.width; height: 30
                             readonly property var h: detail.d.history || []
@@ -197,6 +267,27 @@ Rectangle {
                                 c.stroke()
                             }
                         }
+                    }
+                }
+                Rectangle {                           // hunting a locked device: the meter
+                    visible: page.hunting && page.lockedDev !== null
+                    Layout.fillWidth: true
+                    implicitHeight: 54
+                    radius: Theme.radius; color: Theme.panel; border.color: "#ffb020"
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
+                        width: (parent.width - 8) * page.huntLevel
+                        radius: Theme.radius - 2
+                        color: page.huntLevel > 0.7 ? "#ff4d4d" : page.huntLevel > 0.4 ? "#ffb020" : "#4cd964"
+                        Behavior on width { NumberAnimation { duration: 250 } }
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        text: page.lockedDev ? page.who(page.lockedDev) + "  "
+                              + (typeof page.lockedDev.dir_rssi === "number" ? page.lockedDev.dir_rssi : page.lockedDev.rssi) + " dBm"
+                              : ""
+                        color: "white"; style: Text.Outline; styleColor: "black"
+                        font.family: Theme.font; font.pixelSize: 18; font.bold: true
                     }
                 }
                 ListView {

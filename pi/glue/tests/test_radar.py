@@ -108,3 +108,38 @@ class Categories(unittest.TestCase):
             snap = r.snapshot(0)
             self.assertEqual((snap["count"], snap["cars"], snap["watched"]), (3, 2, 1))
             self.assertEqual(snap["devices"][0]["label"], "Leonardo")
+
+
+class Hunting(unittest.TestCase):
+    def test_beam_side_and_behind(self):
+        r = Radar(OuiTable(None), [], lambda a: None)
+        r.hunt_up = True
+        for mac, main, dirr in (("00:00:00:00:00:01", -70, -60),    # 10 dB louder: in the beam
+                                ("00:00:00:00:00:02", -70, -68),    # a bit louder: to the side
+                                ("00:00:00:00:00:03", -70, -80)):   # quieter: behind
+            r.seen({"kind": "ap", "mac": mac, "rssi": main}, 0)
+            r.seen_dir({"kind": "ap", "mac": mac, "rssi": dirr}, 0)
+        angles = {d["mac"][-1]: d["angle"] for d in r.snapshot(1)["devices"]}
+        self.assertLessEqual(angles["1"], 20)
+        self.assertTrue(60 < angles["2"] < 130)
+        self.assertEqual(angles["3"], 180)
+
+    def test_stale_and_hunt_only_devices(self):
+        r = Radar(OuiTable(None), [], lambda a: None)
+        r.hunt_up = True
+        r.seen_dir({"kind": "ble", "mac": "00:00:00:00:00:09", "rssi": -60}, 0)
+        d = r.snapshot(0)["devices"][0]
+        self.assertIsNone(d["angle"])              # only the hunting node heard it: no comparison
+        self.assertEqual(d["dir_rssi"], -60)
+        r.seen({"kind": "ble", "mac": "00:00:00:00:00:09", "rssi": -66}, 1)
+        self.assertIsNotNone(r.snapshot(1)["devices"][0]["angle"])
+        self.assertIsNone(r.snapshot(30)["devices"][0]["angle"])       # readings too old
+
+    def test_locked_device_first(self):
+        r = Radar(OuiTable(None), [], lambda a: None)
+        r.seen({"kind": "ap", "mac": "00:00:00:00:00:01", "rssi": -50}, 0)
+        r.seen({"kind": "ap", "mac": "00:00:00:00:00:02", "rssi": -90}, 0)
+        r.lock = ("ap", "00:00:00:00:00:02")
+        snap = r.snapshot(0)
+        self.assertEqual(snap["devices"][0]["mac"], "00:00:00:00:00:02")
+        self.assertEqual(snap["hunt"]["lock"]["mac"], "00:00:00:00:00:02")

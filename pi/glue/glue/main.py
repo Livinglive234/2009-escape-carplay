@@ -57,7 +57,8 @@ DEFAULTS = {
     "focus_command": ["wlrctl", "toplevel", "focus"],
     "wifi_device": "wlan0",
     "park_overlay": "/data/glue/park-overlay.json",   # parking boxes lined up on the camera
-    "radar_node": "/dev/radar-node",
+    # radar nodes: paths or globs; each says its role (main / hunt) in its hello
+    "radar_nodes": ["/dev/radar-node-*"],
     "radar_oui": "/opt/escapi/oui.tsv",
     "radar_watch": "/data/glue/watch.json",
     "radar_log": "/data/glue/radar-log.jsonl",   # sightings of rules with "log": true only
@@ -91,7 +92,7 @@ def sim_config(run_dir: str) -> dict:
             "focus_command": None,
             "wifi_fake": os.path.join(run_dir, "wifi.json"),
             "hv_fake": os.path.join(run_dir, "hv.json"),
-            "radar_node": os.path.join(run_dir, "radar.sock"),
+            "radar_nodes": [os.path.join(run_dir, "radar.sock"), os.path.join(run_dir, "radar-hunt.sock")],
             "radar_log": os.path.join(run_dir, "radar-log.jsonl"),
             "radar_oui": os.path.join(os.path.dirname(__file__), "fakes", "oui-sample.tsv"),
             "radar_watch": os.path.join(os.path.dirname(__file__), "..", "..", "system", "radar", "watch.json"),
@@ -176,11 +177,9 @@ class Glue:
                            on_alert=lambda a: self.shell.notify("radar-alert", **a),
                            log_path=cfg["radar_log"])
         self.radar.alerts_on = self.brain.settings.radar_alerts
-        self.radar_link = JsonLink("radar-node", cfg["radar_node"], self._radar_line,
-                                   on_up=lambda: setattr(self.radar, "node_up", True),
-                                   on_down=lambda: setattr(self.radar, "node_up", False))
+        self.radar_links: dict = {}            # path -> [JsonLink, role]
         self._radar_watching = False
-        self.shell.on_radar = lambda msg: setattr(self, "_radar_watching", bool(msg.get("on")))
+        self.shell.on_radar = self._radar_msg
         self.shell.on_hv = lambda msg: self.hv.watch(msg.get("action") == "watch" and msg.get("on"))
         self._nav_available = None
         self._last_phones = None
@@ -352,11 +351,68 @@ class Glue:
         # anything added from the desktop stays off autoconnect, and the list is fresh
         self.loop.create_task(self.wifi.refresh(rescan=False))
 
-    def _radar_line(self, msg: dict) -> None:
-        if msg.get("t") == "seen":
-            self.radar.seen(msg, self.now())
-        elif msg.get("t") == "stats":
+    def _radar_line(self, path: str, msg: dict) -> None:
+        entry = self.radar_links[path]
+        t = msg.get("t")
+        if t == "hello":
+            role = "hunt" if msg.get("role") == "hunt" else "main"
+            if entry[1] != role:
+                log.info("radar: %s is the %s node", path, role)
+                entry[1] = role
+                self._radar_roles()
+                if role == "hunt" and self.radar.lock:
+                    self._radar_lock_send()
+        elif t == "seen":
+            if entry[1] == "hunt":
+                self.radar.seen_dir(msg, self.now())
+            else:
+                self.radar.seen(msg, self.now())
+        elif t == "stats" and entry[1] == "main":
             self.radar.stats = {k: v for k, v in msg.items() if k != "t"}
+
+    def _radar_roles(self) -> None:
+        up = [(l.up, role) for l, role in self.radar_links.values()]
+        self.radar.node_up = any(u and r == "main" for u, r in up)
+        was, self.radar.hunt_up = self.radar.hunt_up, any(u and r == "hunt" for u, r in up)
+        if was != self.radar.hunt_up:
+            log.info("radar: hunting antenna %s", "plugged in" if self.radar.hunt_up else "gone")
+
+    async def _radar_discover(self) -> None:
+        """Radar nodes come and go (the hunting one is plugged in when wanted): look for them
+        every few seconds and keep a link to each."""
+        import glob
+        while True:
+            for pattern in self.cfg["radar_nodes"]:
+                for path in sorted(glob.glob(pattern)) or ([pattern] if not any(c in pattern for c in "*?[") else []):
+                    if path in self.radar_links:
+                        continue
+                    link = JsonLink(f"radar {os.path.basename(path)}", path,
+                                    lambda m, p=path: self._radar_line(p, m),
+                                    on_up=self._radar_roles, on_down=self._radar_roles)
+                    self.radar_links[path] = [link, "main"]
+                    self.loop.create_task(link.run())
+            self._radar_roles()
+            await asyncio.sleep(3.0)
+
+    def _radar_msg(self, msg: dict) -> None:
+        """The radar page: open/closed, lock onto a device (the hunting node stays on its
+        channel), unlock."""
+        action = msg.get("action")
+        if action == "watch":
+            self._radar_watching = bool(msg.get("on"))
+        elif action == "lock" and msg.get("mac"):
+            self.radar.lock = (str(msg.get("kind")), str(msg["mac"]).lower())
+            self._radar_lock_send()
+        elif action == "unlock":
+            self.radar.lock = None
+            self._radar_lock_send()
+
+    def _radar_lock_send(self) -> None:
+        d = self.radar.devices.get(self.radar.lock) if self.radar.lock else None
+        cmd = {"t": "lock", "ch": d.ch} if d and d.kind != "ble" and d.ch else {"t": "hop"}
+        for link, role in self.radar_links.values():
+            if role == "hunt":
+                link.send(cmd)
 
     async def _radar_page(self) -> None:
         """Expire old devices; while the radar page is open, send it the list every second."""
@@ -463,7 +519,7 @@ class Glue:
 
     async def run(self) -> None:
         tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self.obd.run(), self.obd_can.run(),
-                 self.wifi.run(), self.hv.run(), self.radar_link.run(), self._radar_page(),
+                 self.wifi.run(), self.hv.run(), self._radar_discover(), self._radar_page(),
                  self._ticks(),
                  self._events()]
         await asyncio.gather(*tasks)

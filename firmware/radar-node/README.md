@@ -16,6 +16,12 @@ for networks, `name` the SSID it asks for ("" for any). `ble`: an advertisement,
 advertised name, `mfg` the manufacturer company id. The Pi (glue `radar.py`) names makers from
 the MAC's OUI and checks its watch list.
 
+**Two roles, one firmware:** the main node (an omni antenna, always on) and the hunting node (a
+directional antenna, plugged in to find something): **GPIO 4 tied to ground** at start-up makes
+it the hunting node. The hello line says which (`"role":"main|hunt"`, repeated every 10 s).
+The Pi can send `{"t":"lock","ch":6}` (stay on channel 6, to follow one device fast) and
+`{"t":"hop"}`.
+
 Build and flash (ESP-IDF 5.x): `idf.py set-target esp32s3 && idf.py build flash`.
 Host tests for the frame parsing and merging: `make -C test`.
 

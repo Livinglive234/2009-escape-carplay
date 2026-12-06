@@ -75,6 +75,14 @@ int main(void)
     CHECK(strstr(buf, "\"name\":\"a\\\"b\\\\c\\u0001\""));
     CHECK(sighting_json(&s, 1, buf, 20) == 0);          // doesn't fit: nothing
 
+    int ch = 0;
+    CHECK(parse_command("{\"t\":\"lock\",\"ch\":11}", &ch) == CMD_LOCK && ch == 11);
+    CHECK(parse_command("{\"ch\": 6, \"t\": \"lock\"}", &ch) == CMD_LOCK && ch == 6);
+    CHECK(parse_command("{\"t\":\"lock\",\"ch\":14}", &ch) == CMD_NONE);
+    CHECK(parse_command("{\"t\":\"lock\"}", &ch) == CMD_NONE);
+    CHECK(parse_command("{\"t\":\"hop\"}", &ch) == CMD_HOP);
+    CHECK(parse_command("garbage", &ch) == CMD_NONE);
+
     printf("%d checks, 0 failures\n", checks);
     return 0;
 }

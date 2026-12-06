@@ -22,8 +22,15 @@ SSIDS = ["HOME-5G", "NETGEAR42", "xfinitywifi", "TP-Link_2.4G", "Pixel_7", "SYNC
 
 
 class FakeRadar:
+    """Also the hunting node: each device has a bearing from the car; the directional antenna
+    (aimed at `aim` degrees) hears it louder in its beam and quieter behind it."""
+
+    GAIN = 10.0
+
     def __init__(self):
         self.devices: list = []
+        self.aim = 0.0                  # where the hunting antenna points, degrees
+        self.lock_ch: int = 0           # the hunting node stays on this channel (0 = hopping)
 
     def add(self, key: str, kind: str, rssi: float, name: str = "") -> None:
         if key == "random":
@@ -35,7 +42,8 @@ class FakeRadar:
         self.devices.append({"kind": kind, "mac": ":".join(f"{b:02x}" for b in mac),
                              "base": rssi, "phase": random.random() * 6.28,
                              "period": random.uniform(20, 90), "name": name,
-                             "ch": random.choice([1, 6, 11]) if kind != "ble" else 0})
+                             "ch": random.choice([1, 6, 11]) if kind != "ble" else 0,
+                             "bearing": random.uniform(0, 360)})
 
     def demo(self) -> None:
         self.devices.clear()
@@ -52,13 +60,18 @@ class FakeRadar:
         self.add("ford", "ap", -70, "SYNC 5A1C")
         self.add("apple", "ap", -66, "FordPass Wi-Fi")
 
-    def lines(self) -> list:
+    def lines(self, hunt: bool = False) -> list:
         t = time.time()
         out = []
         for d in self.devices:
-            if random.random() < 0.15:                      # not every device every half second
-                continue
+            if hunt and self.lock_ch and d["kind"] != "ble" and d["ch"] != self.lock_ch:
+                continue                                    # locked: only that channel's Wi-Fi
+            if random.random() < (0.05 if hunt and self.lock_ch else 0.15):
+                continue                                    # not every device every half second
             rssi = d["base"] + 10 * math.sin(t * 6.28 / d["period"] + d["phase"]) + random.uniform(-3, 3)
+            if hunt:                                        # the beam: +GAIN ahead, -8 behind
+                off = math.radians(d["bearing"] - self.aim)
+                rssi += -8 + (self.GAIN + 8) * ((1 + math.cos(off)) / 2) ** 2
             out.append({"t": "seen", "kind": d["kind"], "mac": d["mac"], "rssi": round(rssi),
                         "ch": d["ch"], "name": d["name"], "mfg": -1, "n": random.randint(1, 4)})
         return out

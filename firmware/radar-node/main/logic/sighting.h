@@ -35,6 +35,12 @@ typedef struct {
 void merge_init(merge_t *m);
 void merge_add(merge_t *m, const sighting_t *s);
 
+// Commands from the Pi, one JSON line each (parsed loosely, no JSON library):
+//   {"t":"lock","ch":6}  stay on Wi-Fi channel 6 (hunting one device)
+//   {"t":"hop"}          back to hopping channels 1-13
+typedef enum { CMD_NONE = 0, CMD_LOCK, CMD_HOP } cmd_t;
+cmd_t parse_command(const char *line, int *ch);
+
 // {"t":"seen","kind":"ap|client|ble","mac":"aa:bb:..","rssi":-60,"ch":6,"name":"..","mfg":76,"n":3}
 // Returns the length written (without the NUL), or 0 if it didn't fit.
 size_t sighting_json(const sighting_t *s, uint16_t hits, char *buf, size_t size);

@@ -196,6 +196,11 @@ void GlueClient::setParkCal(const QVariantMap &values)
 
 void GlueClient::radarWatch(bool on) { send({{"t", "radar"}, {"action", "watch"}, {"on", on}}); }
 
+void GlueClient::radarAction(const QString &action, const QString &kind, const QString &mac)
+{
+    send({{"t", "radar"}, {"action", action}, {"kind", kind}, {"mac", mac}});
+}
+
 void GlueClient::hvWatch(bool on) { send({{"t", "hv"}, {"action", "watch"}, {"on", on}}); }
 
 void GlueClient::syncScreen(bool on) { send({{"t", "sync-screen"}, {"on", on}}); }

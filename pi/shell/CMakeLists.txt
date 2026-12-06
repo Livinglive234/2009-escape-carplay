@@ -31,6 +31,7 @@ set_source_files_properties(qml/road.vert PROPERTIES QT_RESOURCE_ALIAS road.vert
 set_source_files_properties(qml/road.frag PROPERTIES QT_RESOURCE_ALIAS road.frag)
 set_source_files_properties(qml/DtcNames.js PROPERTIES QT_RESOURCE_ALIAS DtcNames.js)
 set_source_files_properties(qml/radar-chime.wav PROPERTIES QT_RESOURCE_ALIAS radar-chime.wav)
+set_source_files_properties(qml/hunt-beep.wav PROPERTIES QT_RESOURCE_ALIAS hunt-beep.wav)
 
 qt_add_qml_module(shell
     URI Shell
@@ -73,6 +74,7 @@ qt_add_qml_module(shell
         qml/road.vert
         qml/road.frag
         qml/radar-chime.wav
+        qml/hunt-beep.wav
 )
 
 # macOS filesystems ignore case: the binary "shell" would collide with the QML module's "Shell"

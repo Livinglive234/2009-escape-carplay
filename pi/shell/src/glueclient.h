@@ -82,7 +82,9 @@ public:
                                    const QString &newCode = QString());
     Q_INVOKABLE void hvWatch(bool on);
     Q_INVOKABLE void setParkCal(const QVariantMap &values);
-    Q_INVOKABLE void radarWatch(bool on);         // the radar page is open: send the list            // the battery page is open: poll fast
+    Q_INVOKABLE void radarWatch(bool on);         // the radar page is open: send the list
+    // hunting: lock onto a device (kind, mac), or "unlock"
+    Q_INVOKABLE void radarAction(const QString &action, const QString &kind, const QString &mac);            // the battery page is open: poll fast
     Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
     Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)

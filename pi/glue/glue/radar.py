@@ -18,6 +18,13 @@ Receive only, from `firmware/radar-node` ({"t":"seen","kind":"ap|client|ble","ma
   the watched-sightings log is turned on, and then only watched ones.
 - an alert for a watched device heard at MIN_RSSI or stronger, at most once per device per
   COOLDOWN.
+
+Hunting: a second node with a directional antenna (role "hunt", see the firmware) can be plugged
+in. Then each device's signal on it is compared with the main node's: a directional antenna
+hears what's in its beam about GAIN dB louder than the omni does, and what's behind it quieter,
+so the difference places the device relative to where the antenna points (0° = straight ahead
+of the antenna, 180° = behind it; left or right can't be told, so each device keeps a side).
+Locking onto a device keeps the hunting node on that device's channel, for fast updates.
 """
 
 from __future__ import annotations
@@ -36,6 +43,8 @@ EXPIRE = 180.0              # s without a sighting before a device leaves the li
 COOLDOWN = 600.0            # s between alerts for the same device
 MIN_RSSI = -80              # dBm: weaker watched devices show on the radar, no alert
 TREND_WINDOW = 20.0         # s of signal history for the trend
+GAIN = 10.0                 # dB: the directional antenna over the omni, in its beam (calibrate)
+DIR_FRESH = 5.0             # s: both readings must be this recent to compare them
 
 
 def mac_bytes(mac: str) -> Optional[bytes]:
@@ -146,6 +155,9 @@ class Device:
     category: str = ""                               # watch | car | ""
     log: bool = False
     alerted: float = -1e9
+    dir_rssi: Optional[float] = None                 # from the hunting node
+    dir_last: float = -1e9
+    main_last: float = -1e9
 
     def trend(self) -> float:
         """dB per 10 s over the last TREND_WINDOW (positive: getting stronger)."""
@@ -157,6 +169,16 @@ class Device:
         stt = sum((t - mt) ** 2 for t, _ in h)
         return round(sum((t - mt) * (r - mr) for t, r in h) / stt * 10, 1) if stt else 0.0
 
+    def angle(self, now: float, gain: float) -> Optional[float]:
+        """Where it is relative to the hunting antenna, 0 (in the beam) to 180 (behind), from
+        how much louder the directional antenna hears it than the omni; None without both."""
+        if self.dir_rssi is None or now - self.dir_last > DIR_FRESH or now - self.main_last > DIR_FRESH:
+            return None
+        diff = self.dir_rssi - self.rssi
+        # diff >= gain - 2: in the beam; diff <= -6: behind; in between, along the sides
+        f = (diff + 6) / (gain + 4)
+        return round(180 * (1 - max(0.0, min(1.0, f))))
+
     def view(self, now: float) -> dict:
         return {"kind": self.kind, "mac": self.mac, "vendor": self.vendor,
                 "randomized": self.randomized, "name": self.name, "ch": self.ch,
@@ -164,7 +186,9 @@ class Device:
                 "trend": self.trend(), "age": round(now - self.last, 1),
                 "seen_for": round(now - self.first), "label": self.label,
                 "category": self.category,
-                "history": [round(r) for _, r in self.history[-30:]]}
+                "history": [round(r) for _, r in self.history[-30:]],
+                "dir_rssi": None if self.dir_rssi is None or now - self.dir_last > DIR_FRESH
+                else round(self.dir_rssi)}
 
 
 class Radar:
@@ -177,7 +201,25 @@ class Radar:
         self.log_path = log_path            # the radar log (rules with "log": true), None = off
         self.show_cars = False              # car makers' hotspots on the radar page
         self.node_up = False
+        self.hunt_up = False
+        self.gain = GAIN
+        self.lock: Optional[tuple] = None           # (kind, mac) being hunted
         self.stats: dict = {}
+
+    def seen_dir(self, msg: dict, now: float) -> Optional[Device]:
+        """A sighting from the hunting node: only its directional signal is kept (a device the
+        main node hasn't heard yet is added, so pointing at something finds it too)."""
+        kind, mac = msg.get("kind"), str(msg.get("mac", "")).lower()
+        rssi = msg.get("rssi")
+        if kind not in ("ap", "client", "ble") or not mac_bytes(mac) or not isinstance(rssi, (int, float)):
+            return None
+        d = self.devices.get((kind, mac))
+        if d is None:
+            d = self.seen(msg, now)
+            d.main_last = -1e9                      # not really heard by the main node
+        d.dir_rssi = rssi if d.dir_rssi is None or now - d.dir_last > 10 else d.dir_rssi * 0.5 + rssi * 0.5
+        d.dir_last = now
+        return d
 
     def seen(self, msg: dict, now: float) -> Optional[Device]:
         kind, mac = msg.get("kind"), str(msg.get("mac", "")).lower()
@@ -198,6 +240,7 @@ class Radar:
             d.mfg = msg["mfg"]
         d.rssi = rssi if now - d.last > 10 else d.rssi * 0.6 + rssi * 0.4
         d.last = now
+        d.main_last = now
         d.history.append((now, float(rssi)))
         while d.history and now - d.history[0][0] > TREND_WINDOW:
             d.history.pop(0)
@@ -222,12 +265,16 @@ class Radar:
 
     def snapshot(self, now: float) -> dict:
         devs = sorted((d for d in self.devices.values() if self.show_cars or d.category != "car"),
-                      key=lambda d: (d.category != "watch", -d.rssi))
+                      key=lambda d: ((d.kind, d.mac) != self.lock, d.category != "watch", -d.rssi))
         return {"node": self.node_up, "alerts": self.alerts_on, "min_rssi": self.min_rssi,
                 "show_cars": self.show_cars,
                 "watched": sum(1 for d in devs if d.category == "watch"),
                 "cars": sum(1 for d in devs if d.category == "car"), "count": len(devs),
-                "devices": [d.view(now) for d in devs[:150]], "stats": self.stats}
+                "devices": [dict(d.view(now), angle=d.angle(now, self.gain) if self.hunt_up else None)
+                            for d in devs[:150]],
+                "hunt": {"up": self.hunt_up, "gain": self.gain,
+                         "lock": {"kind": self.lock[0], "mac": self.lock[1]} if self.lock else None},
+                "stats": self.stats}
 
     def _log(self, d: Device, now: float) -> None:
         if not self.log_path:
