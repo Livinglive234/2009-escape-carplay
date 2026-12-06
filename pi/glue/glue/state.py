@@ -73,12 +73,13 @@ class Settings:
     nav_cut_in: bool = False               # nav prompts on other sources (needs the above; the driver turns it on)
     startup_autoshow: bool = True          # show the phone at start-up if it connects
     radar_alerts: bool = True              # wireless radar: alert on watched devices
+    radar_show_cars: bool = False          # wireless radar: show car makers' hotspots too
     reverse_any_screen: bool = False       # reverse opens the rear camera from any screen, not just Car
 
 
 # Settings the driver can change on the Settings page (saved on /data); the rest are tuning.
 USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow", "reverse_any_screen",
-                 "radar_alerts")
+                 "radar_alerts", "radar_show_cars")
 
 
 # --- Events ---------------------------------------------------------------------------------

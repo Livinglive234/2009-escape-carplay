@@ -1,7 +1,8 @@
 // Wireless radar (plan §3): nearby Wi-Fi and Bluetooth devices heard by the radar node, placed by
 // signal strength (stronger = nearer the middle). One antenna gives no direction, so each device
 // keeps a fixed angle from its address; its dot's tail shows whether it's getting stronger
-// (inward) or weaker. Watched makers (the watch list) are red and listed first. Tap a dot or a
+// (inward) or weaker. Watched makers (the watch list) are red and listed first; car makers'
+// hotspots (purple) show only with Settings → Show car hotspots. Tap a dot or a
 // row for its details. Receive only: nothing here transmits.
 import QtQuick
 import QtQuick.Layouts
@@ -16,7 +17,8 @@ Rectangle {
     Component.onDestruction: glue.radarWatch(false)
 
     readonly property var shown: (r.devices || []).filter(d =>
-        filter === "all" || (filter === "watched" && d.label)
+        filter === "all" || (filter === "watched" && d.category === "watch")
+        || (filter === "cars" && d.category === "car")
         || (filter === "wifi" && d.kind !== "ble") || (filter === "ble" && d.kind === "ble"))
     readonly property var pickedDev: shown.find(d => d.kind + "/" + d.mac === picked) || null
 
@@ -28,6 +30,7 @@ Rectangle {
     function radius(rssi, R) {               // -30 dBm at the middle, -100 at the edge
         return Math.max(0, Math.min(1, (-30 - rssi) / 70)) * R
     }
+    function watched(d) { return d.category === "watch" }
     function kindName(k) { return k === "ap" ? "Wi-Fi network" : k === "client" ? "Wi-Fi device" : "Bluetooth" }
     function who(d) {
         return d.label ? d.label : d.vendor ? d.vendor : d.randomized ? "Private address" : "Unknown maker"
@@ -49,11 +52,12 @@ Rectangle {
                 color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.titleSize
             }
             Repeater {
-                model: [["all", "All"], ["watched", "Watch"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
+                model: r.show_cars ? [["all", "All"], ["watched", "Watch"], ["cars", "Cars"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
+                                   : [["all", "All"], ["watched", "Watch"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
                 FordButton {
                     required property var modelData
                     text: modelData[1]
-                    implicitWidth: 78; implicitHeight: 36
+                    implicitWidth: r.show_cars ? 66 : 78; implicitHeight: 36
                     checked: page.filter === modelData[0]
                     onClicked: page.filter = modelData[0]
                 }
@@ -111,19 +115,19 @@ Rectangle {
                             visible: Math.abs(modelData.trend) >= 1.5
                             width: Math.min(18, Math.abs(modelData.trend) * 3); height: 2
                             x: 8; y: 7
-                            color: modelData.label ? "#ff4d4d" : Theme.textDim
+                            color: page.watched(modelData) ? "#ff4d4d" : modelData.category === "car" ? "#c08cff" : Theme.textDim
                             transformOrigin: Item.Left
                             rotation: (parent.a * 180 / Math.PI) + (modelData.trend > 0 ? 0 : 180)
                         }
                         Rectangle {
                             anchors.centerIn: parent
-                            width: modelData.label ? 12 : 8; height: width; radius: width / 2
-                            color: modelData.label ? "#ff4d4d"
+                            width: page.watched(modelData) ? 12 : 8; height: width; radius: width / 2
+                            color: page.watched(modelData) ? "#ff4d4d" : modelData.category === "car" ? "#c08cff"
                                    : modelData.kind === "ble" ? "#4fb3ff" : "#4cd964"
                             opacity: Math.max(0.35, 1 - modelData.age / 60)
                             border.color: "white"; border.width: parent.sel ? 2 : 0
                             SequentialAnimation on scale {
-                                running: modelData.label !== ""
+                                running: modelData.category === "watch"
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 1.4; duration: 600 }
                                 NumberAnimation { to: 1.0; duration: 600 }
@@ -149,7 +153,7 @@ Rectangle {
                 spacing: 4
                 Text {
                     text: (r.count || 0) + " nearby · " + (r.watched || 0) + " watched"
-                          + (r.alerts === false ? " · alerts off" : "")
+                          + (r.show_cars ? " · " + (r.cars || 0) + " cars" : "") + (r.alerts === false ? " · alerts off" : "")
                     color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
                 }
                 Rectangle {                           // details of the picked one
@@ -157,7 +161,7 @@ Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: detail.implicitHeight + 12
                     radius: Theme.radius; color: Theme.panel
-                    border.color: page.pickedDev && page.pickedDev.label ? "#ff4d4d" : Theme.buttonBorder
+                    border.color: page.pickedDev && page.watched(page.pickedDev) ? "#ff4d4d" : Theme.buttonBorder
                     Column {
                         id: detail
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
@@ -210,11 +214,11 @@ Rectangle {
                             anchors.leftMargin: 6; anchors.rightMargin: 6
                             spacing: 6
                             Rectangle { width: 8; height: 8; radius: 4
-                                        color: modelData.label ? "#ff4d4d" : modelData.kind === "ble" ? "#4fb3ff" : "#4cd964" }
+                                        color: page.watched(modelData) ? "#ff4d4d" : modelData.category === "car" ? "#c08cff" : modelData.kind === "ble" ? "#4fb3ff" : "#4cd964" }
                             Text { Layout.fillWidth: true; elide: Text.ElideRight
                                    text: page.who(modelData) + (modelData.name ? " · " + modelData.name : "")
-                                   color: modelData.label ? "#ff8080" : Theme.text
-                                   font.family: Theme.font; font.pixelSize: 13; font.bold: modelData.label !== "" }
+                                   color: page.watched(modelData) ? "#ff8080" : modelData.category === "car" ? "#d8b8ff" : Theme.text
+                                   font.family: Theme.font; font.pixelSize: 13; font.bold: modelData.category === "watch" }
                             Text { text: modelData.rssi + (modelData.trend > 1 ? " ▲" : modelData.trend < -1 ? " ▼" : "")
                                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12 }
                         }

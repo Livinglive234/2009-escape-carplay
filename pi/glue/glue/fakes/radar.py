@@ -15,7 +15,7 @@ import time
 SAMPLE = {   # key -> prefix in oui-sample.tsv (invented; not real IEEE assignments)
     "axon": "00A1A1", "cradlepoint": "00A2A2", "flock": "00A3A3", "motorola": "00A4A4",
     "apple": "00B1B1", "samsung": "00B2B2", "tplink": "00B3B3", "netgear": "00B4B4",
-    "google": "00B5B5", "ford": "00B6B6",
+    "google": "00B5B5", "ford": "00B6B6", "leonardo": "00A5A5A0",
 }
 ORDINARY = ["apple", "samsung", "tplink", "netgear", "google", "ford"]
 SSIDS = ["HOME-5G", "NETGEAR42", "xfinitywifi", "TP-Link_2.4G", "Pixel_7", "SYNC 1234", ""]
@@ -30,8 +30,8 @@ class FakeRadar:
             mac = [random.randrange(256) for _ in range(6)]
             mac[0] = (mac[0] | 0x02) & 0xFE                 # locally administered: private
         else:
-            p = bytes.fromhex(SAMPLE[key])
-            mac = list(p) + [random.randrange(256) for _ in range(3)]
+            p = bytes.fromhex(SAMPLE[key])               # 3 or 4 bytes (MA-M: 7 hex + a nibble)
+            mac = list(p) + [random.randrange(256) for _ in range(6 - len(p))]
         self.devices.append({"kind": kind, "mac": ":".join(f"{b:02x}" for b in mac),
                              "base": rssi, "phase": random.random() * 6.28,
                              "period": random.uniform(20, 90), "name": name,
@@ -48,6 +48,9 @@ class FakeRadar:
         self.add("cradlepoint", "ap", -72, "IBR900-1a2")
         self.add("axon", "ble", -84)
         self.add("flock", "ap", -88, "")
+        self.add("leonardo", "client", -78)
+        self.add("ford", "ap", -70, "SYNC 5A1C")
+        self.add("apple", "ap", -66, "FordPass Wi-Fi")
 
     def lines(self) -> list:
         t = time.time()

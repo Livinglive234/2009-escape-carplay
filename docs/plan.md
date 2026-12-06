@@ -230,6 +230,17 @@ Cradlepoint vehicle routers, Flock Safety cameras, and any others added to the l
 - **Alerts:** a watched device seen with a strong enough signal: a chime and a banner over any
   screen (CarPlay included), naming what it is and how strong; once per device per 10 minutes.
   Settings: alerts on or off, minimum signal.
+- **Leonardo (ELSAG) plate readers,** being fitted alongside Axon and Flock cameras: watched
+  by maker name across all three IEEE registries (MA-L, MA-M, MA-S: Leonardo's blocks are in
+  the smaller two), and **logged**: each sighting goes to `/data/glue/radar-log.jsonl` (time,
+  label, MAC, maker, name, signal; once per device per 10 minutes) even with alerts off. Any
+  rule can log (`"log": true`). Their readers may talk through a camera's or a modem's radio
+  rather than their own, so the label only fires when their own hardware is heard.
+- **Car hotspots (Settings → Show car hotspots on the radar, off by default):** Ford, GM,
+  Tesla, Toyota, Honda, VW group, BMW, Mercedes, Hyundai/Kia, Nissan, Stellantis, Subaru, Mazda,
+  Volvo and Rivian, by maker and by their hotspot names (SYNC, FordPass, myChevrolet, Uconnect,
+  ...), plus Harman and Panasonic Automotive infotainment modules; purple on the radar with a
+  Cars filter, never an alert.
 - **Built:** `firmware/radar-node` (frame parsing and merging host-tested), glue
   `radar.py` (OUI list, watch list in `pi/system/radar/watch.json`: Axon Enterprise, CradlePoint,
   Flock Safety, Motorola Solutions, Sierra Wireless by IEEE maker name), the Radar tile and

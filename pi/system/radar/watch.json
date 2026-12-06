@@ -1,5 +1,5 @@
 {
-  "_comment": "Wireless radar watch list (plan \u00a73). Each rule gives a label when it matches: vendor (a substring of the IEEE maker name for the MAC's OUI), oui (\"AA:BB:CC\"), ssid or ble_name (regular expressions, case-insensitive), mfg (BLE company id), optionally kind (ap, client, ble). Copied to /data/glue/watch.json; edit it there. Add what Flock-You / OUI-SPY watch for as you confirm them.",
+  "_comment": "Wireless radar watch list (plan \u00a73). Each rule gives a label when it matches: vendor (a substring of the IEEE maker name for the MAC's prefix), oui (\"AA:BB:CC\"), ssid or ble_name (regular expressions, case-insensitive), mfg (BLE company id), optionally kind (ap, client, ble). category: watch (default: flagged, alerts) or car (car makers' hotspots: shown with the Show car hotspots setting, never alerts). log: true writes each sighting to /data/glue/radar-log.jsonl. Copied to /data/glue/watch.json; edit it there.",
   "rules": [
     {
       "label": "Axon",
@@ -14,12 +14,162 @@
       "vendor": "Flock Safety"
     },
     {
+      "label": "Leonardo (ELSAG plate reader)",
+      "vendor": "Leonardo",
+      "log": true
+    },
+    {
+      "label": "Leonardo (ELSAG plate reader)",
+      "vendor": "ELSAG",
+      "log": true
+    },
+    {
       "label": "Motorola Solutions",
       "vendor": "Motorola Solutions"
     },
     {
       "label": "Sierra Wireless",
       "vendor": "Sierra Wireless"
+    },
+    {
+      "label": "Ford",
+      "category": "car",
+      "vendor": "Ford Motor Company"
+    },
+    {
+      "label": "Ford",
+      "category": "car",
+      "ssid": "^(SYNC|FordPass|Ford)",
+      "kind": "ap"
+    },
+    {
+      "label": "GM",
+      "category": "car",
+      "vendor": "General Motors"
+    },
+    {
+      "label": "GM",
+      "category": "car",
+      "ssid": "^(myChevrolet|Chevrolet|Chevy|GMC|Cadillac|Buick|OnStar)",
+      "kind": "ap"
+    },
+    {
+      "label": "Tesla",
+      "category": "car",
+      "vendor": "Tesla"
+    },
+    {
+      "label": "Tesla",
+      "category": "car",
+      "ssid": "^Tesla",
+      "kind": "ap"
+    },
+    {
+      "label": "Toyota",
+      "category": "car",
+      "vendor": "Toyota"
+    },
+    {
+      "label": "Toyota",
+      "category": "car",
+      "ssid": "^(Toyota|Lexus)",
+      "kind": "ap"
+    },
+    {
+      "label": "Honda",
+      "category": "car",
+      "vendor": "Honda Motor"
+    },
+    {
+      "label": "Honda",
+      "category": "car",
+      "ssid": "^(Honda|Acura|HondaLink)",
+      "kind": "ap"
+    },
+    {
+      "label": "Volkswagen",
+      "category": "car",
+      "vendor": "Volkswagen"
+    },
+    {
+      "label": "Volkswagen",
+      "category": "car",
+      "ssid": "^(VW|Volkswagen|Audi|Porsche)",
+      "kind": "ap"
+    },
+    {
+      "label": "BMW",
+      "category": "car",
+      "vendor": "BMW AG"
+    },
+    {
+      "label": "BMW",
+      "category": "car",
+      "ssid": "^(BMW|MINI)",
+      "kind": "ap"
+    },
+    {
+      "label": "Mercedes-Benz",
+      "category": "car",
+      "vendor": "Mercedes-Benz"
+    },
+    {
+      "label": "Mercedes-Benz",
+      "category": "car",
+      "ssid": "^(Mercedes|MBUX)",
+      "kind": "ap"
+    },
+    {
+      "label": "Hyundai / Kia",
+      "category": "car",
+      "ssid": "^(Hyundai|Kia|Genesis)",
+      "kind": "ap"
+    },
+    {
+      "label": "Nissan",
+      "category": "car",
+      "ssid": "^(Nissan|Infiniti)",
+      "kind": "ap"
+    },
+    {
+      "label": "Stellantis",
+      "category": "car",
+      "ssid": "^(Jeep|RAM |Dodge|Chrysler|Uconnect)",
+      "kind": "ap"
+    },
+    {
+      "label": "Subaru",
+      "category": "car",
+      "ssid": "^Subaru",
+      "kind": "ap"
+    },
+    {
+      "label": "Mazda",
+      "category": "car",
+      "ssid": "^Mazda",
+      "kind": "ap"
+    },
+    {
+      "label": "Volvo",
+      "category": "car",
+      "ssid": "^Volvo",
+      "kind": "ap"
+    },
+    {
+      "label": "Rivian",
+      "category": "car",
+      "ssid": "^Rivian",
+      "kind": "ap"
+    },
+    {
+      "label": "Car infotainment",
+      "category": "car",
+      "vendor": "Harman/Becker Automotive"
+    },
+    {
+      "label": "Car infotainment",
+      "category": "car",
+      "vendor": "Panasonic Automotive"
     }
   ]
 }

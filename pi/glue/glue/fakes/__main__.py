@@ -27,7 +27,7 @@ I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood ope
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 Wi-Fi:        wifi saved <ssid> [auto]   wifi range <ssid> <signal>|off   wifi forget <ssid>
-radar:        radar demo   radar add <axon|cradlepoint|flock|motorola|apple|...|random> <ap|client|ble> <rssi>   radar clear
+radar:        radar demo   radar add <axon|cradlepoint|flock|leonardo|ford|apple|...|random> <ap|client|ble> <rssi>   radar clear
 parking aid:  park <ol> <il> <ir> <or> (inches, - for nothing)   park off
 hybrid batt:  hv current <A>|auto   hv weak <block 0-24> <mV>   hv weak off   hv soc <pct>
 desktop:      desktop logout   (the desktop session's Log out)

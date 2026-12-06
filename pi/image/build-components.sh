@@ -41,14 +41,19 @@ deb="$WORK/tabby-$TABBY_VERSION-linux-arm64.deb"
 apt-get install -y "$deb"
 
 # The IEEE OUI list for the wireless radar's maker names (plan §3): "AABBCC<tab>Vendor" lines
+# (MA-L: 6 hex digits, MA-M: 7, MA-S: 9; smaller makers such as Leonardo's units are in the last two)
 curl -fL -o "$WORK/oui.csv" https://standards-oui.ieee.org/oui/oui.csv
-python3 - "$WORK/oui.csv" /opt/escapi/oui.tsv <<'PY'
+curl -fL -o "$WORK/mam.csv" https://standards-oui.ieee.org/oui28/mam.csv
+curl -fL -o "$WORK/oui36.csv" https://standards-oui.ieee.org/oui36/oui36.csv
+python3 - /opt/escapi/oui.tsv "$WORK/oui.csv" "$WORK/mam.csv" "$WORK/oui36.csv" <<'PY'
 import csv, sys
-with open(sys.argv[1], newline="", encoding="utf-8", errors="replace") as f, open(sys.argv[2], "w") as out:
-    for row in csv.DictReader(f):
-        p, name = row.get("Assignment", "").strip().upper(), row.get("Organization Name", "").strip()
-        if len(p) == 6 and name:
-            out.write(f"{p}\t{name}\n")
+with open(sys.argv[1], "w") as out:
+    for path in sys.argv[2:]:
+        with open(path, newline="", encoding="utf-8", errors="replace") as f:
+            for row in csv.DictReader(f):
+                p, name = row.get("Assignment", "").strip().upper(), row.get("Organization Name", "").strip()
+                if len(p) in (6, 7, 9) and name:
+                    out.write(f"{p}\t{name}\n")
 PY
 
 echo "Built into /opt/escapi"

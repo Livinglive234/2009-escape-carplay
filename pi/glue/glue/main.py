@@ -60,7 +60,7 @@ DEFAULTS = {
     "radar_node": "/dev/radar-node",
     "radar_oui": "/opt/escapi/oui.tsv",
     "radar_watch": "/data/glue/watch.json",
-    "radar_log": None,                    # e.g. /data/glue/radar-watched.jsonl: watched only
+    "radar_log": "/data/glue/radar-log.jsonl",   # sightings of rules with "log": true only
     "becm_config": "/data/glue/becm.json",   # the BECM's values (from FORScan captures)
     "hv_history": "/data/glue/hv-history.jsonl",
     "hv_fake": None,                      # sim: hv.json for the fake battery module
@@ -92,6 +92,7 @@ def sim_config(run_dir: str) -> dict:
             "wifi_fake": os.path.join(run_dir, "wifi.json"),
             "hv_fake": os.path.join(run_dir, "hv.json"),
             "radar_node": os.path.join(run_dir, "radar.sock"),
+            "radar_log": os.path.join(run_dir, "radar-log.jsonl"),
             "radar_oui": os.path.join(os.path.dirname(__file__), "fakes", "oui-sample.tsv"),
             "radar_watch": os.path.join(os.path.dirname(__file__), "..", "..", "system", "radar", "watch.json"),
             "park_overlay": os.path.join(run_dir, "park-overlay.json"),
@@ -363,6 +364,7 @@ class Glue:
             await asyncio.sleep(1.0)
             self.radar.expire(self.now())
             self.radar.alerts_on = self.brain.settings.radar_alerts
+            self.radar.show_cars = self.brain.settings.radar_show_cars
             if self._radar_watching:
                 self.shell.notify("radar", **self.radar.snapshot(self.now()))
 

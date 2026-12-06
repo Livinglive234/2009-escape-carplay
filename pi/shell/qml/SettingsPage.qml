@@ -113,6 +113,12 @@ Rectangle {
                     onToggled: glue.setSetting("radar_alerts", !on)
                 }
                 SettingRow {
+                    label: "Show car hotspots on the radar"
+                    detail: "Ford, GM, Tesla and other car makers' Wi-Fi hotspots and modules (never alerts)"
+                    on: glue.settings.radar_show_cars === true
+                    onToggled: glue.setSetting("radar_show_cars", !on)
+                }
+                SettingRow {
                     label: "Night colors"
                     detail: "Until the headlight signal is read from the car"
                     on: Theme.night

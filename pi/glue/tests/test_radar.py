@@ -81,3 +81,30 @@ class Radar_(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Categories(unittest.TestCase):
+    def test_ma_m_prefix_car_category_and_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "oui.tsv")
+            with open(p, "w") as f:
+                f.write("781305\tSomeone Else\n781305A\tLeonardo SpA\n00B6B6\tFord Motor Company\n")
+            alerts, log = [], os.path.join(d, "log.jsonl")
+            r = Radar(OuiTable(p), rules(d, [
+                {"label": "Leonardo", "vendor": "Leonardo", "log": True},
+                {"label": "Ford", "vendor": "Ford Motor", "category": "car"},
+                {"label": "Ford", "ssid": "^SYNC", "category": "car", "kind": "ap"}]),
+                alerts.append, log_path=log)
+            dev = r.seen({"kind": "client", "mac": "78:13:05:a1:22:33", "rssi": -60}, 0)
+            self.assertEqual(dev.vendor, "Leonardo SpA")             # the longer prefix wins
+            self.assertEqual([a["label"] for a in alerts], ["Leonardo"])
+            with open(log) as f:
+                self.assertEqual(json.loads(f.readline())["label"], "Leonardo")
+            r.seen({"kind": "ap", "mac": "00:b6:b6:00:00:01", "rssi": -50}, 0)
+            r.seen({"kind": "ap", "mac": "02:00:00:00:00:02", "rssi": -50, "name": "SYNC 1"}, 0)
+            self.assertEqual(len(alerts), 1)                         # cars never alert
+            self.assertEqual(r.snapshot(0)["count"], 1)              # hidden by default
+            r.show_cars = True
+            snap = r.snapshot(0)
+            self.assertEqual((snap["count"], snap["cars"], snap["watched"]), (3, 2, 1))
+            self.assertEqual(snap["devices"][0]["label"], "Leonardo")
