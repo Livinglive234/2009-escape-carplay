@@ -27,12 +27,17 @@ export GTK_THEME=Breeze-Dark            # GTK apps (Firefox's dialogs) to match
 export SSH_ASKPASS=/usr/bin/ksshaskpass SSH_ASKPASS_REQUIRE=prefer
 # ssh-add from a terminal needs an agent. In the foreground (-D) and stopped when the desktop's
 # Wayland socket goes: autostart programs are outside the process group glue cleans up after.
-export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/tmp}/escapi-desktop-agent.sock"
+mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
+# the same path as in the environment file (/data/desktop/.ssh/agent.sock), so every program sees it
+export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
 rm -f "$SSH_AUTH_SOCK"
 (
     ssh-agent -D -a "$SSH_AUTH_SOCK" >/dev/null 2>&1 &
     agent=$!
-    while [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do sleep 2; done
+    # glue's clean-up signals this subshell first: pass it on (ssh-agent is setgid, so neither
+    # the process group nor the ESCAPI_DESKTOP marker, unreadable in its /proc, reach it)
+    trap 'kill "$agent"; exit 0' TERM HUP INT
+    while [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do sleep 2 & wait $!; done
     kill "$agent"
 ) &
 # the session bus was started before this, with the outer compositor's environment: hand its

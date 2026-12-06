@@ -52,6 +52,14 @@
         "Value": false,
         "Status": "default"
       },
+      "browser.ai.control.default": {
+        "Value": "blocked",
+        "Status": "default"
+      },
+      "browser.newtabpage.activity-stream.showWeather": {
+        "Value": false,
+        "Status": "default"
+      },
       "browser.ml.enable": {
         "Value": false,
         "Status": "default"

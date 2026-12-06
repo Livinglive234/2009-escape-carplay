@@ -44,7 +44,7 @@ Rectangle {
                 color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.titleSize
             }
             Text {
-                implicitWidth: 100
+                Layout.preferredWidth: 100
                 horizontalAlignment: Text.AlignRight
                 text: !hv.configured ? "not set up" : !hv.car_on ? "car off"
                       : hv.source === "sim" ? "simulated" : "BECM"

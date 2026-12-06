@@ -1,0 +1,13 @@
+# Read by labwc itself (-C dir), so every program it starts has these: the right-click menu and
+# the Super+Return Tabby, not only what autostart and the panel start. Plain KEY=VALUE lines.
+MOZ_ENABLE_WAYLAND=1
+QT_QPA_PLATFORM=wayland
+QT_QPA_PLATFORMTHEME=kde
+QT_STYLE_OVERRIDE=Breeze
+GTK_THEME=Breeze-Dark
+ELECTRON_OZONE_PLATFORM_HINT=wayland
+XDG_SESSION_TYPE=wayland
+SSH_AUTH_SOCK=/data/desktop/.ssh/agent.sock
+SSH_ASKPASS=/usr/bin/ksshaskpass
+SSH_ASKPASS_REQUIRE=prefer
+BROWSER=firefox

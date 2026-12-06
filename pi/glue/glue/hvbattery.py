@@ -246,11 +246,12 @@ class HvBattery:
                 n += 1
                 snap = self.health.snapshot()
                 now = time.time()
-                if now - last_history >= SLOW:
+                added = now - last_history >= SLOW
+                if added:
                     last_history = now
                     self.history.add(snap, now)
                 if self.watching:
-                    self._publish()
+                    self._publish(with_history=added)   # a new trend point reaches an open page
             elif self.watching:
                 self._publish()
             self._wake.clear()
