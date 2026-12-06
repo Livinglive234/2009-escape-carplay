@@ -205,9 +205,35 @@ dongle's, so this never touches CarPlay.
 - No on-screen keyboard: it's for when a keyboard is plugged in. Tailscale on the Pi reaches
   home machines.
 
----
 
-## 4. I/O node (ESP32-S3)
+### Wireless radar and OUI alerts
+
+A passive scan of the Wi-Fi and Bluetooth signals around the car, in the spirit of the OUI-SPY
+board and the Flock-You firmware: each device on a **radar view** by signal strength, and an
+**alert** when one from a watched manufacturer shows up (Axon body cameras and in-car systems,
+Cradlepoint vehicle routers, Flock Safety cameras, and any others added to the list).
+- **Receive only:** it listens to what devices broadcast (Wi-Fi beacons and probe requests,
+  Bluetooth LE advertisements). It never transmits, connects, or interferes with anything.
+- **Radio: a radar node,** an ESP32-S3 on the powered USB hub (the same chip OUI-SPY uses),
+  with our firmware: Wi-Fi in promiscuous mode hopping channels 1-13, and a passive BLE scan,
+  sending one JSON line per sighting (`{"t":"seen","kind":"wifi|ble","mac","rssi","ch",
+  "ssid"|"name","mfg"}`). The Pi 5's own Wi-Fi can't do promiscuous capture and stays free for
+  the Wi-Fi page; its Bluetooth is the fallback for BLE alone.
+- **On the Pi (glue):** the IEEE OUI list (offline file, refreshed with the image) names each
+  device's maker from the first half of its MAC; a **watch list** (`/data/glue/watch-oui.json`,
+  editable: OUI prefixes, SSID patterns, BLE names and manufacturer IDs, each with a label)
+  flags the ones to alert on. Randomized (private) MACs are shown as such, not guessed.
+- **Radar page:** devices placed by signal strength (closer = stronger) on rings; a single
+  antenna gives no direction, so each device keeps a fixed angle from its address, and an arrow
+  shows whether it's getting stronger or weaker. Filters: all / watched / Wi-Fi / BLE. Tap one
+  for its maker, MAC, RSSI over the last minute, channel and name.
+- **Alerts:** a watched device seen with a strong enough signal: a chime and a banner over any
+  screen (CarPlay included), naming what it is and how strong; once per device per 10 minutes.
+  Settings: alerts on or off, minimum signal.
+- **Privacy:** nothing is logged by default; sightings live in memory and expire after a few
+  minutes. An optional log of watched sightings only (time, label, RSSI), off by default.
+
+
 
 The Pi has no ADC and isn't a real-time I/O device. An **ESP32-S3-DevKitC-1** (a variant with PSRAM; see Board choice below) connected to
 the Pi over USB does the I/O. It must be an S3: the original ESP32, C3 and C6 have no native USB
@@ -1147,6 +1173,7 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 | Ambient light level (the automatic-headlamp light sensor) | Log MS-CAN at dusk and with the sensor covered; else wire the sensor to an I/O node input | Road lighting on the Car page |
 | Parking aid: what the PAM broadcasts (zones, per sensor?); can it be asked for per-sensor distance? | Log in reverse, object moved toward each sensor; FORScan PAM PIDs, logged | Parking aid display |
 | Interior (dome) lamp state on MS-CAN? | Log while working the dome switch and doors | Interior lights on the model (else wire to the I/O node) |
+| Radar node: which ESP32-S3 board and antenna; channel-hop timing vs. catching beacons; how far a watched device is seen from the car | Bench, then driving | Wireless radar |
 | Desktop: does the nested labwc go fullscreen and take focus over FastCarPlay's window? Firefox and Dolphin usable at 800x480? | Try on the Pi | Desktop |
 | Lock / unlock by diagnostic request: which module and command | FORScan on the bench, logged | Door locks |
 | Volume on MS-CAN: which frame and scale; volume range (0-30?); one Vol press = one step? | CAN logging while turning the knob; count steps | Volume popup, call volume |
