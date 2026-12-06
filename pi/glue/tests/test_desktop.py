@@ -167,3 +167,16 @@ class WifiAutoconnect(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Sweep(unittest.TestCase):
+    def test_marked_pids_matches_only_the_token(self):
+        from glue.desktop import marked_pids
+        with tempfile.TemporaryDirectory() as d:
+            for pid, env in (("123", b"A=1\0ESCAPI_DESKTOP=abc\0"), ("124", b"ESCAPI_DESKTOP=abcd\0"),
+                             ("self", b"ESCAPI_DESKTOP=abc\0")):
+                os.makedirs(os.path.join(d, pid))
+                with open(os.path.join(d, pid, "environ"), "wb") as f:
+                    f.write(env)
+            self.assertEqual(marked_pids("ESCAPI_DESKTOP", "abc", d), [123])
+            self.assertEqual(marked_pids("ESCAPI_DESKTOP", "", d), [])

@@ -1,0 +1,13 @@
+# KWallet for the desktop (copied to ~/.config/kwalletrc the first time): no first-use wizard,
+# one wallet, classic Blowfish encryption (no GPG key on the car). The wallet is made with its
+# own password the first time a KDE app stores one.
+[Wallet]
+Enabled=true
+First Use=false
+Default Wallet=kdewallet
+Use One Wallet=true
+Prompt on Open=false
+Close When Idle=false
+
+[org.freedesktop.secrets]
+apiEnabled=true

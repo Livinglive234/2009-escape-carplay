@@ -9,6 +9,12 @@ mkdir -p "$HOME/.config"
 # kdeglobals names the scheme, but the colors themselves have to be in the file too
 [ -f "$HOME/.config/kdeglobals" ] || cat /etc/escapi/desktop/kdeglobals \
     /usr/share/color-schemes/BreezeDark.colors > "$HOME/.config/kdeglobals"
+# First-run settings, copied once (the apps own the files afterwards): Tabby without analytics,
+# self-updates or the welcome tab; KWallet without its wizard, one Blowfish wallet. (Firefox's
+# come from its system policies, see install.sh.)
+mkdir -p "$HOME/.config/tabby"
+[ -f "$HOME/.config/tabby/config.yaml" ] || cp /etc/escapi/desktop/tabby-config.yaml "$HOME/.config/tabby/config.yaml"
+[ -f "$HOME/.config/kwalletrc" ] || cp /etc/escapi/desktop/kwalletrc "$HOME/.config/kwalletrc"
 export QT_STYLE_OVERRIDE=Breeze
 export QT_QPA_PLATFORMTHEME=kde         # plasma-integration: reads kdeglobals (colors, icons)
 export GTK_THEME=Breeze-Dark            # GTK apps (Firefox's dialogs) to match
@@ -30,6 +36,7 @@ rm -f "$SSH_AUTH_SOCK"
 # services (kiod, kwalletd: they draw the password and SFTP login dialogs) this desktop's, or
 # their windows open on the EscaPi screen instead
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
-    QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE GTK_THEME SSH_ASKPASS SSH_ASKPASS_REQUIRE SSH_AUTH_SOCK
+    QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE GTK_THEME SSH_ASKPASS SSH_ASKPASS_REQUIRE SSH_AUTH_SOCK \
+    ESCAPI_DESKTOP
 swaybg -c '#1b2a3e' >/dev/null 2>&1 &
 waybar -c /etc/escapi/desktop/waybar.jsonc -s /etc/escapi/desktop/waybar.css >/dev/null 2>&1 &

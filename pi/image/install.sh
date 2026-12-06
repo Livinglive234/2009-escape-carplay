@@ -44,9 +44,14 @@ inst "$SYS/sudoers-escapi" /etc/sudoers.d/escapi 440
 inst "$SYS/labwc/rc.xml" "/home/$USER_NAME/.config/labwc/rc.xml"
 inst "$SYS/labwc/autostart" "/home/$USER_NAME/.config/labwc/autostart" 755
 # the desktop session (plan §3): a nested labwc's config, read with `labwc -C`
-for f in rc.xml menu.xml autostart waybar.jsonc waybar.css kdeglobals; do
+for f in rc.xml menu.xml autostart waybar.jsonc waybar.css kdeglobals themerc-override \
+         tabby-config.yaml kwalletrc; do
     inst "$SYS/desktop/$f" "/etc/escapi/desktop/$f"
 done
+# Firefox's first run: no welcome or terms screen, no telemetry, studies or default-browser
+# nagging (system policies; both paths Firefox builds on Debian / Raspberry Pi OS read)
+inst "$SYS/desktop/firefox-policies.json" /etc/firefox/policies/policies.json
+inst "$SYS/desktop/firefox-policies.json" /usr/lib/firefox/distribution/policies.json
 inst "$SYS/wireplumber/51-escapi.conf" \
      "/home/$USER_NAME/.config/wireplumber/wireplumber.conf.d/51-escapi.conf"
 inst "$SYS/network/80-escapi-can0.network" /etc/systemd/network/80-escapi-can0.network

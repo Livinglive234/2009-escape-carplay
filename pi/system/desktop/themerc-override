@@ -1,0 +1,19 @@
+# labwc's window frames in the desktop, dark to match Breeze Dark (labwc reads this from its
+# config dir, /etc/escapi/desktop).
+window.active.title.bg.color: #31363b
+window.inactive.title.bg.color: #2a2e32
+window.active.label.text.color: #fcfcfc
+window.inactive.label.text.color: #a1a9b1
+window.active.border.color: #3daee9
+window.inactive.border.color: #2a2e32
+window.active.button.unpressed.image.color: #fcfcfc
+window.inactive.button.unpressed.image.color: #a1a9b1
+menu.items.bg.color: #2a2e32
+menu.items.text.color: #fcfcfc
+menu.items.active.bg.color: #3daee9
+menu.items.active.text.color: #fcfcfc
+menu.separator.color: #4d4d4d
+menu.border.color: #3daee9
+osd.bg.color: #2a2e32
+osd.label.text.color: #fcfcfc
+osd.border.color: #3daee9

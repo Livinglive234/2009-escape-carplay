@@ -1,0 +1,10 @@
+# Tabby's first-run settings for the desktop (copied to ~/.config/tabby/config.yaml the first
+# time; Tabby owns the file after that, vault included). No analytics, no self-updates (the image
+# pins Tabby's version), no welcome tab; dark, like Breeze Dark.
+enableAnalytics: false
+enableAutomaticUpdates: false
+enableWelcomeTab: false
+appearance:
+  colorSchemeMode: dark
+  theme: Follow the color scheme
+version: 1

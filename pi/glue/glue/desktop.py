@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import logging
 import os
+import secrets
 import signal
 from typing import Callable, Optional, Sequence
 
@@ -84,12 +85,20 @@ class Passcode:
 
 class DesktopSession:
     """The desktop's process, in its own process group so stopping it ends everything it
-    started (terminal, browser, SSH sessions). `on_exit` fires when it ends for any reason."""
+    started (terminal, browser, SSH sessions). `on_exit` fires when it ends for any reason.
+
+    Some of what it starts leaves that group (sftp kioworkers start their own session, KDE apps
+    can move into systemd scopes), so every process also carries ESCAPI_DESKTOP=<token> in its
+    environment, which children inherit; after the session ends glue ends every process of
+    this user that has it (Linux /proc; elsewhere only the group)."""
+
+    MARKER = "ESCAPI_DESKTOP"
 
     def __init__(self, command: Optional[Sequence[str]], on_exit: Callable[[], None]):
         self.command = list(command) if command else None
         self.on_exit = on_exit
         self.proc: Optional[asyncio.subprocess.Process] = None
+        self.token = ""
 
     @property
     def running(self) -> bool:
@@ -106,7 +115,10 @@ class DesktopSession:
 
     async def _run(self) -> None:
         try:
-            self.proc = await asyncio.create_subprocess_exec(*self.command, start_new_session=True)
+            self.token = secrets.token_hex(8)
+            env = {**os.environ, self.MARKER: self.token}
+            self.proc = await asyncio.create_subprocess_exec(*self.command, env=env,
+                                                             start_new_session=True)
         except OSError as e:
             log.error("desktop didn't start: %s", e)
             self.proc = None
@@ -127,14 +139,36 @@ class DesktopSession:
         self._sweep(self.proc.pid)
 
     def _sweep(self, pgid: int) -> None:
-        try:
-            os.killpg(pgid, signal.SIGTERM)
-        except ProcessLookupError:
-            return
-        asyncio.get_running_loop().call_later(3.0, self._kill, pgid)
+        """SIGTERM the session's group and every marked process; SIGKILL what's left in 3 s."""
+        self._signal(pgid, signal.SIGTERM)
+        asyncio.get_running_loop().call_later(3.0, self._signal, pgid, signal.SIGKILL)
 
-    def _kill(self, pgid: int) -> None:
+    def _signal(self, pgid: int, sig: int) -> None:
         try:
-            os.killpg(pgid, signal.SIGKILL)
-        except ProcessLookupError:
+            os.killpg(pgid, sig)
+        except (ProcessLookupError, PermissionError):
             pass
+        for pid in marked_pids(self.MARKER, self.token):
+            try:
+                os.kill(pid, sig)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+
+def marked_pids(name: str, token: str, proc: str = "/proc") -> list:
+    """This user's processes whose environment has name=token (empty off Linux)."""
+    if not token or not os.path.isdir(proc):
+        return []
+    want, me, found = f"{name}={token}".encode(), os.getuid(), []
+    for entry in os.listdir(proc):
+        if not entry.isdigit() or int(entry) == os.getpid():
+            continue
+        try:
+            if os.stat(os.path.join(proc, entry)).st_uid != me:
+                continue
+            with open(os.path.join(proc, entry, "environ"), "rb") as f:
+                if want in f.read().split(b"\0"):
+                    found.append(int(entry))
+        except OSError:
+            continue
+    return found

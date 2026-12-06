@@ -193,6 +193,12 @@ dongle's, so this never touches CarPlay.
 - **KWallet** keeps the passwords Dolphin, Kate and other KDE apps are given (SFTP, SMB),
   behind its own password; the desktop runs in its own D-Bus session (`dbus-run-session`), so
   the wallet closes when it logs out. Tabby keeps its own vault.
+- **First run pre-set:** Tabby without analytics, self-updates or its welcome tab; Firefox
+  without its welcome and terms screens, telemetry or studies (system policies); KWallet
+  without its wizard, one Classic Blowfish wallet. Dark window frames and menus to match.
+- **Nothing outlives it:** every process it starts carries a marker in its environment; when
+  the desktop logs out or is stopped, glue ends its process group and every marked process,
+  including SFTP workers and anything KDE moved to its own scope.
 - **Its home is `/data/desktop`** (the root is read-only): files, SSH keys, Tabby's vault and
   the Firefox profile survive reboots. Tabby comes from its official arm64 release (pinned in
   `build-components.sh`); the rest from Debian.
