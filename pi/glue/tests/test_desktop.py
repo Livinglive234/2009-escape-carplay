@@ -116,8 +116,11 @@ class PasscodeStore(unittest.TestCase):
         p.set("4321")
         self.assertTrue(Passcode(self.path).check("4321", 0))
         self.assertFalse(Passcode(self.path).check("4322", 0))
+        # compare whole stored values: the random hex salt/hash can contain "4321" by chance
+        # (about 1 run in 700), so a substring search over the file flakes
         with open(self.path) as f:
-            self.assertNotIn("4321", f.read())
+            stored = json.load(f)
+        self.assertNotIn("4321", [str(v) for v in stored.values()])
 
     def test_lockout_after_wrong_tries(self):
         p = Passcode(self.path)
