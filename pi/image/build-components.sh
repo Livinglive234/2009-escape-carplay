@@ -40,4 +40,15 @@ deb="$WORK/tabby-$TABBY_VERSION-linux-arm64.deb"
     "https://github.com/Eugeny/tabby/releases/download/v$TABBY_VERSION/tabby-$TABBY_VERSION-linux-arm64.deb"
 apt-get install -y "$deb"
 
+# The IEEE OUI list for the wireless radar's maker names (plan §3): "AABBCC<tab>Vendor" lines
+curl -fL -o "$WORK/oui.csv" https://standards-oui.ieee.org/oui/oui.csv
+python3 - "$WORK/oui.csv" /opt/escapi/oui.tsv <<'PY'
+import csv, sys
+with open(sys.argv[1], newline="", encoding="utf-8", errors="replace") as f, open(sys.argv[2], "w") as out:
+    for row in csv.DictReader(f):
+        p, name = row.get("Assignment", "").strip().upper(), row.get("Organization Name", "").strip()
+        if len(p) == 6 and name:
+            out.write(f"{p}\t{name}\n")
+PY
+
 echo "Built into /opt/escapi"

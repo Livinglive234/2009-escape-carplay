@@ -30,6 +30,7 @@ set_source_files_properties(qml/beam.frag PROPERTIES QT_RESOURCE_ALIAS beam.frag
 set_source_files_properties(qml/road.vert PROPERTIES QT_RESOURCE_ALIAS road.vert)
 set_source_files_properties(qml/road.frag PROPERTIES QT_RESOURCE_ALIAS road.frag)
 set_source_files_properties(qml/DtcNames.js PROPERTIES QT_RESOURCE_ALIAS DtcNames.js)
+set_source_files_properties(qml/radar-chime.wav PROPERTIES QT_RESOURCE_ALIAS radar-chime.wav)
 
 qt_add_qml_module(shell
     URI Shell
@@ -61,6 +62,8 @@ qt_add_qml_module(shell
         qml/WifiPage.qml
         qml/HvBatteryPage.qml
         qml/ParkOverlay.qml
+        qml/RadarPage.qml
+        qml/RadarAlert.qml
         qml/DesktopLockPage.qml
         qml/DesktopPage.qml
         qml/DtcNames.js
@@ -69,6 +72,7 @@ qt_add_qml_module(shell
         qml/beam.frag
         qml/road.vert
         qml/road.frag
+        qml/radar-chime.wav
 )
 
 # macOS filesystems ignore case: the binary "shell" would collide with the QML module's "Shell"

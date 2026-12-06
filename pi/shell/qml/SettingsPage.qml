@@ -107,6 +107,12 @@ Rectangle {
                     onToggled: glue.setSetting("reverse_any_screen", !on)
                 }
                 SettingRow {
+                    label: "Radar alerts"
+                    detail: "A chime and a banner when a watched device (Axon, Cradlepoint, Flock...) is near"
+                    on: glue.settings.radar_alerts === true
+                    onToggled: glue.setSetting("radar_alerts", !on)
+                }
+                SettingRow {
                     label: "Night colors"
                     detail: "Until the headlight signal is read from the car"
                     on: Theme.night

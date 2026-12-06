@@ -4,6 +4,7 @@ import QtQuick
 Rectangle {
     id: root
     property alias text: label.text
+    property bool checked: false       // a selected option (filters, tabs): drawn lit
     signal clicked()
 
     implicitWidth: 160
@@ -13,8 +14,8 @@ Rectangle {
     border.width: 1
     opacity: enabled ? 1 : 0.4
     gradient: Gradient {
-        GradientStop { position: 0; color: area.pressed ? Theme.buttonPressed : Theme.buttonTop }
-        GradientStop { position: 1; color: area.pressed ? Theme.buttonPressed : Theme.buttonBottom }
+        GradientStop { position: 0; color: area.pressed || root.checked ? Theme.buttonPressed : Theme.buttonTop }
+        GradientStop { position: 1; color: area.pressed ? Theme.buttonPressed : root.checked ? Theme.accent : Theme.buttonBottom }
     }
 
     Text {

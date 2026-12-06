@@ -1,0 +1,25 @@
+{
+  "_comment": "Wireless radar watch list (plan \u00a73). Each rule gives a label when it matches: vendor (a substring of the IEEE maker name for the MAC's OUI), oui (\"AA:BB:CC\"), ssid or ble_name (regular expressions, case-insensitive), mfg (BLE company id), optionally kind (ap, client, ble). Copied to /data/glue/watch.json; edit it there. Add what Flock-You / OUI-SPY watch for as you confirm them.",
+  "rules": [
+    {
+      "label": "Axon",
+      "vendor": "Axon Enterprise"
+    },
+    {
+      "label": "Cradlepoint",
+      "vendor": "Cradlepoint"
+    },
+    {
+      "label": "Flock Safety",
+      "vendor": "Flock Safety"
+    },
+    {
+      "label": "Motorola Solutions",
+      "vendor": "Motorola Solutions"
+    },
+    {
+      "label": "Sierra Wireless",
+      "vendor": "Sierra Wireless"
+    }
+  ]
+}

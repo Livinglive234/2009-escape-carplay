@@ -26,6 +26,8 @@ from .phones import PhonePolicy, PhoneStore
 from .store import load_json, save_json
 from .volume import Volume
 from .wifi import FakeNm, Nmcli, Wifi
+from .radar import OuiTable, Radar, load_rules
+from .links.jsonlines import JsonLink
 from .hvbattery import FAKE_ENTRIES, FakeBecm, History, HvBattery, load_entries
 from .desktop import DesktopSession, Passcode, valid_code
 from . import candecode
@@ -55,6 +57,10 @@ DEFAULTS = {
     "focus_command": ["wlrctl", "toplevel", "focus"],
     "wifi_device": "wlan0",
     "park_overlay": "/data/glue/park-overlay.json",   # parking boxes lined up on the camera
+    "radar_node": "/dev/radar-node",
+    "radar_oui": "/opt/escapi/oui.tsv",
+    "radar_watch": "/data/glue/watch.json",
+    "radar_log": None,                    # e.g. /data/glue/radar-watched.jsonl: watched only
     "becm_config": "/data/glue/becm.json",   # the BECM's values (from FORScan captures)
     "hv_history": "/data/glue/hv-history.jsonl",
     "hv_fake": None,                      # sim: hv.json for the fake battery module
@@ -85,6 +91,9 @@ def sim_config(run_dir: str) -> dict:
             "focus_command": None,
             "wifi_fake": os.path.join(run_dir, "wifi.json"),
             "hv_fake": os.path.join(run_dir, "hv.json"),
+            "radar_node": os.path.join(run_dir, "radar.sock"),
+            "radar_oui": os.path.join(os.path.dirname(__file__), "fakes", "oui-sample.tsv"),
+            "radar_watch": os.path.join(os.path.dirname(__file__), "..", "..", "system", "radar", "watch.json"),
             "park_overlay": os.path.join(run_dir, "park-overlay.json"),
             "hv_history": os.path.join(run_dir, "hv-history.jsonl"),
             "desktop_store": os.path.join(run_dir, "desktop.json"),
@@ -154,6 +163,23 @@ class Glue:
                             History(cfg["hv_history"]), source)
         self.shell.on_park_cal = self._park_cal
         self.shell.send("park-cal", values=load_json(cfg["park_overlay"], {}))
+        # wireless radar (plan §3): the radar node's sightings, the radar page, alerts
+        if not os.path.exists(cfg["radar_watch"]) and os.path.exists("/etc/escapi/radar/watch.json"):
+            try:                          # the shipped watch list, editable on /data from then on
+                os.makedirs(os.path.dirname(cfg["radar_watch"]), exist_ok=True)
+                with open("/etc/escapi/radar/watch.json") as src, open(cfg["radar_watch"], "w") as dst:
+                    dst.write(src.read())
+            except OSError as e:
+                log.error("radar: can't copy the watch list: %s", e)
+        self.radar = Radar(OuiTable(cfg["radar_oui"]), load_rules(cfg["radar_watch"]),
+                           on_alert=lambda a: self.shell.notify("radar-alert", **a),
+                           log_path=cfg["radar_log"])
+        self.radar.alerts_on = self.brain.settings.radar_alerts
+        self.radar_link = JsonLink("radar-node", cfg["radar_node"], self._radar_line,
+                                   on_up=lambda: setattr(self.radar, "node_up", True),
+                                   on_down=lambda: setattr(self.radar, "node_up", False))
+        self._radar_watching = False
+        self.shell.on_radar = lambda msg: setattr(self, "_radar_watching", bool(msg.get("on")))
         self.shell.on_hv = lambda msg: self.hv.watch(msg.get("action") == "watch" and msg.get("on"))
         self._nav_available = None
         self._last_phones = None
@@ -325,6 +351,21 @@ class Glue:
         # anything added from the desktop stays off autoconnect, and the list is fresh
         self.loop.create_task(self.wifi.refresh(rescan=False))
 
+    def _radar_line(self, msg: dict) -> None:
+        if msg.get("t") == "seen":
+            self.radar.seen(msg, self.now())
+        elif msg.get("t") == "stats":
+            self.radar.stats = {k: v for k, v in msg.items() if k != "t"}
+
+    async def _radar_page(self) -> None:
+        """Expire old devices; while the radar page is open, send it the list every second."""
+        while True:
+            await asyncio.sleep(1.0)
+            self.radar.expire(self.now())
+            self.radar.alerts_on = self.brain.settings.radar_alerts
+            if self._radar_watching:
+                self.shell.notify("radar", **self.radar.snapshot(self.now()))
+
     def _park_cal(self, msg: dict) -> None:
         """The parking boxes' calibration from the camera page's Adjust mode (shell-defined
         fields: corners, bumper width, range, band edges): kept on /data, sent back."""
@@ -420,7 +461,8 @@ class Glue:
 
     async def run(self) -> None:
         tasks = [self.io.run(), self.gw.run(), self.fcp.run(), self.shell.run(), self.ipod.run(), self.obd.run(), self.obd_can.run(),
-                 self.wifi.run(), self.hv.run(), self._ticks(),
+                 self.wifi.run(), self.hv.run(), self.radar_link.run(), self._radar_page(),
+                 self._ticks(),
                  self._events()]
         await asyncio.gather(*tasks)
 

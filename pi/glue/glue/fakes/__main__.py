@@ -14,6 +14,8 @@ import json
 import os
 import sys
 
+from .radar import FakeRadar
+
 SOURCES = ["fm", "am", "cd", "siriusxm", "sync-usb", "aux"]
 
 HELP = """\
@@ -25,6 +27,7 @@ I/O node:     vol <0-30> (radio knob)   door fl|fr|rl|rr|liftgate|glass|hood ope
 FastCarPlay:  phone <name> [wired] [aa]   phone off (leaves range)   call|nav|siri|media start|stop
               song <title> [/ <artist>]   dongle off
 Wi-Fi:        wifi saved <ssid> [auto]   wifi range <ssid> <signal>|off   wifi forget <ssid>
+radar:        radar demo   radar add <axon|cradlepoint|flock|motorola|apple|...|random> <ap|client|ble> <rssi>   radar clear
 parking aid:  park <ol> <il> <ir> <or> (inches, - for nothing)   park off
 hybrid batt:  hv current <A>|auto   hv weak <block 0-24> <mV>   hv weak off   hv soc <pct>
 desktop:      desktop logout   (the desktop session's Log out)
@@ -38,6 +41,8 @@ class Fakes:
         self.io_clients: list[asyncio.StreamWriter] = []
         self.fcp_clients: list[asyncio.StreamWriter] = []
         self.gw_clients: list[asyncio.StreamWriter] = []
+        self.radar_clients: list[asyncio.StreamWriter] = []
+        self.radar = FakeRadar()
         self.gw_select = False
         self.source = "fm"
         self.volume = 10                       # the radio's volume (0-30)
@@ -55,7 +60,7 @@ class Fakes:
 
     async def serve(self) -> None:
         os.makedirs(self.dir, exist_ok=True)
-        for name in ("io-node.sock", "fastcarplay.sock", "gateway.sock", "keys"):
+        for name in ("io-node.sock", "fastcarplay.sock", "gateway.sock", "radar.sock", "keys"):
             try:
                 os.unlink(os.path.join(self.dir, name))
             except FileNotFoundError:
@@ -65,10 +70,26 @@ class Fakes:
                                               os.path.join(self.dir, "fastcarplay.sock"))
         gw = await asyncio.start_unix_server(self._gateway_client,
                                              os.path.join(self.dir, "gateway.sock"))
+        radar = await asyncio.start_unix_server(self._radar_client, os.path.join(self.dir, "radar.sock"))
         os.mkfifo(os.path.join(self.dir, "keys"))
         print(f"fakes listening in {self.dir}\n{HELP}")
-        async with io, fcp, gw:
-            await asyncio.gather(self._keys(), self._stdin())
+        async with io, fcp, gw, radar:
+            await asyncio.gather(self._keys(), self._stdin(), self._radar_lines())
+
+    async def _radar_client(self, r, w) -> None:
+        self.radar_clients.append(w)
+        self._send(self.radar_clients, {"t": "hello", "fw": "radar-node (sim)", "v": 1})
+        try:
+            while await r.readline():
+                pass
+        finally:
+            self.radar_clients.remove(w)
+
+    async def _radar_lines(self) -> None:
+        while True:
+            await asyncio.sleep(0.5)
+            for line in self.radar.lines():
+                self._send(self.radar_clients, line)
 
     async def _io_client(self, r, w) -> None:
         self.io_clients.append(w)
@@ -287,6 +308,13 @@ class Fakes:
             case [kind, ("start" | "stop") as s] if kind in ("call", "nav", "siri"):
                 code = {"call": 4, "nav": 6, "siri": 8}[kind] + (s == "stop")
                 fcp(event="audio", kind=kind, start=s == "start", code=code)
+            case ["radar", "demo"]:
+                self.radar.demo()
+                print(f"radar: {len(self.radar.devices)} devices")
+            case ["radar", "clear"]:
+                self.radar.devices.clear()
+            case ["radar", "add", key, kind, rssi]:
+                self.radar.add(key, kind, float(rssi))
             case ["park", "off"]:
                 io(t="car", park=[None] * 4)
             case ["park", *dist] if len(dist) == 4:

@@ -35,9 +35,10 @@ PERFORMANCE = "performance"    # brake held + accelerator past 75% on the Car pa
 REVERSE = "reverse"            # reverse on the Car page: a fly-through of the car, then the rear camera
 WIFI = "wifi"                  # saved Wi-Fi networks in range: join, leave, forget
 HV_BATTERY = "hv-battery"      # the hybrid battery's health (from the BECM)
+RADAR = "radar"                # nearby Wi-Fi and Bluetooth devices, watched makers flagged
 DESKTOP_LOCK = "desktop-lock"  # the desktop's passcode (set on first use)
 DESKTOP = "desktop"            # the desktop session has the screen (the shell shows a stand-in)
-PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES, WIFI, HV_BATTERY)
+PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES, WIFI, HV_BATTERY, RADAR)
 PARKED_MPH = 1.0                       # the desktop opens below it and logs out above it
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
@@ -71,11 +72,13 @@ class Settings:
     direct_source_select: bool = False     # gateway can switch sources instantly
     nav_cut_in: bool = False               # nav prompts on other sources (needs the above; the driver turns it on)
     startup_autoshow: bool = True          # show the phone at start-up if it connects
+    radar_alerts: bool = True              # wireless radar: alert on watched devices
     reverse_any_screen: bool = False       # reverse opens the rear camera from any screen, not just Car
 
 
 # Settings the driver can change on the Settings page (saved on /data); the rest are tuning.
-USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow", "reverse_any_screen")
+USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow", "reverse_any_screen",
+                 "radar_alerts")
 
 
 # --- Events ---------------------------------------------------------------------------------

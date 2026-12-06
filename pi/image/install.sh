@@ -48,6 +48,8 @@ for f in rc.xml menu.xml autostart waybar.jsonc waybar.css kdeglobals themerc-ov
          tabby-config.yaml kwalletrc mimeapps.list environment; do
     inst "$SYS/desktop/$f" "/etc/escapi/desktop/$f"
 done
+# wireless radar (plan §3): the watch list, copied once to /data (edited there)
+inst "$SYS/radar/watch.json" /etc/escapi/radar/watch.json
 # Firefox's first run: no welcome or terms screen, no telemetry, studies or default-browser
 # nagging (system policies; both paths Firefox builds on Debian / Raspberry Pi OS read)
 inst "$SYS/desktop/firefox-policies.json" /etc/firefox/policies/policies.json

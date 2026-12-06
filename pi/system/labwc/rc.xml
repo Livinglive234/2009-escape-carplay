@@ -37,5 +37,11 @@
     <windowRule identifier="labwc" serverDecoration="no">
       <action name="ToggleFullscreen" />
     </windowRule>
+    <!-- Wireless radar alert banner: on top of everything, across the top -->
+    <windowRule identifier="escapi-shell" title="escapi-radar-alert" serverDecoration="no"
+                skipTaskbar="yes" skipWindowSwitcher="yes">
+      <action name="ToggleAlwaysOnTop" />
+      <action name="MoveTo" x="120" y="8" />
+    </windowRule>
   </windowRules>
 </labwc_config>

@@ -86,6 +86,11 @@ void GlueClient::onLine(const QByteArray &line)
     } else if (t == "wifi") {
         m_wifi = msg.toVariantMap();
         emit wifiChanged();
+    } else if (t == "radar") {
+        m_radar = msg.toVariantMap();
+        emit radarChanged();
+    } else if (t == "radar-alert") {
+        emit radarAlert(msg.toVariantMap());
     } else if (t == "park-cal") {
         m_parkCal = msg.value("values").toObject().toVariantMap();
         emit parkCalChanged();
@@ -188,6 +193,8 @@ void GlueClient::setParkCal(const QVariantMap &values)
 {
     send({{"t", "park-cal"}, {"values", QJsonObject::fromVariantMap(values)}});
 }
+
+void GlueClient::radarWatch(bool on) { send({{"t", "radar"}, {"action", "watch"}, {"on", on}}); }
 
 void GlueClient::hvWatch(bool on) { send({{"t", "hv"}, {"action", "watch"}, {"on", on}}); }
 

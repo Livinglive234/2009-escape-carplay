@@ -230,6 +230,11 @@ Cradlepoint vehicle routers, Flock Safety cameras, and any others added to the l
 - **Alerts:** a watched device seen with a strong enough signal: a chime and a banner over any
   screen (CarPlay included), naming what it is and how strong; once per device per 10 minutes.
   Settings: alerts on or off, minimum signal.
+- **Built:** `firmware/radar-node` (frame parsing and merging host-tested), glue
+  `radar.py` (OUI list, watch list in `pi/system/radar/watch.json`: Axon Enterprise, CradlePoint,
+  Flock Safety, Motorola Solutions, Sierra Wireless by IEEE maker name), the Radar tile and
+  page, the alert banner (its own window, over CarPlay) with a chime, and Settings → Radar
+  alerts. The sim has a fake radar node (`radar demo`).
 - **Privacy:** nothing is logged by default; sightings live in memory and expire after a few
   minutes. An optional log of watched sightings only (time, label, RSSI), off by default.
 

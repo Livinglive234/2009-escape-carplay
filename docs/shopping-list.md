@@ -109,6 +109,14 @@ These depend on the panel interface ([plan §5](plan.md#5-video)). Don't buy the
 - OBD-II port back-probe pins or crimp terminals for the J1962 connector (pins 4, 5, 6, 14),
   twisted pair to the adapter
 
+## Wireless radar ([plan §3](plan.md#wireless-radar-and-oui-alerts))
+
+- ESP32-S3 board with an external antenna connector (U.FL / IPEX), e.g. an ESP32-S3 DevKitC-1U
+  or a XIAO ESP32S3 with its external antenna; any S3 works, a PCB antenna just hears less
+- 2.4 GHz antenna (U.FL pigtail to an SMA bulkhead and a small stick or puck antenna, mounted
+  where it sees out of the car: rear window, roof liner edge)
+- Short USB-C cable to the powered hub
+
 ---
 
 ## Not strictly needed

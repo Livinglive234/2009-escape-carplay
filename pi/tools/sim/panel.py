@@ -153,6 +153,12 @@ btn(f, "In range", () => send(`wifi range ${ssid.value} ${sig.value}`));
 btn(f, "Out of range", () => send(`wifi range ${ssid.value} off`));
 btn(f, "Forget", () => send(`wifi forget ${ssid.value}`));
 
+f = box("Wireless radar");
+btn(f, "Demo crowd", () => send("radar demo"));
+for (const k of ["axon", "cradlepoint", "flock"]) btn(f, "Add " + k, () => send(`radar add ${k} ${k === "axon" ? "ble" : "ap"} -60`));
+btn(f, "Add private phone", () => send("radar add random client -65"));
+btn(f, "Clear", () => send("radar clear"));
+
 f = box("Parking sensors (inches, 0 = nothing)");
 const ps = [0, 0, 0, 0];
 ["Outer L", "Inner L", "Inner R", "Outer R"].forEach((l, i) => slider(f, l, 0, 80, 0, x => {

@@ -34,6 +34,7 @@ Window {
                 case "codes": return "CodesPage.qml"
                 case "wifi": return "WifiPage.qml"
                 case "hv-battery": return "HvBatteryPage.qml"
+                case "radar": return "RadarPage.qml"
                 case "desktop-lock": return "DesktopLockPage.qml"
                 case "desktop": return "DesktopPage.qml"
                 default: return "HomePage.qml"
@@ -52,6 +53,7 @@ Window {
 
     // Its own always-on-top window, so it shows over the CarPlay window too.
     VolumePopup {}
+    RadarAlert {}
 
     DevBar {
         id: dev

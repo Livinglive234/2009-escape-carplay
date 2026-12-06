@@ -36,6 +36,8 @@ class GlueClient : public QObject
     Q_PROPERTY(QVariantMap hv READ hv NOTIFY hvChanged)
     // The parking boxes' calibration on the camera picture (ParkOverlay.qml's fields)
     Q_PROPERTY(QVariantMap parkCal READ parkCal NOTIFY parkCalChanged)
+    // Wireless radar, while its page is open: {node, alerts, min_rssi, watched, count, devices}
+    Q_PROPERTY(QVariantMap radar READ radar NOTIFY radarChanged)
     Q_PROPERTY(QVariantList hvHistory READ hvHistory NOTIFY hvChanged)
 
 public:
@@ -58,6 +60,7 @@ public:
     QVariantMap desktop() const { return m_desktop; }
     QVariantMap hv() const { return m_hv; }
     QVariantMap parkCal() const { return m_parkCal; }
+    QVariantMap radar() const { return m_radar; }
     QVariantList hvHistory() const { return m_hvHistory; }
 
     // Shell -> glue
@@ -78,7 +81,8 @@ public:
     Q_INVOKABLE void desktopAction(const QString &action, const QString &code = QString(),
                                    const QString &newCode = QString());
     Q_INVOKABLE void hvWatch(bool on);
-    Q_INVOKABLE void setParkCal(const QVariantMap &values);            // the battery page is open: poll fast
+    Q_INVOKABLE void setParkCal(const QVariantMap &values);
+    Q_INVOKABLE void radarWatch(bool on);         // the radar page is open: send the list            // the battery page is open: poll fast
     Q_INVOKABLE void setVolume(int level);                          // radio level, by Vol presses
     Q_INVOKABLE void setRelativeVolume(const QString &which, double value);   // nav | siri, 0..1
     // The Pi's music player, for glue (SYNC's display and the iPod track)
@@ -97,6 +101,8 @@ signals:
     void desktopChanged();
     void hvChanged();
     void parkCalChanged();
+    void radarChanged();
+    void radarAlert(const QVariantMap &alert);    // a watched device: {label, kind, vendor, name, rssi}
     void musicKey(const QString &key);     // SYNC's play controls, when the Pi's player is active
     void musicPause();                     // the phone started playing media
     // The radio's volume changed on our screens: {level, max, call, nav, siri}
@@ -130,5 +136,6 @@ private:
     QVariantMap m_desktop;
     QVariantMap m_hv;
     QVariantMap m_parkCal;
+    QVariantMap m_radar;
     QVariantList m_hvHistory;
 };
