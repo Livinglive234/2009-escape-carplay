@@ -52,6 +52,8 @@ gwenview
 breeze
 breeze-gtk-theme
 plasma-integration
+kwalletmanager
+ksshaskpass
 openssh-client
 curl
 # Audio

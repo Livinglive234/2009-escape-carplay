@@ -190,6 +190,9 @@ dongle's, so this never touches CarPlay.
   glue logs the session out behind it (SIGTERM to its whole process group, SIGKILL after 3 s),
   closing everything it started.
 - A phone call doesn't take the screen from the desktop (it's still heard).
+- **KWallet** keeps the passwords Dolphin, Kate and other KDE apps are given (SFTP, SMB),
+  behind its own password; the desktop runs in its own D-Bus session (`dbus-run-session`), so
+  the wallet closes when it logs out. Tabby keeps its own vault.
 - **Its home is `/data/desktop`** (the root is read-only): files, SSH keys, Tabby's vault and
   the Firefox profile survive reboots. Tabby comes from its official arm64 release (pinned in
   `build-components.sh`); the rest from Debian.

@@ -8,5 +8,9 @@ mkdir -p "$HOME/.config"
 [ -f "$HOME/.config/kdeglobals" ] || cp /etc/escapi/desktop/kdeglobals "$HOME/.config/kdeglobals"
 export QT_STYLE_OVERRIDE=Breeze
 export GTK_THEME=Breeze-Dark            # GTK apps (Firefox's dialogs) to match
+# KWallet keeps the passwords Dolphin, Kate and the other KDE apps are given (SFTP, SMB...);
+# it opens on first use with its own password, and closes when the desktop logs out (its
+# D-Bus session ends). ksshaskpass asks for SSH key passphrases and can keep them there too.
+export SSH_ASKPASS=/usr/bin/ksshaskpass SSH_ASKPASS_REQUIRE=prefer
 swaybg -c '#1b2a3e' >/dev/null 2>&1 &
 waybar -c /etc/escapi/desktop/waybar.jsonc -s /etc/escapi/desktop/waybar.css >/dev/null 2>&1 &

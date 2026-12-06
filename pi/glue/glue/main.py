@@ -58,7 +58,10 @@ DEFAULTS = {
     # the desktop session: a nested labwc with its own config (pi/system/desktop)
     # HOME on /data: the root is read-only (overlay), and the desktop's files, SSH keys, Tabby's
     # vault and the Firefox profile must survive a reboot
-    "desktop_command": ["env", "HOME=/data/desktop", "labwc", "-C", "/etc/escapi/desktop"],
+    # Its own D-Bus session too, so KWallet and anything else it starts end with it (a wallet
+    # never stays open after logging out or driving off)
+    "desktop_command": ["env", "HOME=/data/desktop", "dbus-run-session", "--",
+                        "labwc", "-C", "/etc/escapi/desktop"],
     "tick": 0.1,
 }
 
