@@ -193,6 +193,8 @@ class Radar:
         if d.label and d.rssi >= self.min_rssi and now - d.alerted >= COOLDOWN:
             d.alerted = now
             self._log(d, now)
+            log.info("radar: watched %s (%s %s) at %d dBm%s", d.label, d.kind, d.mac, round(d.rssi),
+                     "" if self.alerts_on else ", alerts off")
             if self.alerts_on:
                 self.on_alert({"label": d.label, "kind": d.kind, "mac": d.mac,
                                "vendor": d.vendor, "name": d.name, "rssi": round(d.rssi)})

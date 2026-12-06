@@ -49,7 +49,7 @@ Rectangle {
                 color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.titleSize
             }
             Repeater {
-                model: [["all", "All"], ["watched", "Watched"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
+                model: [["all", "All"], ["watched", "Watch"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
                 FordButton {
                     required property var modelData
                     text: modelData[1]

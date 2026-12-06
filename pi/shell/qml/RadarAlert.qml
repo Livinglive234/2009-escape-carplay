@@ -22,6 +22,7 @@ Window {
     Connections {
         target: glue
         function onRadarAlert(a) {
+            console.info("radar alert:", a.label, a.kind, a.rssi)
             win.alert = a
             win.visible = true
             hide.restart()
