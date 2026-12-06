@@ -1,6 +1,12 @@
 # The desktop session's start-up: a background and the panel. Firefox runs as a native Wayland
 # app (MOZ_ENABLE_WAYLAND, the default in current Firefox).
 export MOZ_ENABLE_WAYLAND=1
-export QT_QPA_PLATFORM=wayland          # Dolphin (Qt) as a native Wayland app
+export QT_QPA_PLATFORM=wayland          # KDE apps (Qt) as native Wayland apps
+export ELECTRON_OZONE_PLATFORM_HINT=auto  # Tabby (Electron) too
+# KDE apps in Breeze Dark, without Plasma: the Breeze style and color scheme from kdeglobals
+mkdir -p "$HOME/.config"
+[ -f "$HOME/.config/kdeglobals" ] || cp /etc/escapi/desktop/kdeglobals "$HOME/.config/kdeglobals"
+export QT_STYLE_OVERRIDE=Breeze
+export GTK_THEME=Breeze-Dark            # GTK apps (Firefox's dialogs) to match
 swaybg -c '#1b2a3e' >/dev/null 2>&1 &
 waybar -c /etc/escapi/desktop/waybar.jsonc -s /etc/escapi/desktop/waybar.css >/dev/null 2>&1 &

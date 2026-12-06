@@ -56,7 +56,9 @@ DEFAULTS = {
     "wifi_fake": None,                    # sim: a JSON file standing in for NetworkManager
     "desktop_store": "/data/glue/desktop.json",
     # the desktop session: a nested labwc with its own config (pi/system/desktop)
-    "desktop_command": ["labwc", "-C", "/etc/escapi/desktop"],
+    # HOME on /data: the root is read-only (overlay), and the desktop's files, SSH keys, Tabby's
+    # vault and the Firefox profile must survive a reboot
+    "desktop_command": ["env", "HOME=/data/desktop", "labwc", "-C", "/etc/escapi/desktop"],
     "tick": 0.1,
 }
 

@@ -181,13 +181,18 @@ dongle's, so this never touches CarPlay.
   60 s, doubling each time. Forgotten: delete that file over SSH.
 - The session is a **nested labwc** (`labwc -C /etc/escapi/desktop`, config in
   `pi/system/desktop/`) in its own window, made fullscreen by EscaPi's labwc. A panel with
-  Terminal (foot, for SSH), Browser (Firefox, for the Proxmox web UI), Files (Dolphin), Wi-Fi (nmtui), the open
+  Terminal (Tabby, for SSH with saved hosts and its password vault), Browser (Firefox, for the
+  Proxmox web UI), Files (Dolphin), Kate, plus Ark, Okular and Gwenview from Dolphin, all in
+  Breeze Dark; Wi-Fi (nmtui), the open
   windows, the clock and **Log out**; the same on right-click.
 - **Log out** ends the session and glue brings Home back.
 - **The car moving off** (1 mph or more) **or reverse**: the shell takes the screen at once and
   glue logs the session out behind it (SIGTERM to its whole process group, SIGKILL after 3 s),
   closing everything it started.
 - A phone call doesn't take the screen from the desktop (it's still heard).
+- **Its home is `/data/desktop`** (the root is read-only): files, SSH keys, Tabby's vault and
+  the Firefox profile survive reboots. Tabby comes from its official arm64 release (pinned in
+  `build-components.sh`); the rest from Debian.
 - No on-screen keyboard: it's for when a keyboard is plugged in. Tailscale on the Pi reaches
   home machines.
 

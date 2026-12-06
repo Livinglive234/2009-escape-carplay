@@ -1,0 +1,12 @@
+# KDE apps on the desktop (Dolphin, Kate, Ark, Okular, Gwenview): Breeze Dark without Plasma.
+# Copied to the desktop's ~/.config/kdeglobals the first time; change it there afterwards.
+[General]
+ColorScheme=BreezeDark
+widgetStyle=Breeze
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+LookAndFeelPackage=org.kde.breezedark.desktop
+widgetStyle=Breeze

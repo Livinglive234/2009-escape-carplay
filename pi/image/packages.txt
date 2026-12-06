@@ -45,7 +45,15 @@ firefox
 dolphin
 kio-extras
 breeze-icon-theme
+kate
+ark
+okular
+gwenview
+breeze
+breeze-gtk-theme
+plasma-integration
 openssh-client
+curl
 # Audio
 pipewire
 pipewire-pulse

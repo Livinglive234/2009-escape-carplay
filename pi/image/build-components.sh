@@ -32,4 +32,12 @@ fetch https://github.com/Livinglive234/ipod.git "$WORK/ipod" origin/master
 fetch https://github.com/oandrew/ipod-gadget.git "$WORK/ipod-gadget"
 echo "ipod-gadget: build and load by hand for now (see pi/image/README.md)"
 
+# Tabby (terminal for the desktop): not in Debian, so its official arm64 .deb from GitHub,
+# pinned to a version (bump TABBY_VERSION to update).
+TABBY_VERSION=${TABBY_VERSION:-1.0.238}
+deb="$WORK/tabby-$TABBY_VERSION-linux-arm64.deb"
+[ -f "$deb" ] || curl -fL -o "$deb" \
+    "https://github.com/Eugeny/tabby/releases/download/v$TABBY_VERSION/tabby-$TABBY_VERSION-linux-arm64.deb"
+apt-get install -y "$deb"
+
 echo "Built into /opt/escapi"
