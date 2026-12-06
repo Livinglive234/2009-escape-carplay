@@ -1,5 +1,6 @@
 # The desktop session's start-up: a background and the panel. Firefox runs as a native Wayland
 # app (MOZ_ENABLE_WAYLAND, the default in current Firefox).
 export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM=wayland          # Dolphin (Qt) as a native Wayland app
 swaybg -c '#1b2a3e' >/dev/null 2>&1 &
 waybar -c /etc/escapi/desktop/waybar.jsonc -s /etc/escapi/desktop/waybar.css >/dev/null 2>&1 &

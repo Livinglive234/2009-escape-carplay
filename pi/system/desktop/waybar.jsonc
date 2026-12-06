@@ -7,7 +7,7 @@
   "modules-right": ["network", "clock", "custom/logout"],
   "custom/terminal": { "format": "Terminal", "on-click": "foot", "tooltip": false },
   "custom/browser": { "format": "Browser", "on-click": "firefox", "tooltip": false },
-  "custom/files": { "format": "Files", "on-click": "thunar", "tooltip": false },
+  "custom/files": { "format": "Files", "on-click": "dolphin", "tooltip": false },
   "custom/wifi": { "format": "Wi-Fi", "on-click": "foot nmtui", "tooltip": false },
   "wlr/taskbar": { "on-click": "activate" },
   "network": { "format-wifi": "{essid}", "format-ethernet": "wired", "format-disconnected": "offline" },

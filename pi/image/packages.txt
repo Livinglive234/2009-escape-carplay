@@ -42,8 +42,9 @@ waybar
 swaybg
 foot
 firefox
-thunar
-gvfs
+dolphin
+kio-extras
+breeze-icon-theme
 openssh-client
 # Audio
 pipewire
