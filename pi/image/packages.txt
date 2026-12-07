@@ -53,6 +53,7 @@ breeze
 breeze-gtk-theme
 plasma-integration
 kwalletmanager
+kdialog
 # CHIRP (radio programming): its GUI toolkit and venv
 python3-wxgtk4.0
 python3-venv
@@ -70,3 +71,7 @@ exfatprogs
 ntfs-3g
 esptool
 git
+gh
+# Node for Claude Code (installed from npm in build-components.sh)
+nodejs
+npm

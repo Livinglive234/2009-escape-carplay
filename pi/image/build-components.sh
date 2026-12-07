@@ -47,6 +47,11 @@ CHIRP_COMMIT=${CHIRP_COMMIT:-6d04bd6e67feb454bb1d8abeaa780889a6aed8dd}
 python3 -m venv --system-site-packages /opt/escapi/chirp
 /opt/escapi/chirp/bin/pip install -q "chirp @ git+https://github.com/kk7ds/chirp@$CHIRP_COMMIT"
 ln -sf /opt/escapi/chirp/bin/chirp /usr/local/bin/chirp
+# its launcher entry and icon, so the panel's taskbar can draw CHIRP's icon (it looks them up by window class)
+CHIRP_SHARE=$(/opt/escapi/chirp/bin/python3 -c "import chirp, os; print(os.path.join(os.path.dirname(chirp.__file__), \"share\"))")
+install -Dm644 "$CHIRP_SHARE/chirp.desktop" /usr/share/applications/chirp.desktop
+install -Dm644 "$CHIRP_SHARE/chirp.png" /usr/share/icons/hicolor/256x256/apps/chirp.png
+install -Dm644 "$CHIRP_SHARE/chirp.svg" /usr/share/icons/hicolor/scalable/apps/chirp.svg
 # radios' programming cables are USB serial: the user needs the dialout group (the nodes too)
 usermod -aG dialout escapi 2>/dev/null || echo "add the escapi user to dialout by hand"
 
@@ -65,5 +70,23 @@ with open(sys.argv[1], "w") as out:
                 if len(p) in (6, 7, 9) and name:
                     out.write(f"{p}\t{name}\n")
 PY
+
+# Claude Code (a terminal on the desktop runs it): Anthropic's official npm package, global in
+# /usr/local; `npm update -g @anthropic-ai/claude-code` (or its own `claude update`) updates it.
+# git and gh (GitHub's CLI) come from Debian; sign in with `gh auth login` on the desktop.
+npm install -g @anthropic-ai/claude-code
+
+# Tailscale: Tailscale's own apt repository (so it updates with apt like everything else).
+# The root is read-only, so its login state lives on /data; sign in once with `sudo tailscale up`.
+curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg \
+    -o /usr/share/keyrings/tailscale-archive-keyring.gpg
+curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.tailscale-keyring.list \
+    -o /etc/apt/sources.list.d/tailscale.list
+apt-get update -q && apt-get install -y tailscale
+echo 'FLAGS="--state=/data/tailscale/tailscaled.state"' > /etc/default/tailscaled
+mkdir -p /etc/systemd/system/tailscaled.service.d
+printf '[Service]\nExecStartPre=/bin/mkdir -p /data/tailscale\n' > /etc/systemd/system/tailscaled.service.d/data.conf
+systemctl enable tailscaled 2>/dev/null || true
+
 
 echo "Built into /opt/escapi"

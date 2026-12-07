@@ -619,13 +619,10 @@ def main() -> None:
     args = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
-    if args.sim:
-        cfg = sim_config(args.sim)
-    else:
-        cfg = dict(DEFAULTS)
-        if args.config:
-            with open(args.config) as f:
-                cfg.update(json.load(f))
+    cfg = sim_config(args.sim) if args.sim else dict(DEFAULTS)
+    if args.config:             # with --sim too: e.g. the real desktop and window focus in a nested sim
+        with open(args.config) as f:
+            cfg.update(json.load(f))
 
     if args.no_shell:
         cfg["require_shell"] = False

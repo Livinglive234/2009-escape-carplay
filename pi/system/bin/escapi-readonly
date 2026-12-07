@@ -1,0 +1,48 @@
+#!/bin/bash
+# Turn the read-only root on or off (like SteamOS's steamos-readonly), to apt install things.
+#   escapi-readonly status | disable | enable [-y]
+# The root is an overlay (RAM on top of the real files), so anything installed while it is on is
+# gone at the next boot. Changing it takes a reboot (an overlay root can't be remounted live):
+# the script asks "Reboot now?" (in the terminal, or a dialog on the desktop); -y reboots without
+# asking. /data is always writable. Install what you need, then `escapi-readonly enable`.
+set -u
+[ "$(id -u)" = 0 ] || exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR "$0" "$@"
+now() { raspi-config nonint get_overlay_now; }          # 0 = the overlay is active right now
+conf() { raspi-config nonint get_overlay_conf; }        # 0 = set to be active at boot
+
+show() {
+    [ "$(now)" = 0 ] && echo "now:       read-only (changes are lost at reboot)" \
+                     || echo "now:       writable (apt install sticks)"
+    [ "$(conf)" = 0 ] && echo "next boot: read-only" || echo "next boot: writable"
+}
+
+ask_reboot() {      # $1 = what changed; a y/n in the terminal, or a dialog on the desktop
+    local msg="$1. A reboot is required to apply it. Reboot now?"
+    if [ -t 0 ]; then
+        read -r -p "$msg [y/N] " a; [ "${a,,}" = y ] || [ "${a,,}" = yes ]
+    elif [ -n "${SUDO_USER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && command -v kdialog >/dev/null; then
+        sudo -u "$SUDO_USER" env WAYLAND_DISPLAY="$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+            kdialog --title "Reboot required" --yesno "$msg"
+    else
+        echo "$msg  (run: sudo reboot)"; return 1
+    fi
+}
+
+change() {          # change <0|1> <word>: set the overlay, then offer the reboot
+    raspi-config nonint do_overlayfs "$1" || exit 1
+    # a reboot is needed only if what's running differs from what was just chosen
+    local active; active=$([ "$(now)" = 0 ] && echo 0 || echo 1)
+    if [ "$active" = "$1" ]; then echo "Already $2."; exit 0; fi
+    echo "Set to $2 at the next boot."
+    if [ "${2:-}" ] && { [ "${ASSUME_YES:-}" = 1 ] || ask_reboot "The root will be $2"; }; then
+        echo "Rebooting..."; systemctl reboot
+    fi
+}
+
+[ "${2:-}" = "-y" ] && ASSUME_YES=1
+case "${1:-status}" in
+    status)  show ;;
+    disable) change 1 "writable (apt install sticks)" ;;
+    enable)  change 0 "read-only" ;;
+    *) echo "usage: escapi-readonly status | disable | enable [-y]" >&2; exit 2 ;;
+esac

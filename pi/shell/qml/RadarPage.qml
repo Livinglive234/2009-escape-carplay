@@ -26,6 +26,7 @@ Rectangle {
     readonly property var shown: (r.devices || []).filter(d =>
         filter === "all" || (filter === "watched" && d.category === "watch")
         || (filter === "cars" && d.category === "car")
+        || (filter === "private" && d.randomized === true)
         || (filter === "wifi" && d.kind !== "ble") || (filter === "ble" && d.kind === "ble"))
     readonly property var pickedDev: shown.find(d => d.kind + "/" + d.mac === picked) || null
     readonly property var hunt: r.hunt || ({})
@@ -62,7 +63,11 @@ Rectangle {
     function watched(d) { return d.category === "watch" }
     function kindName(k) { return k === "ap" ? "Wi-Fi network" : k === "client" ? "Wi-Fi device" : "Bluetooth" }
     function who(d) {
-        return d.label ? d.label : d.vendor ? d.vendor : d.randomized ? "Private address" : "Unknown maker"
+        if (d.label) return d.label
+        if (d.vendor) return d.vendor
+        if (!d.randomized) return "Unknown maker"
+        // a private address: "Private address", or (setting off) the device's own name, else its address
+        return glue.settings.radar_private_label !== false ? "Private address" : (d.name || d.mac)
     }
 
     ColumnLayout {
@@ -81,13 +86,13 @@ Rectangle {
                 color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.titleSize
             }
             Repeater {
-                model: r.show_cars ? [["all", "All"], ["watched", "Watch"], ["cars", "Cars"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
-                                   : [["all", "All"], ["watched", "Watch"], ["wifi", "Wi-Fi"], ["ble", "BT"]]
+                model: r.show_cars ? [["all", "All"], ["watched", "Watch"], ["cars", "Cars"], ["wifi", "Wi-Fi"], ["ble", "BT"], ["private", "Private"]]
+                                   : [["all", "All"], ["watched", "Watch"], ["wifi", "Wi-Fi"], ["ble", "BT"], ["private", "Private"]]
                 FordButton {
                     required property var modelData
                     text: modelData[1]
-                    // each as wide as its word needs, so five still fit beside the title
-                    implicitWidth: ({ all: 52, watched: 78, cars: 62, wifi: 66, ble: 50 })[modelData[0]]
+                    // each as wide as its word needs, so six still fit beside the title
+                    implicitWidth: ({ all: 52, watched: 78, cars: 62, wifi: 66, ble: 50, private: 80 })[modelData[0]]
                     implicitHeight: 36
                     checked: page.filter === modelData[0]
                     onClicked: page.filter = modelData[0]
@@ -291,11 +296,20 @@ Rectangle {
                     }
                 }
                 ListView {
+                    id: deviceList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
                     spacing: 3
                     model: page.shown
+                    // The list refreshes every second, which resets the view to the top: remember
+                    // where the user scrolled to and put it back after each refresh.
+                    property real userY: 0
+                    onContentYChanged: if (dragging || flicking || moving) userY = contentY
+                    onModelChanged: {
+                        const y = userY
+                        Qt.callLater(() => { deviceList.contentY = Math.max(0, Math.min(y, deviceList.contentHeight - deviceList.height)) })
+                    }
                     delegate: Rectangle {
                         required property var modelData
                         width: ListView.view.width

@@ -33,6 +33,13 @@ class DesktopRules(unittest.TestCase):
         b.handle(ShellButton("desktop"))
         self.assertEqual(b.page, DESKTOP_LOCK)
 
+    def test_opens_from_the_factory_state_too(self):
+        b = Brain()
+        b.handle(PiReady())
+        self.assertNotEqual(b.display, PI)
+        b.handle(ShellButton("desktop"))
+        self.assertEqual((b.display, b.page), (PI, DESKTOP_LOCK))
+
     def test_not_while_moving(self):
         b = on_home()
         b.handle(CarSpeed(3))

@@ -39,13 +39,14 @@ inst "$SYS/tmpfiles-escapi.conf" /etc/tmpfiles.d/escapi.conf
 inst "$SYS/autologin/autologin.conf" /etc/systemd/system/getty@tty1.service.d/autologin.conf
 inst "$SYS/autologin/profile-labwc.sh" /etc/profile.d/escapi-labwc.sh
 inst "$SYS/sudoers-escapi" /etc/sudoers.d/escapi 440
+inst "$SYS/bin/escapi-readonly" /usr/local/bin/escapi-readonly 755
 
 # compositor, audio, udev
 inst "$SYS/labwc/rc.xml" "/home/$USER_NAME/.config/labwc/rc.xml"
 inst "$SYS/labwc/autostart" "/home/$USER_NAME/.config/labwc/autostart" 755
 # the desktop session (plan §3): a nested labwc's config, read with `labwc -C`
 for f in rc.xml menu.xml autostart waybar.jsonc waybar.css kdeglobals themerc-override \
-         tabby-config.yaml kwalletrc mimeapps.list environment; do
+         tabby-config.yaml kwalletrc mimeapps.list environment gtk-settings.ini; do
     inst "$SYS/desktop/$f" "/etc/escapi/desktop/$f"
 done
 # wireless radar (plan §3): the watch list, copied once to /data (edited there)

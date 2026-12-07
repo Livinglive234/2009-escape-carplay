@@ -74,12 +74,13 @@ class Settings:
     startup_autoshow: bool = True          # show the phone at start-up if it connects
     radar_alerts: bool = True              # wireless radar: alert on watched devices
     radar_show_cars: bool = False          # wireless radar: show car makers' hotspots too
+    radar_private_label: bool = True       # wireless radar: call devices with private addresses "Private address" (off: their own name)
     reverse_any_screen: bool = False       # reverse opens the rear camera from any screen, not just Car
 
 
 # Settings the driver can change on the Settings page (saved on /data); the rest are tuning.
 USER_SETTINGS = ("call_screen", "nav_cut_in", "startup_autoshow", "reverse_any_screen",
-                 "radar_alerts", "radar_show_cars")
+                 "radar_alerts", "radar_show_cars", "radar_private_label")
 
 
 # --- Events ---------------------------------------------------------------------------------
@@ -454,8 +455,9 @@ class Brain:
         elif ev.name == "leave-reverse":
             self._leave_reverse(out)            # stays away until reverse is engaged again
         elif ev.name == "desktop":
-            # Parked only; the passcode page first (it sets the passcode the first time)
-            if self.display == PI and self.speed_mph < PARKED_MPH and not self.reversing:
+            # Parked only; the passcode page first (it sets the passcode the first time). Like the
+            # other pages it takes the Pi screen itself (the sim's shell shows Home before that).
+            if self.speed_mph < PARKED_MPH and not self.reversing:
                 self._show(PI, out, DESKTOP_LOCK)
         elif ev.name == "leave-desktop-lock":
             if self.display == PI and self.page == DESKTOP_LOCK:

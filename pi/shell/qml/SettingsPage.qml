@@ -119,6 +119,12 @@ Rectangle {
                     onToggled: glue.setSetting("radar_show_cars", !on)
                 }
                 SettingRow {
+                    label: "Label private-address devices on the radar"
+                    detail: "Devices that hide their address show as \"Private address\"; off shows their own name instead"
+                    on: glue.settings.radar_private_label !== false
+                    onToggled: glue.setSetting("radar_private_label", !on)
+                }
+                SettingRow {
                     label: "Night colors"
                     detail: "Until the headlight signal is read from the car"
                     on: Theme.night

@@ -17,6 +17,9 @@ mkdir -p "$HOME/.config/tabby"
 [ -f "$HOME/.config/kwalletrc" ] || cp /etc/escapi/desktop/kwalletrc "$HOME/.config/kwalletrc"
 # default apps: Firefox for the web (so it knows it's the default browser), KDE apps for files
 [ -f "$HOME/.config/mimeapps.list" ] || cp /etc/escapi/desktop/mimeapps.list "$HOME/.config/mimeapps.list"
+# the panel's taskbar and GTK apps find their icons in Breeze (without this: blank squares)
+mkdir -p "$HOME/.config/gtk-3.0"
+[ -f "$HOME/.config/gtk-3.0/settings.ini" ] || cp /etc/escapi/desktop/gtk-settings.ini "$HOME/.config/gtk-3.0/settings.ini"
 export BROWSER=firefox
 export QT_STYLE_OVERRIDE=Breeze
 export QT_QPA_PLATFORMTHEME=kde         # plasma-integration: reads kdeglobals (colors, icons)

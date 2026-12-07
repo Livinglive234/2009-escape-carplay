@@ -1,2 +1,5 @@
-# /etc/sudoers.d/escapi: glue may power the Pi off (key-off sequence), nothing else.
+# /etc/sudoers.d/escapi: the escapi user (the desktop runs as it) may sudo with its password,
+# e.g. for apt and `escapi-readonly disable`. Glue powers the Pi off at key-off without one.
+# Later rules win, so the poweroff line stays below the general one.
+escapi ALL=(ALL:ALL) ALL
 escapi ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff
