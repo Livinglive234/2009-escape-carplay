@@ -182,7 +182,9 @@ own). New networks are added from the desktop
 dongle's, so this never touches CarPlay.
 
 **Desktop**, like SteamOS's desktop mode, for when a keyboard and mouse are plugged in:
-- **Home → Desktop**, parked only (under 1 mph and not in reverse). A **4-8 digit passcode**
+- **Home → Desktop**, parked only: a speed reading under 1 mph from the last 5 s, and not in
+  reverse. No speed reading, or a stale one (OBD off, paused for another scan tool), counts as
+  moving. A **4-8 digit passcode**
   first, set the first time (entered twice) and changeable in Settings. glue keeps only a
   salted PBKDF2 hash (`/data/glue/desktop.json`, mode 600); 5 wrong tries lock the keypad for
   60 s, doubling each time. Forgotten: delete that file over SSH.
@@ -194,7 +196,7 @@ dongle's, so this never touches CarPlay.
   Breeze Dark; Wi-Fi (nmtui), the open
   windows, the clock and **Log out**; the same on right-click.
 - **Log out** ends the session and glue brings Home back.
-- **The car moving off** (1 mph or more) **or reverse**: the shell takes the screen at once and
+- **The car moving off** (1 mph or more), **reverse, or no fresh speed reading for 5 s**: the shell takes the screen at once and
   glue logs the session out behind it (SIGTERM to its whole process group, SIGKILL after 3 s),
   closing everything it started.
 - A phone call doesn't take the screen from the desktop (it's still heard).
@@ -280,8 +282,10 @@ Jobs:
 - **Switches:** video mux, touch switch and USB router selects, with the watchdog.
 - **Steering-wheel interposer:** reads the wheel's buttons and drives the radio side (see
   [Steering-wheel buttons](#8-steering-wheel-buttons-and-the-interposer-harness)).
-- **MS-CAN:** built-in TWAI controller in normal mode (it reads, ACKs, and can send where a feature needs it) plus an SN65HVD230 transceiver, on MS-CAN
-  (125 kbit/s) from the interposer.
+- **MS-CAN:** built-in TWAI controller in **listen-only** mode for now (it sends nothing, not
+  even ACKs or error frames), plus an SN65HVD230 transceiver, on MS-CAN
+  (125 kbit/s) from the interposer. It switches to normal mode with the first feature that
+  transmits, together with that feature's hardware TX cut-off.
 - **Power:** ignition sense, the Pi's power button and the main buck converter's enable (see
   [Power and install](#13-power-and-install)).
 
@@ -295,7 +299,8 @@ Jobs:
   - **Pins:** the DevKitC-1 headers break out 36 GPIO. Boards with octal PSRAM (R8, R16) lose
     GPIO 35–37; GPIO 19/20 are the USB port. GPIO 33/34 aren't on the headers on any variant.
     That leaves about 26 (1–18, 21, 38–42, 47, 48, plus 43/44 if the UART isn't used): enough
-    for the 22 below.
+    for the 22 below. **GPIO 44** is driven by the board's USB-to-serial chip, so it can't be an
+    output; the alive line is on GPIO 3 (a strapping pin, harmless for a toggling line).
   - **WROOM-2 (N32R16V, N32R8V):** same free pins, but its 1.8V flash puts **GPIO 47/48 at
     1.8V logic**. Use them only for 1.8V-safe signals or leave them free; that still leaves ~24.
   - **WROOM-1U:** identical to WROOM-1 apart from the antenna connector. Wi-Fi is off, so no

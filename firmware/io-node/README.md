@@ -22,11 +22,16 @@ updates go over the same USB from the Pi.
 
 **Safety, as built:**
 - Every output starts at its stock level; the hardware pulls agree.
-- The alive line is toggled only by the control loop (every 2 ms: a 250 Hz square wave for the
+- The alive line is toggled only by the control loop (GPIO 3, every 2 ms: a 250 Hz square wave for the
   charge pump). If the loop stops, the line falls and every non-stock select drops.
 - The task watchdog resets the chip if the control loop hangs for 2 s.
 - No heartbeat from glue for 1 s, the USB port closed, or key-off: everything back to stock.
 - No MCP23017: the bypass relay stays off, so the wheel stays wired straight to the radio.
+- Wheel readings count only after 3 identical ones in a row (30 ms), so a reading caught between
+  two buttons never reaches the radio. Synthetic presses from the Pi are 20 ms to 2 s.
+- The Pi's power button is pressed at most once every 20 s (a press asks a running Pi to stop).
+- USB router switching never blocks the control loop (the 50 ms VBUS break is timed, not waited).
+- MS-CAN is listen-only: the node sends nothing, not even ACKs or error frames.
 
 **To fill in before the car:** wheel ladder values and pairs, the optoMOS bit map, touch
 calibration and drive voltage, the ignition input's polarity, the battery divider.

@@ -100,7 +100,7 @@ static void test_voice_short_and_hold(void)
     run(300);
     CHECK(W.present[1] == BTN_NONE);              // held back
     H[1] = BTN_NONE;
-    run(10);
+    run(20);
     CHECK(W.present[1] == BTN_VOICE);             // short tap goes to the radio on release
     run(200);
     CHECK(W.present[1] == BTN_NONE);
@@ -135,7 +135,7 @@ static void test_seek_holdback(void)
     H[0] = BTN_SEEK_DOWN;                         // quick seek tap, inside the hold-back
     run(100);
     H[0] = BTN_NONE;
-    run(10);
+    run(20);
     CHECK(W.present[0] == BTN_SEEK_DOWN);
 }
 
@@ -180,8 +180,52 @@ static void test_disabled_and_synth(void)
     run(120);
     CHECK(W.present[0] == BTN_NONE);
     H[0] = BTN_VOL_UP;
-    run(10);
+    run(20);
     CHECK(!wheel_press(&W, BTN_MEDIA, 150, T));   // real press on that pair wins
+}
+
+static void test_debounce(void)
+{
+    wheel_event_t e[WHEEL_EVENTS];
+    setup_wheel(true);
+    H[0] = BTN_VOL_UP;
+    run(5);                                       // one stray reading (e.g. mid-release average)
+    H[0] = BTN_NONE;
+    run(50);
+    CHECK(events(e) == 0);                        // ignored: never shown, never reported
+    CHECK(W.present[0] == BTN_NONE);
+    H[0] = BTN_VOL_UP;
+    run(50);
+    H[0] = BTN_MEDIA;                             // a glitch while held...
+    run(10);
+    H[0] = BTN_VOL_UP;
+    run(50);
+    int n = events(e);
+    CHECK(n == 1 && e[0].button == BTN_VOL_UP);   // ...doesn't release it or press Media
+    CHECK(W.present[0] == BTN_VOL_UP);
+}
+
+static void test_press_clamp_and_tap_queue(void)
+{
+    setup_wheel(true);
+    CHECK(wheel_press(&W, BTN_VOL_UP, 0xFFFFFFFFu, T));  // a wrapped negative length
+    CHECK(W.queue[0][0].ms == PRESS_MAX_MS);
+    CHECK(wheel_press(&W, BTN_VOL_DOWN, 1, T));
+    CHECK(W.queue[0][1].ms == PRESS_MIN_MS);
+
+    setup_wheel(true);
+    CHECK(wheel_press(&W, BTN_MEDIA, 150, T));     // glue stepping sources
+    run(20);
+    CHECK(W.present[0] == BTN_MEDIA);
+    H[0] = BTN_SEEK_DOWN;                         // quick Seek- tap meanwhile...
+    run(50);
+    H[0] = BTN_NONE;
+    run(20);
+    CHECK(W.present[0] == BTN_MEDIA);             // ...doesn't cut the Media press short
+    run(150);                                     // Media over, then the gap
+    CHECK(W.present[0] == BTN_SEEK_DOWN);         // the seek follows it
+    run(200);
+    CHECK(W.present[0] == BTN_NONE);
 }
 
 // --- node ---
@@ -274,6 +318,22 @@ static void test_ignition_during_shutdown_restarts(void)
     CHECK(n.power == PWR_ON && n.out.buck_en);
 }
 
+static void test_power_button_cooldown(void)
+{
+    node_t n;
+    node_init(&n, true, 0);
+    n.pi_halted = true;                           // halted on its own while powered
+    node_tick(&n, 10);
+    CHECK(n.out.pwr_button);
+    node_tick(&n, 10 + PWR_BUTTON_MS);            // press over
+    CHECK(!n.out.pwr_button);
+    n.pi_halted = true;                           // the halt line still reads high
+    node_tick(&n, 20 + PWR_BUTTON_MS);
+    CHECK(!n.out.pwr_button);                     // no immediate second press
+    node_tick(&n, 10 + PWR_BUTTON_COOLDOWN_MS);
+    CHECK(n.out.pwr_button);                      // after the cooldown, another try
+}
+
 int main(void)
 {
     test_jsonl();
@@ -283,10 +343,13 @@ int main(void)
     test_seek_holdback();
     test_combo();
     test_disabled_and_synth();
+    test_debounce();
+    test_press_clamp_and_tap_queue();
     test_watchdog_and_stock();
     test_power_sequence();
     test_low_battery_and_backup();
     test_ignition_during_shutdown_restarts();
+    test_power_button_cooldown();
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

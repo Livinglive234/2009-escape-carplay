@@ -124,9 +124,13 @@ void node_tick(node_t *n, uint32_t now)
                      n->power == PWR_SHUTTING;
 
     // A Pi that halted on its own while powered (POWER_OFF_ON_HALT) needs its button to start
-    // again; with ignition on and a halt seen, press it.
-    if (n->power == PWR_ON && n->pi_halted && n->pwr_button_until == 0) {
+    // again; with ignition on and a halt seen, press it. Once per cooldown: if the halt line
+    // stays high, pressing again and again would ask a Pi that did start to shut down.
+    bool cooled = !n->pwr_button_pressed || now - n->pwr_button_at >= PWR_BUTTON_COOLDOWN_MS;
+    if (n->power == PWR_ON && n->pi_halted && n->pwr_button_until == 0 && cooled) {
         n->pwr_button_until = now + PWR_BUTTON_MS;
+        n->pwr_button_at = now;
+        n->pwr_button_pressed = true;
     }
     if (n->pwr_button_until && (int32_t)(n->pwr_button_until - now) <= 0) {
         n->pwr_button_until = 0;

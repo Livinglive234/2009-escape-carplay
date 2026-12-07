@@ -54,6 +54,8 @@ void link_on_line(const char *line)
     } else if (jsonl_is(line, "wheel") && jsonl_str(line, "button", s, sizeof s)) {
         long ms = 150;
         jsonl_int(line, "ms", &ms);
+        if (ms < 0)
+            ms = 0;                         // a tap; wheel_press clamps the rest
         button_t btn = button_from_name(s);
         if (!wheel_press(&g_wheel, btn, (uint32_t)ms, now))
             ESP_LOGW(TAG, "press %s refused", s);

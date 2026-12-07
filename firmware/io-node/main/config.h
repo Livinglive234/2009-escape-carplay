@@ -1,7 +1,8 @@
 // Pins and car-specific values. PLACEHOLDERS until the teardown and measurements
 // (build-checklist steps 5 and the touch/teardown steps): pin choices follow plan §4
 // (non-strapping pins for stock-default selects; GPIO 19/20 are USB; 35-37 lost to octal PSRAM;
-// 38/48 may be the RGB LED; 47/48 are 1.8V on WROOM-2).
+// 38/48 may be the RGB LED; 47/48 are 1.8V on WROOM-2; 43/44 are UART0, wired to the board's
+// USB-to-serial chip, which drives 44).
 #pragma once
 
 #include "wheel.h"
@@ -40,8 +41,10 @@
 // MCP23017 (optoMOS outputs, radio side of the interposer)
 #define PIN_I2C_SDA       42
 #define PIN_I2C_SCL       43
-// Charge-pump "alive" line: toggled by the control loop only (plan §1)
-#define PIN_ALIVE         44
+// Charge-pump "alive" line: toggled by the control loop only (plan §1). GPIO 3 is a strapping
+// pin, but its level only matters with a JTAG eFuse burned, and a toggling line can't hold
+// anything out of stock while the chip boots. (Not 44: the USB-to-serial chip drives it.)
+#define PIN_ALIVE         3
 
 #define IGN_ACTIVE_LOW    1
 #define BATT_DIVIDER      (110.0f / 10.0f)  // 100k / 10k: 12V -> ~1.1V at the pin

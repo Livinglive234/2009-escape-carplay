@@ -36,6 +36,9 @@ typedef enum {
 #define TAP_MS             150
 #define PRESS_GAP_MS        80   // between queued synthetic presses on one pair
 #define PRESS_QUEUE          8
+#define PRESS_MIN_MS        20   // synthetic press length limits (a Pi request is clamped)
+#define PRESS_MAX_MS      2000
+#define WHEEL_DEBOUNCE       3   // identical readings in a row before a change counts
 
 typedef struct {
     button_t button;
@@ -66,7 +69,9 @@ typedef struct {
     bool enabled;
 
     // state
-    button_t phys[WHEEL_PAIRS];        // currently held on each pair
+    button_t phys[WHEEL_PAIRS];        // currently held on each pair (debounced)
+    button_t cand[WHEEL_PAIRS];        // reading that may become phys
+    uint8_t cand_n[WHEEL_PAIRS];       // how many times in a row it was read
     holdback_t voice, seek;
     uint32_t voice_down_at, seek_down_at;
     bool combo, combo_fired;
@@ -91,11 +96,12 @@ button_t button_from_name(const char *name);
 button_t ladder_decode(const ladder_t *ladder, float ohms);
 
 void wheel_init(wheel_t *w, const ladder_t *ladders, const int8_t pair_of[BTN_COUNT]);
-// Call every few ms with the decoded button on each pair.
+// Call every few ms with the decoded button on each pair. A change counts once it is read
+// WHEEL_DEBOUNCE times in a row (a reading between two buttons, or contact bounce, is ignored).
 void wheel_update(wheel_t *w, uint32_t now_ms, const button_t held[WHEEL_PAIRS]);
-// A synthetic press from the Pi. Queued behind other synthetic presses on the same pair (one
-// button at a time per pair, with a gap); refused while a real button is held on that pair or the
-// queue is full.
+// A synthetic press from the Pi (length clamped to PRESS_MIN_MS..PRESS_MAX_MS, 0 = a tap).
+// Queued behind other synthetic presses on the same pair (one button at a time per pair, with a
+// gap); refused while a real button is held on that pair or the queue is full.
 bool wheel_press(wheel_t *w, button_t b, uint32_t ms, uint32_t now_ms);
 void wheel_enable(wheel_t *w, bool on);
 // Take the events produced since the last call (returns how many were copied).

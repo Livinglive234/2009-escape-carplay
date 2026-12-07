@@ -13,6 +13,7 @@
 #define RESTART_GAP_MS       2000      // power off this long before powering the Pi again
 #define LOW_BATT_MV         11800      // below this during the wait: shut down now
 #define PWR_BUTTON_MS         300
+#define PWR_BUTTON_COOLDOWN_MS (20*1000)  // no second press this soon (a press asks a running Pi to stop)
 
 typedef enum { USB_STOCK, USB_PI, USB_WIRED_PHONE } usb_mode_t;
 
@@ -56,6 +57,8 @@ typedef struct {
         bool sleep_ok;                     // nothing to do: the node may deep-sleep
     } out;
     uint32_t pwr_button_until;
+    uint32_t pwr_button_at;     // when the last press started
+    bool pwr_button_pressed;    // pwr_button_at is valid
 } node_t;
 
 void node_init(node_t *n, bool ign, uint32_t now);

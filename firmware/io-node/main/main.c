@@ -77,22 +77,33 @@ static bool read_ign(void)
     return IGN_ACTIVE_LOW ? l == 0 : l == 1;
 }
 
-// USB router: break before make on VBUS, so two supplies never meet (plan §9).
-static void apply_usb(usb_mode_t mode)
+// USB router: break before make on VBUS, so two supplies never meet (plan §9). Called every
+// loop; never blocks (a 50 ms wait here would stall the alive line and drop every switch).
+#define USB_BREAK_MS 50
+static void apply_usb(usb_mode_t mode, uint32_t now)
 {
-    static int last = -1;
-    if ((int)mode == last)
-        return;
-    gpio_set_level(PIN_VBUS_CONSOLE, 0);
-    gpio_set_level(PIN_VBUS_SYNC, 0);
-    vTaskDelay(pdMS_TO_TICKS(50));
+    static int last = -1;           // mode the router is in (-1: not set yet)
+    static bool breaking = false;   // VBUS off, waiting out the break before switching
+    static uint32_t break_at;
+    if ((int)mode != last) {
+        if (!breaking) {
+            gpio_set_level(PIN_VBUS_CONSOLE, 0);
+            gpio_set_level(PIN_VBUS_SYNC, 0);
+            breaking = true;
+            break_at = now;
+            return;
+        }
+        if (now - break_at < USB_BREAK_MS)
+            return;
+        last = mode;
+    }
+    breaking = false;   // switched, or asked back to the mode it was in during the break
     bool stock = mode == USB_STOCK;
     gpio_set_level(PIN_USB_C_SEL0, mode == USB_PI);
     gpio_set_level(PIN_USB_C_SEL1, mode == USB_WIRED_PHONE);
     gpio_set_level(PIN_USB_S_SEL, !stock);
     gpio_set_level(PIN_VBUS_SYNC, !stock);       // 1 = SYNC's VBUS cut (inverted in hardware)
     gpio_set_level(PIN_VBUS_CONSOLE, !stock);
-    last = mode;
 }
 
 // --- wheel ---
@@ -201,7 +212,7 @@ static void control_task(void *arg)
         gpio_set_level(PIN_BYPASS, bypass);
         gpio_set_level(PIN_VIDEO_SEL, mux_pi);
         gpio_set_level(PIN_TOUCH_SEL, touch_pi);
-        apply_usb(usb);
+        apply_usb(usb, now);
         gpio_set_level(PIN_BUCK_EN, buck);
         gpio_set_level(PIN_PI_PWR_BTN, pwr_btn ? 0 : 1);
 

@@ -49,14 +49,26 @@ static bool held_now(const wheel_t *w, button_t b)
     return p >= 0 && w->phys[p] == b;
 }
 
+// A held-back button released (a short Voice or Seek- press): shown to the radio now, or right
+// after a synthetic press already in progress on that pair (never cutting it short).
 static void tap(wheel_t *w, button_t b, uint32_t now)
 {
     int p = w->pair_of[b];
     if (p < 0)
         return;
-    w->synth[p] = b;
-    w->synth_until[p] = now + TAP_MS;
-    w->synth_free_at[p] = now + TAP_MS + PRESS_GAP_MS;
+    bool busy = w->synth[p] != BTN_NONE && (int32_t)(w->synth_free_at[p] - now) > 0;
+    if (!busy) {
+        w->synth[p] = b;
+        w->synth_until[p] = now + TAP_MS;
+        w->synth_free_at[p] = now + TAP_MS + PRESS_GAP_MS;
+        return;
+    }
+    // First in the queue; if the queue is full, the last waiting press gives way.
+    int n = w->queued[p] < PRESS_QUEUE ? w->queued[p] : PRESS_QUEUE - 1;
+    memmove(&w->queue[p][1], &w->queue[p][0], n * sizeof w->queue[p][0]);
+    w->queue[p][0].b = b;
+    w->queue[p][0].ms = TAP_MS;
+    w->queued[p] = n + 1;
 }
 
 void wheel_init(wheel_t *w, const ladder_t *ladders, const int8_t pair_of[BTN_COUNT])
@@ -129,7 +141,13 @@ void wheel_update(wheel_t *w, uint32_t now, const button_t held[WHEEL_PAIRS])
 {
     for (int p = 0; p < WHEEL_PAIRS; p++) {
         button_t was = w->phys[p], is = held[p] == BTN_FAULT ? BTN_NONE : held[p];
-        if (was == is)
+        if (is != w->cand[p]) {
+            w->cand[p] = is;
+            w->cand_n[p] = 1;
+        } else if (w->cand_n[p] < WHEEL_DEBOUNCE) {
+            w->cand_n[p]++;
+        }
+        if (was == is || w->cand_n[p] < WHEEL_DEBOUNCE)
             continue;
         w->phys[p] = is;
         if (was != BTN_NONE)
@@ -187,8 +205,14 @@ bool wheel_press(wheel_t *w, button_t b, uint32_t ms, uint32_t now)
     if (p < 0 || w->phys[p] != BTN_NONE || w->queued[p] >= PRESS_QUEUE)
         return false;
     (void)now;
+    if (ms == 0)
+        ms = TAP_MS;
+    else if (ms < PRESS_MIN_MS)
+        ms = PRESS_MIN_MS;
+    else if (ms > PRESS_MAX_MS)
+        ms = PRESS_MAX_MS;
     w->queue[p][w->queued[p]].b = b;
-    w->queue[p][w->queued[p]].ms = ms ? ms : TAP_MS;
+    w->queue[p][w->queued[p]].ms = ms;
     w->queued[p]++;
     return true;
 }
