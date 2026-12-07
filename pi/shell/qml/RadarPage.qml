@@ -20,6 +20,7 @@ Rectangle {
     readonly property var r: glue.radar || ({})
     property string filter: "all"            // all | watched | wifi | ble
     property string picked: ""               // kind/mac
+    property bool showIgnored: false         // the list of ignored devices, to restore them
     Component.onCompleted: glue.radarWatch(true)
     Component.onDestruction: glue.radarWatch(false)
 
@@ -213,8 +214,54 @@ Rectangle {
                           + (r.show_cars ? " · " + (r.cars || 0) + " cars" : "") + (r.alerts === false ? " · alerts off" : "")
                     color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
                 }
+                Row {
+                    spacing: 6
+                    FordButton {                      // everything strong right now: the phones, dongle and SYNC in this car
+                        text: "Ignore all near"
+                        implicitWidth: 130; implicitHeight: 30
+                        visible: !page.showIgnored
+                        onClicked: glue.radarAction("ignore-near", "", "")
+                    }
+                    FordButton {
+                        text: page.showIgnored ? "Back to the list" : "Ignored (" + (r.ignored || []).length + ")"
+                        implicitWidth: 130; implicitHeight: 30
+                        enabled: page.showIgnored || (r.ignored || []).length > 0
+                        onClicked: page.showIgnored = !page.showIgnored
+                    }
+                    FordButton {
+                        text: "Restore all"
+                        implicitWidth: 100; implicitHeight: 30
+                        visible: page.showIgnored
+                        onClicked: { glue.radarAction("ignore-clear", "", ""); page.showIgnored = false }
+                    }
+                }
+                ListView {                            // the ignored ones, to restore
+                    visible: page.showIgnored
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 3
+                    model: r.ignored || []
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 34
+                        radius: 4
+                        color: Theme.panel
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6; anchors.rightMargin: 6
+                            spacing: 6
+                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                                   text: modelData.text + (modelData.name ? " · " + modelData.name : "") + "  " + modelData.mac
+                                   color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+                            FordButton { text: "Restore"; implicitWidth: 80; implicitHeight: 26
+                                         onClicked: glue.radarAction("unignore", "", modelData.mac) }
+                        }
+                    }
+                }
                 Rectangle {                           // details of the picked one
-                    visible: page.pickedDev !== null
+                    visible: page.pickedDev !== null && !page.showIgnored
                     Layout.fillWidth: true
                     implicitHeight: detail.implicitHeight + 12
                     radius: Theme.radius; color: Theme.panel
@@ -246,6 +293,12 @@ Rectangle {
                                 implicitWidth: 110; implicitHeight: 32
                                 onClicked: isLocked ? glue.radarAction("unlock", "", "")
                                                     : glue.radarAction("lock", detail.d.kind, detail.d.mac)
+                            }
+                            FordButton {
+                                text: "Ignore"
+                                visible: !page.watched(detail.d)        // a watch-list hit is never hidden
+                                implicitWidth: 90; implicitHeight: 32
+                                onClicked: { glue.radarAction("ignore", detail.d.kind, detail.d.mac); page.picked = "" }
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -297,6 +350,7 @@ Rectangle {
                 }
                 ListView {
                     id: deviceList
+                    visible: !page.showIgnored
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true

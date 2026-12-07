@@ -110,6 +110,60 @@ class Categories(unittest.TestCase):
             self.assertEqual(snap["devices"][0]["label"], "Leonardo")
 
 
+class Ignoring(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.r = Radar(OuiTable(None), rules(self.dir.name, [{"label": "Axon", "oui": "00:25:df"}]),
+                       lambda a: None)
+        self.saved = []
+        self.r.on_ignored_change = lambda: self.saved.append(1)
+        self.r.seen({"kind": "ble", "mac": "02:00:00:00:00:01", "rssi": -40, "name": "Kai's iPhone"}, 0)
+        self.r.seen({"kind": "client", "mac": "02:00:00:00:00:02", "rssi": -50}, 0)
+        self.r.seen({"kind": "client", "mac": "02:00:00:00:00:03", "rssi": -80}, 0)
+        self.r.seen({"kind": "ap", "mac": "00:25:df:00:00:04", "rssi": -45}, 0)          # watched
+
+    def macs(self):
+        return sorted(d["mac"][-2:] for d in self.r.snapshot(0)["devices"])
+
+    def test_ignore_one_by_address(self):
+        self.assertTrue(self.r.ignore("client", "02:00:00:00:00:02"))
+        self.assertEqual(self.macs(), ["01", "03", "04"])
+        self.assertEqual(self.saved, [1])
+
+    def test_a_name_survives_a_new_private_address(self):
+        self.r.ignore("ble", "02:00:00:00:00:01")
+        self.r.seen({"kind": "ble", "mac": "02:00:00:00:99:99", "rssi": -42, "name": "Kai's iPhone"}, 1)
+        self.assertNotIn("99", self.macs())          # the phone came back under another address
+
+    def test_watched_devices_are_never_ignored(self):
+        self.assertFalse(self.r.ignore("ap", "00:25:df:00:00:04"))
+        self.r.ignore_near()
+        self.assertIn("04", self.macs())
+
+    def test_ignore_near_takes_only_the_strong_ones(self):
+        self.assertEqual(self.r.ignore_near(), 2)    # -40 and -50, not -80 (the watched one stays)
+        self.assertEqual(self.macs(), ["03", "04"])
+
+    def test_restore_and_clear(self):
+        self.r.ignore_near()
+        snap = self.r.snapshot(0)
+        self.assertEqual(sorted(e["mac"][-2:] for e in snap["ignored"]), ["01", "02"])
+        self.assertTrue(self.r.unignore("02:00:00:00:00:02"))
+        self.assertEqual(self.macs(), ["02", "03", "04"])
+        self.r.clear_ignored()
+        self.assertEqual(self.macs(), ["01", "02", "03", "04"])
+
+    def test_the_list_round_trips(self):
+        self.r.ignore_near()
+        fresh = Radar(OuiTable(None), [], lambda a: None)
+        fresh.load_ignored(list(self.r.ignored.values()))
+        fresh.load_ignored(fresh.ignored.values() and list(fresh.ignored.values()))
+        self.assertEqual(sorted(fresh.ignored), sorted(self.r.ignored))
+        fresh.load_ignored("junk")
+        self.assertEqual(fresh.ignored, {})
+
+
 class Hunting(unittest.TestCase):
     def test_beam_side_and_behind(self):
         r = Radar(OuiTable(None), [], lambda a: None)

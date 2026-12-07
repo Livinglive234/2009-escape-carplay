@@ -62,6 +62,7 @@ DEFAULTS = {
     "radar_oui": "/opt/escapi/oui.tsv",
     "radar_watch": "/data/glue/watch.json",
     "radar_log": "/data/glue/radar-log.jsonl",   # sightings of rules with "log": true only
+    "radar_ignore": "/data/glue/radar-ignore.json",   # devices the radar leaves off its list
     "becm_config": "/data/glue/becm.json",   # the BECM's values (from FORScan captures)
     "hv_history": "/data/glue/hv-history.jsonl",
     "hv_fake": None,                      # sim: hv.json for the fake battery module
@@ -94,6 +95,7 @@ def sim_config(run_dir: str) -> dict:
             "hv_fake": os.path.join(run_dir, "hv.json"),
             "radar_nodes": [os.path.join(run_dir, "radar.sock"), os.path.join(run_dir, "radar-hunt.sock")],
             "radar_log": os.path.join(run_dir, "radar-log.jsonl"),
+            "radar_ignore": os.path.join(run_dir, "radar-ignore.json"),
             "radar_oui": os.path.join(os.path.dirname(__file__), "fakes", "oui-sample.tsv"),
             "radar_watch": os.path.join(os.path.dirname(__file__), "..", "..", "system", "radar", "watch.json"),
             "park_overlay": os.path.join(run_dir, "park-overlay.json"),
@@ -177,6 +179,8 @@ class Glue:
                            on_alert=lambda a: self.shell.notify("radar-alert", **a),
                            log_path=cfg["radar_log"])
         self.radar.alerts_on = self.brain.settings.radar_alerts
+        self.radar.load_ignored(load_json(cfg["radar_ignore"], []))
+        self.radar.on_ignored_change = lambda: save_json(cfg["radar_ignore"], list(self.radar.ignored.values()))
         self.radar_links: dict = {}            # path -> [JsonLink, role]
         self._radar_watching = False
         self.shell.on_radar = self._radar_msg
@@ -406,6 +410,14 @@ class Glue:
         elif action == "unlock":
             self.radar.lock = None
             self._radar_lock_send()
+        elif action == "ignore" and msg.get("mac"):
+            self.radar.ignore(str(msg.get("kind")), str(msg["mac"]))
+        elif action == "ignore-near":
+            log.info("radar: ignored %d nearby devices", self.radar.ignore_near())
+        elif action == "unignore" and msg.get("mac"):
+            self.radar.unignore(str(msg["mac"]))
+        elif action == "ignore-clear":
+            self.radar.clear_ignored()
 
     def _radar_lock_send(self) -> None:
         d = self.radar.devices.get(self.radar.lock) if self.radar.lock else None

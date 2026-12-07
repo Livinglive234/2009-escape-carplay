@@ -45,6 +45,7 @@ MIN_RSSI = -80              # dBm: weaker watched devices show on the radar, no 
 TREND_WINDOW = 20.0         # s of signal history for the trend
 GAIN = 10.0                 # dB: the directional antenna over the omni, in its beam (calibrate)
 DIR_FRESH = 5.0             # s: both readings must be this recent to compare them
+NEAR_RSSI = -55             # dBm: "ignore all near" takes everything at least this strong
 
 
 def mac_bytes(mac: str) -> Optional[bytes]:
@@ -205,6 +206,59 @@ class Radar:
         self.gain = GAIN
         self.lock: Optional[tuple] = None           # (kind, mac) being hunted
         self.stats: dict = {}
+        self.ignored: dict = {}                     # mac -> {"mac", "name", "text"}: left off the list
+        self.on_ignored_change: Optional[Callable[[], None]] = None   # to save the list
+
+    # --- ignored devices: the phones, dongle and SYNC in your own car ---
+    # An entry matches the device's address, or its name when it has one (private addresses
+    # rotate, names don't). Watched devices are never ignored.
+
+    def is_ignored(self, d: Device) -> bool:
+        if d.category == "watch" or (d.kind, d.mac) == self.lock:
+            return False
+        if d.mac in self.ignored:
+            return True
+        return bool(d.name) and any(e["name"] == d.name for e in self.ignored.values())
+
+    def _ignored_changed(self) -> None:
+        if self.on_ignored_change:
+            self.on_ignored_change()
+
+    def ignore(self, kind: str, mac: str) -> bool:
+        d = self.devices.get((kind, str(mac).lower()))
+        if d is None or d.category == "watch":
+            return False
+        self.ignored[d.mac] = {"mac": d.mac, "name": d.name,
+                               "text": d.vendor or d.name or ("Private address" if d.randomized else d.mac)}
+        self._ignored_changed()
+        return True
+
+    def ignore_near(self, threshold: float = NEAR_RSSI) -> int:
+        """Ignore everything heard at threshold dBm or stronger right now (what's in the car)."""
+        n = 0
+        for d in list(self.devices.values()):
+            if d.rssi >= threshold and d.category != "watch" and d.mac not in self.ignored:
+                n += self.ignore(d.kind, d.mac)
+        return n
+
+    def unignore(self, mac: str) -> bool:
+        if self.ignored.pop(str(mac).lower(), None) is None:
+            return False
+        self._ignored_changed()
+        return True
+
+    def clear_ignored(self) -> None:
+        if self.ignored:
+            self.ignored.clear()
+            self._ignored_changed()
+
+    def load_ignored(self, entries) -> None:
+        self.ignored = {}
+        for e in entries if isinstance(entries, list) else []:
+            if isinstance(e, dict) and mac_bytes(str(e.get("mac", ""))):
+                mac = str(e["mac"]).lower()
+                self.ignored[mac] = {"mac": mac, "name": str(e.get("name", ""))[:32],
+                                     "text": str(e.get("text", mac))[:40]}
 
     def seen_dir(self, msg: dict, now: float) -> Optional[Device]:
         """A sighting from the hunting node: only its directional signal is kept (a device the
@@ -264,10 +318,12 @@ class Radar:
             del self.devices[key]
 
     def snapshot(self, now: float) -> dict:
-        devs = sorted((d for d in self.devices.values() if self.show_cars or d.category != "car"),
+        devs = sorted((d for d in self.devices.values()
+                       if (self.show_cars or d.category != "car") and not self.is_ignored(d)),
                       key=lambda d: ((d.kind, d.mac) != self.lock, d.category != "watch", -d.rssi))
         return {"node": self.node_up, "alerts": self.alerts_on, "min_rssi": self.min_rssi,
                 "show_cars": self.show_cars,
+                "ignored": list(self.ignored.values()), "near_dbm": NEAR_RSSI,
                 "watched": sum(1 for d in devs if d.category == "watch"),
                 "cars": sum(1 for d in devs if d.category == "car"), "count": len(devs),
                 "devices": [dict(d.view(now), angle=d.angle(now, self.gain) if self.hunt_up else None)
