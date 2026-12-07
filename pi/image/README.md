@@ -7,7 +7,7 @@ Raspberry Pi OS Lite (64-bit) plus EscaPi. Two ways to get there; both use the s
 1. Flash Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager: user `escapi`, SSH on.
 2. On the Pi:
    ```
-   git clone https://github.com/Livinglive234/2009-escape-carplay.git ~/escapi && cd ~/escapi
+   git clone https://github.com/Livinglive234/escapi.git ~/escapi && cd ~/escapi
    sudo apt install $(grep -v '^#' pi/image/packages.txt)
    sudo pi/image/install.sh /
    sudo pi/image/build-components.sh

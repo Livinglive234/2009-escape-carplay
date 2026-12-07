@@ -1,6 +1,6 @@
 # pi-gen config for the EscaPi image. Use with RPi-Distro/pi-gen (arm64 branch):
 #   cp -r pi/image/pi-gen/stage-escapi <pi-gen>/ ; cp pi/image/pi-gen/config <pi-gen>/config
-#   ESCAPI_REPO=/path/to/2009-escape-carplay FIRST_USER_PASS=... ./build-docker.sh
+#   ESCAPI_REPO=/path/to/escapi FIRST_USER_PASS=... ./build-docker.sh
 # The password comes from the environment, never from this file.
 IMG_NAME=escapi
 RELEASE=bookworm
