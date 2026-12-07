@@ -49,6 +49,7 @@ class Fakes:
         self.source = "fm"
         self.volume = 10                       # the radio's volume (0-30)
         self.doors: set = set()
+        self.speed = 0.0                       # mph, re-sent every second like the OBD poller
         self.dtcs: list = []              # the fake car's trouble codes
         self.mil = False
         self.away: set = set()                 # paired phones out of range
@@ -76,7 +77,13 @@ class Fakes:
         os.mkfifo(os.path.join(self.dir, "keys"))
         print(f"fakes listening in {self.dir}\n{HELP}")
         async with io, fcp, gw, radar:
-            await asyncio.gather(self._keys(), self._stdin(), self._radar_lines())
+            await asyncio.gather(self._keys(), self._stdin(), self._radar_lines(), self._speed())
+
+    async def _speed(self) -> None:
+        """The car's speed every second (glue treats a stale speed as moving)."""
+        while True:
+            await asyncio.sleep(1.0)
+            self._send(self.io_clients, {"t": "car", "speed_mph": self.speed})
 
     async def _radar_client(self, r, w) -> None:
         self.radar_clients.append(w)
@@ -299,7 +306,8 @@ class Fakes:
             case ["pedal", pct]:
                 io(t="car", gauges={"pedal_pct": float(pct)})
             case ["speed", mph]:
-                io(t="car", speed_mph=float(mph))
+                self.speed = float(mph)
+                io(t="car", speed_mph=self.speed)
             case ["tpms", *psi] if len(psi) == 4:
                 io(t="car", tpms={w: {"psi": float(p)} for w, p in zip(("fl", "fr", "rl", "rr"), psi)})
             case ["dtc", "none"]:

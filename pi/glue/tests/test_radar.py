@@ -110,6 +110,22 @@ class Categories(unittest.TestCase):
             self.assertEqual(snap["devices"][0]["label"], "Leonardo")
 
 
+    def test_log_is_capped(self):
+        import glue.radar as radar_mod
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "oui.tsv")
+            with open(p, "w") as f:
+                f.write("781305A\tLeonardo SpA\n")
+            log = os.path.join(d, "log.jsonl")
+            with open(log, "w") as f:
+                f.write("x" * radar_mod.LOG_MAX_BYTES)
+            r = Radar(OuiTable(p), rules(d, [{"label": "Leonardo", "vendor": "Leonardo", "log": True}]),
+                      lambda a: None, log_path=log)
+            r.seen({"kind": "client", "mac": "78:13:05:a1:22:33", "rssi": -60}, 0)
+            self.assertTrue(os.path.exists(log + ".1"))
+            self.assertLess(os.path.getsize(log), 1000)
+
+
 class Ignoring(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

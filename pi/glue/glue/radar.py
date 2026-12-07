@@ -39,6 +39,8 @@ from typing import Callable, Optional
 
 log = logging.getLogger(__name__)
 
+LOG_MAX_BYTES = 1_000_000      # the radar log on /data: this much, plus one older file
+
 EXPIRE = 180.0              # s without a sighting before a device leaves the list
 COOLDOWN = 600.0            # s between alerts for the same device
 MIN_RSSI = -80              # dBm: weaker watched devices show on the radar, no alert
@@ -340,6 +342,9 @@ class Radar:
             return
         try:
             os.makedirs(os.path.dirname(self.log_path) or ".", exist_ok=True)
+            # Capped: past LOG_MAX_BYTES the log becomes <log>.1 (replacing the older one).
+            if os.path.exists(self.log_path) and os.path.getsize(self.log_path) >= LOG_MAX_BYTES:
+                os.replace(self.log_path, self.log_path + ".1")
             with open(self.log_path, "a") as f:
                 f.write(json.dumps({"t": int(time.time()), "label": d.label, "kind": d.kind,
                                     "mac": d.mac, "vendor": d.vendor, "name": d.name,

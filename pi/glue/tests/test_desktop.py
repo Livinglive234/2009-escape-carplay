@@ -7,7 +7,7 @@ import unittest
 from glue.desktop import Passcode, valid_code, MAX_TRIES
 from glue.state import (
     Brain, PiReady, ShellButton, CarSpeed, CarReverse, AudioEvent, DesktopUnlocked, DesktopEnded,
-    StartDesktop, StopDesktop, Focus, ShowPage, PI, HOME, CARPLAY, DESKTOP, DESKTOP_LOCK, WIFI,
+    StartDesktop, StopDesktop, Tick, Focus, ShowPage, PI, HOME, CARPLAY, DESKTOP, DESKTOP_LOCK, WIFI,
 )
 from glue.wifi import FakeNm, Wifi, in_range, parse_saved, parse_scan, split_terse
 
@@ -15,6 +15,7 @@ from glue.wifi import FakeNm, Wifi, in_range, parse_saved, parse_scan, split_ter
 def on_home() -> Brain:
     b = Brain()
     b.handle(PiReady())
+    b.handle(CarSpeed(0))                      # a fresh reading: parked
     b.handle(ShellButton("home"))
     assert (b.display, b.page) == (PI, HOME)
     return b
@@ -28,6 +29,30 @@ def unlocked() -> tuple:
 
 
 class DesktopRules(unittest.TestCase):
+    def test_no_speed_reading_means_no_desktop(self):
+        b = Brain()
+        b.handle(PiReady())
+        b.handle(ShellButton("home"))
+        b.handle(ShellButton("desktop"))
+        self.assertEqual(b.page, HOME)
+
+    def test_stale_speed_logs_out(self):
+        b, _ = unlocked()
+        self.assertTrue(b.desktop)
+        b.handle(Tick(now=3.0))
+        self.assertTrue(b.desktop)                 # 3 s old: still fresh
+        out = b.handle(Tick(now=6.0))
+        self.assertFalse(b.desktop)                # no reading for 6 s: treated as moving
+        self.assertIn(StopDesktop(), out)
+        self.assertEqual(b.page, HOME)
+
+    def test_fresh_readings_keep_it_open(self):
+        b, _ = unlocked()
+        for t in range(1, 30):
+            b.handle(Tick(now=float(t)))
+            b.handle(CarSpeed(0))
+        self.assertTrue(b.desktop)
+
     def test_opens_passcode_page_when_parked(self):
         b = on_home()
         b.handle(ShellButton("desktop"))
@@ -36,6 +61,7 @@ class DesktopRules(unittest.TestCase):
     def test_opens_from_the_factory_state_too(self):
         b = Brain()
         b.handle(PiReady())
+        b.handle(CarSpeed(0))
         self.assertNotEqual(b.display, PI)
         b.handle(ShellButton("desktop"))
         self.assertEqual((b.display, b.page), (PI, DESKTOP_LOCK))

@@ -52,10 +52,11 @@ class Vehicle:
                 self.doors = doors
                 events.append(state.CarDoors(doors))
         if isinstance(data.get("speed_mph"), (int, float)):
+            # Every reading, changed or not: the state machine needs fresh readings to know the
+            # car is still parked (a stale speed counts as moving).
             mph = round(float(data["speed_mph"]), 1)
-            if mph != self.speed_mph:
-                self.speed_mph = mph
-                events.append(state.CarSpeed(mph))
+            self.speed_mph = mph
+            events.append(state.CarSpeed(mph))
         if isinstance(data.get("tpms"), dict):
             for wheel, v in data["tpms"].items():
                 if wheel in WHEELS and isinstance(v, dict):

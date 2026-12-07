@@ -52,6 +52,11 @@ PIDS = (
     Pid("hybrid_soc_pct", 0x01, 0x5B, 1, lambda d: d[0] * 100 / 255, every=5),
 )
 
+# A PID that keeps not answering is skipped for the rest of the drive (retried at the next key-on,
+# or after a pause for another tester). Speed is never skipped: the desktop's parked check needs it.
+MISSES_TO_SKIP = 5
+NEVER_SKIP = frozenset({"speed_mph"})
+
 INIT = ("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP6", "ATAT1")
 
 
@@ -94,6 +99,7 @@ class ObdPoller:
         self.path, self.on_values, self.enabled = path, on_values, enabled
         self.on_codes, self.on_result = on_codes, on_result
         self.unsupported: set[str] = set()
+        self.misses: dict[str, int] = {}
         self.jobs: list = []
         self.codes_at = -CODES_EVERY
 
@@ -104,13 +110,9 @@ class ObdPoller:
         self.jobs.append(("clear", code))
 
     def ask(self, req_id: int, resp_id: int, payload: bytes) -> "asyncio.Future":
-        """Any diagnostic request to any module (e.g. Ford mode 22 to the BECM): a future for
-        the reply's payload, or None (no answer, the car off, or another tester on the port)."""
+        """Requests to other modules go through the CAN adapter only (ObdCan.ask): None here."""
         fut = asyncio.get_running_loop().create_future()
-        if not self.iface:
-            fut.set_result(None)
-        else:
-            self.jobs.append(("ask", req_id, resp_id, payload, fut))
+        fut.set_result(None)
         return fut
 
     @property
@@ -128,11 +130,6 @@ class ObdPoller:
             mil = mil_from_pid01(elm_payload(await self._ask(fd, "0101")))
             if self.on_codes:
                 self.on_codes({"dtcs": dtcs, "mil": bool(mil)})
-        elif job[0] == "ask":
-            _, req_id, resp_id, payload, fut = job
-            reply = await self._request(sock, loop, fmt, payload, req_id=req_id, resp_id=resp_id)
-            if not fut.done():
-                fut.set_result(reply)
         elif job[0] == "clear":
             code = job[1]
             reply = elm_payload(await self._ask(fd, clear_request(code).hex().upper(), timeout=3.0))
@@ -165,8 +162,12 @@ class ObdPoller:
             log.info("obd adapter ready on %s", self.path)
             loop = asyncio.get_running_loop()
             n = 0
+            self.unsupported.clear()
+            self.misses.clear()
             while True:
                 if not self.enabled():
+                    self.unsupported.clear()        # retried at the next key-on
+                    self.misses.clear()
                     await asyncio.sleep(1)
                     continue
                 if self.on_codes and loop.time() - self.codes_at >= CODES_EVERY:
@@ -179,9 +180,9 @@ class ObdPoller:
                     reply = await self._ask(fd, f"{pid.mode:02X}{pid.pid:02X}")
                     value = parse(pid, reply)
                     if value is None and "NO DATA" in reply:
-                        self.unsupported.add(pid.name)
-                        log.info("obd: %s not supported", pid.name)
+                        note_miss(self, pid.name)
                     elif value is not None:
+                        self.misses[pid.name] = 0
                         self.on_values({pid.name: value})
                     await asyncio.sleep(1 / self.MAX_RATE)
                 n += 1
@@ -203,6 +204,14 @@ class ObdPoller:
                 raise asyncio.TimeoutError(f"no answer to {cmd}")
             buf += chunk
         return buf.decode(errors="replace").replace(">", "").strip()
+
+
+def note_miss(poller, name: str) -> None:
+    """A PID didn't answer: skip it for this drive after MISSES_TO_SKIP in a row."""
+    poller.misses[name] = poller.misses.get(name, 0) + 1
+    if poller.misses[name] >= MISSES_TO_SKIP and name not in NEVER_SKIP:
+        poller.unsupported.add(name)
+        log.info("obd: %s not answering, skipped until the next key-on", name)
 
 
 # --- trouble codes ---------------------------------------------------------------------------
@@ -293,6 +302,16 @@ class ObdCan:
     def clear(self, code: Optional[str]) -> None:
         self.jobs.append(("clear", code))
 
+    def ask(self, req_id: int, resp_id: int, payload: bytes) -> "asyncio.Future":
+        """Any diagnostic request to any module (e.g. Ford mode 22 to the BECM): a future for
+        the reply's payload, or None (no answer, the car off, or another tester on the port)."""
+        fut = asyncio.get_running_loop().create_future()
+        if not self.iface:
+            fut.set_result(None)
+        else:
+            self.jobs.append(("ask", req_id, resp_id, payload, fut))
+        return fut
+
     async def run(self) -> None:
         if not self.iface:
             return
@@ -320,8 +339,14 @@ class ObdCan:
         import struct
         fmt = "=IB3x8s"
         n = 0
+        was_live = False
         while True:
-            if not self.enabled() or loop.time() < self.quiet_until:
+            live = self.enabled() and loop.time() >= self.quiet_until
+            if live and not was_live:
+                self.unsupported.clear()            # a new key cycle, or a pause just ended
+                self.misses.clear()
+            was_live = live
+            if not live:
                 for job in [j for j in self.jobs if j[0] == "ask"]:   # nobody waits on a paused port
                     self.jobs.remove(job)
                     if not job[4].done():
@@ -341,10 +366,7 @@ class ObdCan:
                 await loop.sock_sendall(sock, struct.pack(fmt, PCM_REQ, 8, req))
                 value = await self._drain(sock, loop, self.REPLY_TIMEOUT, fmt, pid)
                 if value is None:
-                    self.misses[pid.name] = self.misses.get(pid.name, 0) + 1
-                    if self.misses[pid.name] >= 5:
-                        self.unsupported.add(pid.name)
-                        log.info("obd: %s not answered, dropping it", pid.name)
+                    note_miss(self, pid.name)
                 else:
                     self.misses[pid.name] = 0
                     self.on_values({pid.name: value})
@@ -365,6 +387,11 @@ class ObdCan:
             mil = mil_from_pid01(await self._request(sock, loop, fmt, bytes([0x01, 0x01])) or b"")
             if self.on_codes:
                 self.on_codes({"dtcs": dtcs, "mil": bool(mil)})
+        elif job[0] == "ask":
+            _, req_id, resp_id, payload, fut = job
+            reply = await self._request(sock, loop, fmt, payload, req_id=req_id, resp_id=resp_id)
+            if not fut.done():
+                fut.set_result(reply)
         elif job[0] == "clear":
             code = job[1]
             reply = await self._request(sock, loop, fmt, clear_request(code))

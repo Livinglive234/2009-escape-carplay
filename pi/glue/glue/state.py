@@ -40,6 +40,7 @@ DESKTOP_LOCK = "desktop-lock"  # the desktop's passcode (set on first use)
 DESKTOP = "desktop"            # the desktop session has the screen (the shell shows a stand-in)
 PAGES = (CARPLAY, HOME, MUSIC, PHONES, SETTINGS, PAIRING, GAUGES, CAR, CODES, WIFI, HV_BATTERY, RADAR)
 PARKED_MPH = 1.0                       # the desktop opens below it and logs out above it
+SPEED_FRESH_S = 5.0                    # a speed reading older than this counts as moving
 
 # Doors (MS-CAN names, once decoded): fl fr rl rr liftgate glass hood
 FRONT_DOORS = frozenset({"fl", "fr"})
@@ -274,6 +275,8 @@ class Brain:
 
     doors_open: frozenset = frozenset()
     speed_mph: float = 0.0
+    speed_at: Optional[float] = None            # clock of the last speed reading (None: never)
+    clock: float = 0.0                          # the last Tick's time
     door_warning: bool = False
     door_warning_from: Optional[str] = None     # page to go back to
     door_warning_dismissed: bool = False
@@ -457,7 +460,7 @@ class Brain:
         elif ev.name == "desktop":
             # Parked only; the passcode page first (it sets the passcode the first time). Like the
             # other pages it takes the Pi screen itself (the sim's shell shows Home before that).
-            if self.speed_mph < PARKED_MPH and not self.reversing:
+            if self._parked():
                 self._show(PI, out, DESKTOP_LOCK)
         elif ev.name == "leave-desktop-lock":
             if self.display == PI and self.page == DESKTOP_LOCK:
@@ -627,10 +630,8 @@ class Brain:
     def _on_CarSpeed(self, ev, out):
         was_moving = self.speed_mph > MOVING_MPH
         self.speed_mph = ev.mph
-        if self.desktop and ev.mph >= PARKED_MPH:
-            self._end_desktop(out)              # moving: log out now, back to the shell
-        elif self.page == DESKTOP_LOCK and ev.mph >= PARKED_MPH and self.display == PI:
-            self._show(PI, out, HOME)
+        self.speed_at = self.clock
+        self._check_parked(out)
         if ev.mph < 1.0:
             self.door_warning_dismissed = False     # stopped: warn again on moving off
         if (self.speed_mph > MOVING_MPH) != was_moving:
@@ -658,8 +659,8 @@ class Brain:
     # -- the desktop (plan §3) --
 
     def _on_DesktopUnlocked(self, ev, out):
-        if self.display == PI and self.page == DESKTOP_LOCK and self.speed_mph < PARKED_MPH \
-                and not self.reversing and not self.desktop:
+        if self.display == PI and self.page == DESKTOP_LOCK and self._parked() \
+                and not self.desktop:
             self.desktop = True
             out.append(StartDesktop())
             self._show(PI, out, DESKTOP)
@@ -686,7 +687,23 @@ class Brain:
             self.power = SHUTTING_DOWN
             out.append(Shutdown())
 
+    def _parked(self) -> bool:
+        """Parked, for the desktop: a fresh speed reading under 1 mph and not in reverse. No
+        reading, or a stale one (OBD off, paused for another tester, PID lost), counts as moving."""
+        return (self.speed_at is not None and self.clock - self.speed_at <= SPEED_FRESH_S
+                and self.speed_mph < PARKED_MPH and not self.reversing)
+
+    def _check_parked(self, out):
+        if self._parked():
+            return
+        if self.desktop:
+            self._end_desktop(out)              # moving (or no speed): log out, back to the shell
+        elif self.page == DESKTOP_LOCK and self.display == PI:
+            self._show(PI, out, HOME)
+
     def _on_Tick(self, ev, out):
+        self.clock = ev.now
+        self._check_parked(out)
         if (self.early_deadline is not None and ev.now >= self.early_deadline
                 and self.display == OVERLAY and not self.sync_screen):
             self._show(FACTORY, out)

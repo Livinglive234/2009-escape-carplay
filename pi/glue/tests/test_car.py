@@ -38,7 +38,8 @@ class VehicleUpdates(unittest.TestCase):
         v = Vehicle()
         ev = v.update({"doors": ["fl", "bogus"], "speed_mph": 12.04})
         self.assertEqual(ev, [state.CarDoors(frozenset({"fl"})), state.CarSpeed(12.0)])
-        self.assertEqual(v.update({"doors": ["fl"], "speed_mph": 12.0}), [])
+        # the same speed again is still an event: it keeps the reading fresh
+        self.assertEqual(v.update({"doors": ["fl"], "speed_mph": 12.0}), [state.CarSpeed(12.0)])
         v.update({"tpms": {"fl": {"psi": 32.5, "x": 1}, "zz": {"psi": 1}}, "locked": True,
                   "gauges": {"rpm": 900}})
         snap = v.snapshot()

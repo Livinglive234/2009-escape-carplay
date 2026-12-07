@@ -560,7 +560,7 @@ class Glue:
             cmds = self.brain.handle(ev)
             if isinstance(ev, state.PhoneDisconnected):
                 self.ipod.phone_gone()
-            if not isinstance(ev, state.Tick) or cmds:
+            if not isinstance(ev, (state.Tick, state.CarSpeed)) or cmds:
                 log.info("%s %s", type(ev).__name__, _fields(ev))
             for cmd in cmds:
                 self.do(cmd)
