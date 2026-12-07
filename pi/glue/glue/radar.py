@@ -44,7 +44,10 @@ COOLDOWN = 600.0            # s between alerts for the same device
 MIN_RSSI = -80              # dBm: weaker watched devices show on the radar, no alert
 TREND_WINDOW = 20.0         # s of signal history for the trend
 GAIN = 10.0                 # dB: the directional antenna over the omni, in its beam (calibrate)
-DIR_FRESH = 5.0             # s: both readings must be this recent to compare them
+DIR_FRESH = 5.0             # s: the directional reading must be this recent (it's what moves)
+MAIN_FRESH = 30.0           # s: the omni reading is only a baseline, so it may be older (the
+                            # main node misses devices now and then, and while the hunting node
+                            # is locked onto one channel it keeps hearing the device anyway)
 NEAR_RSSI = -55             # dBm: "ignore all near" takes everything at least this strong
 
 
@@ -173,7 +176,7 @@ class Device:
     def angle(self, now: float, gain: float) -> Optional[float]:
         """Where it is relative to the hunting antenna, 0 (in the beam) to 180 (behind), from
         how much louder the directional antenna hears it than the omni; None without both."""
-        if self.dir_rssi is None or now - self.dir_last > DIR_FRESH or now - self.main_last > DIR_FRESH:
+        if self.dir_rssi is None or now - self.dir_last > DIR_FRESH or now - self.main_last > MAIN_FRESH:
             return None
         diff = self.dir_rssi - self.rssi
         # diff >= gain - 2: in the beam; diff <= -6: behind; in between, along the sides

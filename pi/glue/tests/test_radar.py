@@ -197,3 +197,17 @@ class Hunting(unittest.TestCase):
         snap = r.snapshot(0)
         self.assertEqual(snap["devices"][0]["mac"], "00:00:00:00:00:02")
         self.assertEqual(snap["hunt"]["lock"]["mac"], "00:00:00:00:00:02")
+
+
+class HuntBaseline(unittest.TestCase):
+    def test_older_omni_baseline_still_gives_an_angle(self):
+        r = Radar(OuiTable(None), [], lambda a: None)
+        r.hunt_up = True
+        r.seen({"kind": "ap", "mac": "00:00:00:00:00:01", "rssi": -70}, 0)       # main heard it once
+        for t in range(1, 25):                                                     # then only the hunt node
+            r.seen_dir({"kind": "ap", "mac": "00:00:00:00:00:01", "rssi": -60}, t)
+        d = r.snapshot(24)["devices"][0]
+        self.assertIsNotNone(d["angle"])                                            # 24 s old baseline: fine
+        self.assertLessEqual(d["angle"], 20)
+        r.seen_dir({"kind": "ap", "mac": "00:00:00:00:00:01", "rssi": -60}, 40)
+        self.assertIsNone(r.snapshot(40)["devices"][0]["angle"])                   # 40 s: too old
