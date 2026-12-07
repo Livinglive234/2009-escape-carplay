@@ -170,7 +170,14 @@ theme from them. FastCarPlay's idle screen can match too (`src/resource/backgrou
 Connect / Disconnect and Forget, signal and the Pi's IP. **EscaPi never joins Wi-Fi on its
 own:** glue keeps every saved Wi-Fi connection at `connection.autoconnect no` in
 NetworkManager (at start, on every refresh, every minute and when the desktop logs out, so a
-network added from the desktop is caught too). New networks are added from the desktop
+network added from the desktop is caught too). **Quiet by default:** the Pi's Wi-Fi radio is **off** unless you press Scan (on this page, or
+the desktop's Wi-Fi button), are joining, or are connected, so NetworkManager never sends probe
+requests on its own (it scans in the background whenever the radio is on and unconnected).
+After a Scan the radio stays on 90 s for picking a network, then goes off; leaving a network
+turns it off; it's off at every boot (`NetworkManager.state` in the read-only image). Scans
+use a random MAC. Opening the page shows the last scan's results without scanning. The
+**Pi's Bluetooth is off** too (blocked at boot, BlueZ not started; the CarPlay dongle has its
+own). New networks are added from the desktop
 (`nmtui`, or the panel's Wi-Fi button). The Pi's Wi-Fi radio is separate from the CarPlay
 dongle's, so this never touches CarPlay.
 

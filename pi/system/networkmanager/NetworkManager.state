@@ -1,0 +1,6 @@
+# The root is read-only (overlay), so this is the state at every boot: Wi-Fi radio off
+# (glue turns it on only for Scan / a join), WWAN off. Networking itself stays on (can0, wired).
+[main]
+NetworkingEnabled=true
+WirelessEnabled=false
+WWANEnabled=false

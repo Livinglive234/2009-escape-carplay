@@ -7,7 +7,8 @@ Rectangle {
     color: Theme.background
     readonly property var w: glue.wifi || ({})
     readonly property var nets: w.networks || []
-    Component.onCompleted: glue.wifiAction("scan")
+    // opening the page doesn't scan: the radio stays quiet until Scan (plan §3)
+    Component.onCompleted: glue.wifiAction("list")
 
     ColumnLayout {
         anchors.fill: parent
@@ -32,6 +33,9 @@ Rectangle {
             Layout.fillWidth: true
             text: w.error ? w.error
                   : w.ip ? "Connected · " + w.ip
+                  : !w.radio ? (w.scanned_ago !== null && w.scanned_ago !== undefined
+                               ? "Wi-Fi radio off · last scan " + Math.round(w.scanned_ago / 60) + " min ago · Scan to look again"
+                               : "Wi-Fi radio off · press Scan to look for saved networks")
                   : "Saved networks in range. EscaPi never joins Wi-Fi on its own."
             color: w.error ? "#ffb020" : Theme.textDim
             elide: Text.ElideRight

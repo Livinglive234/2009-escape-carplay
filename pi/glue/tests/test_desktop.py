@@ -165,14 +165,46 @@ class WifiAutoconnect(unittest.TestCase):
                            "range": {"Home": 60}, "active": None}, f)
             sent = []
             w = Wifi(FakeNm(path), lambda **f: sent.append(f))
-            asyncio.run(w.refresh(rescan=False))
-            with open(path) as f:
-                self.assertFalse(any(c["autoconnect"] for c in json.load(f)["saved"]))
-            self.assertEqual([n["ssid"] for n in sent[-1]["networks"]], ["Home"])   # in range only
-            asyncio.run(w.action({"action": "connect", "uuid": "u1"}))
-            self.assertTrue(sent[-1]["networks"][0]["active"])
-            asyncio.run(w.action({"action": "connect", "uuid": "u2"}))
-            self.assertTrue(sent[-1]["error"])                                   # not in range
+            radio = lambda: json.load(open(path)).get("radio", False)
+
+            async def go():
+                await w.action({"action": "list"})        # page opened: no scan, radio stays off
+                self.assertFalse(radio())
+                self.assertEqual(sent[-1]["networks"], [])
+                with open(path) as f:
+                    self.assertFalse(any(c["autoconnect"] for c in json.load(f)["saved"]))
+                await w.action({"action": "scan"})        # Scan: radio on, then the list
+                self.assertTrue(radio())
+                self.assertEqual([n["ssid"] for n in sent[-1]["networks"]], ["Home"])   # in range only
+                await w.action({"action": "connect", "uuid": "u1"})
+                self.assertTrue(sent[-1]["networks"][0]["active"])
+                await w.action({"action": "connect", "uuid": "u2"})
+                self.assertTrue(sent[-1]["error"])                                   # not in range
+                await w.action({"action": "disconnect", "uuid": "u1"})
+                self.assertFalse(radio())                 # left the network: quiet again
+                self.assertEqual([n["ssid"] for n in sent[-1]["networks"]], ["Home"])  # last scan kept
+
+            asyncio.run(go())
+
+    def test_radio_goes_off_after_a_scan_nobody_uses(self):
+        import glue.wifi as wifi
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "wifi.json")
+            with open(path, "w") as f:
+                json.dump({"saved": [], "range": {"Home": 60}, "active": None}, f)
+            w = Wifi(FakeNm(path), lambda **f: None)
+
+            async def go():
+                old, wifi.RADIO_HOLD = wifi.RADIO_HOLD, 0.0
+                try:
+                    await w.action({"action": "scan"})
+                    self.assertTrue(json.load(open(path))["radio"])
+                    await w._maybe_off()
+                    self.assertFalse(json.load(open(path))["radio"])
+                finally:
+                    wifi.RADIO_HOLD = old
+
+            asyncio.run(go())
 
 
 if __name__ == "__main__":

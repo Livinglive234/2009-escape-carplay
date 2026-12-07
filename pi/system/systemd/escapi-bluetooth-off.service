@@ -1,0 +1,15 @@
+# The Pi's own Bluetooth off by default (plan §3): blocked at boot, and BlueZ not started.
+# The CarPlay dongle has its own Bluetooth. To use the Pi's (a keyboard, say):
+#   sudo rfkill unblock bluetooth && sudo systemctl start bluetooth
+[Unit]
+Description=EscaPi: the Pi's Bluetooth off at boot
+DefaultDependencies=no
+Before=bluetooth.service
+After=systemd-rfkill.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/rfkill block bluetooth
+
+[Install]
+WantedBy=multi-user.target

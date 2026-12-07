@@ -49,6 +49,19 @@ for f in rc.xml menu.xml autostart waybar.jsonc waybar.css kdeglobals themerc-ov
          tabby-config.yaml kwalletrc mimeapps.list environment gtk-settings.ini; do
     inst "$SYS/desktop/$f" "/etc/escapi/desktop/$f"
 done
+# Quiet radios (plan §3): the Pi's Wi-Fi radio off at every boot (glue turns it on only for
+# Scan or a join), random MAC for scans; the Pi's Bluetooth off, BlueZ not started
+inst "$SYS/networkmanager/90-escapi-quiet.conf" /etc/NetworkManager/conf.d/90-escapi-quiet.conf
+inst "$SYS/networkmanager/NetworkManager.state" /var/lib/NetworkManager/NetworkManager.state
+inst "$SYS/bin/escapi-wifi-setup" /usr/local/bin/escapi-wifi-setup 755
+inst "$SYS/systemd/escapi-bluetooth-off.service" /etc/systemd/system/escapi-bluetooth-off.service
+if [ -d "$ROOT/etc/systemd/system" ]; then
+    mkdir -p "$ROOT/etc/systemd/system/multi-user.target.wants"
+    ln -sf /etc/systemd/system/escapi-bluetooth-off.service \
+        "$ROOT/etc/systemd/system/multi-user.target.wants/escapi-bluetooth-off.service"
+    rm -f "$ROOT/etc/systemd/system/bluetooth.target.wants/bluetooth.service" \
+          "$ROOT/etc/systemd/system/dbus-org.bluez.service"     # BlueZ off until wanted
+fi
 # wireless radar (plan §3): the watch list, copied once to /data (edited there)
 inst "$SYS/radar/watch.json" /etc/escapi/radar/watch.json
 # Firefox's first run: no welcome or terms screen, no telemetry, studies or default-browser

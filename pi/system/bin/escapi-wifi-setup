@@ -1,0 +1,11 @@
+#!/bin/sh
+# The desktop's Wi-Fi button (plan §3): the Pi's Wi-Fi radio is off unless asked for, so turn
+# it on for nmtui (adding or joining a network), and off again afterwards unless a network is
+# joined. glue turns autoconnect off for anything added here.
+nmcli radio wifi on
+sleep 1
+nmtui
+if ! nmcli -t -f TYPE,STATE device | grep -q '^wifi:connected'; then
+    nmcli radio wifi off
+    echo "Wi-Fi radio off again (nothing joined)."
+fi

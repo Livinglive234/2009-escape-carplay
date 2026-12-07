@@ -7,7 +7,7 @@
     <item label="Radio programmer (CHIRP)"><action name="Execute" command="env GTK_THEME=Breeze chirp" /></item>
     <item label="Browser"><action name="Execute" command="firefox" /></item>
     <item label="Files"><action name="Execute" command="dolphin" /></item>
-    <item label="Wi-Fi networks"><action name="Execute" command="foot nmtui" /></item>
+    <item label="Wi-Fi networks"><action name="Execute" command="foot escapi-wifi-setup" /></item>
     <item label="Passwords (KWallet)"><action name="Execute" command="kwalletmanager5" /></item>
     <separator />
     <item label="Log out (back to EscaPi)"><action name="Exit" /></item>
