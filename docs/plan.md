@@ -365,7 +365,22 @@ Jobs:
 
 ### The panel interface decides the hardware
 
-The panel's part number, interface and timing are still unknown (read them at the teardown).
+**Found at the teardown (2026-12-09):**
+- **Display board:** Xanavi NA6W-4200 "LCV6F-8 P.W.B", P#JAZ2248. Side A: a Toshiba
+  **TC90A96BFG** (display / video controller; no public datasheet found), **CN804** (the
+  panel's wide flex), **CN806** (board-to-board, likely video and power from the main board),
+  a CCFL inverter transformer, the power supply. Side B: the two knob encoders (SW101 and the
+  other, 5-pin) and little else.
+- **Panel:** **Toshiba Matsushita Display LTA065B1D1F** (Ford/Xanavi label NEL75-AB1D11BA),
+  6.5", CCFL backlit. No datasheet found yet for this exact part; its siblings are
+  LTA065B0D1F (640x480) and **LTA065B1D3F (800x480)**, so **800x480 is likely**. Its main flex
+  has roughly 50-60 fine-pitch traces, which points to **parallel RGB (TTL)** rather than LVDS
+  (to confirm by counting CN804's pins and reading the datasheet).
+- **Two small flexes on the panel:** a **4-trace** one (likely the **4-wire resistive touch**,
+  printed "081 0S0") and an **8-trace** one (purpose to confirm: backlight lamp, sensor or touch).
+- Next: the LTA065B1D1F (or B1D3F) datasheet for pinout and timing; CN804's pin count; which
+  connector the 4-trace flex goes to (CN001/CN002/the right-hand flex).
+
 They decide the capture chain, the mux and how the Pi drives the panel:
 
 | Panel interface | Mux | Pi output to the panel | Factory video to HDMI (for capture) |
