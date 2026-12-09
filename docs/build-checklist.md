@@ -68,16 +68,25 @@ measurement with the radio running happens **in the car**, never on the bench:
 
 Unpowered (bench):
 - [x] Radio part number: 9L8T-18K931-BC / NA6W-4202BF.
-- [ ] Photograph the unit, rear connectors, every board and every ribbon cable.
-- [ ] LCD panel part number and datasheet: interface, resolution, timing, color depth.
-- [ ] Path from the main board to the panel (direct, or through a driver board).
-- [ ] Touch lines and connector; touch type.
+- [ ] Photograph the unit, rear connectors, every board and every ribbon cable. (Display board
+      both sides and the panel done 2026-12-09; main board still to do.)
+- [x] LCD panel part number: **LTA065B1D1F** (Toshiba Matsushita), 800x480 parallel RGB666,
+      60 Hz, from its documented siblings (plan §5). No public datasheet: ask a distributor
+      for the PDF.
+- [ ] Panel pin map: continuity from CN804's pins to the TC90A96BFG (and to the supply parts),
+      to find the RGB, clock, sync, DE and supply pins.
+- [x] Path from the main board to the panel: through the display board (Xanavi NA6W-4200:
+      CN806 from the main board, the TC90A96BFG, CN804 to the panel).
+- [x] Touch type: 4-wire resistive, 4-trace flex (plan §5).
+- [ ] Touch connector on the board (which of CN001 / CN002 / the right-hand flex), and the
+      8-trace flex's connector and purpose.
 - [ ] Free space near the disc drive.
 
 Powered (in the car):
 - [ ] Touch drive voltage.
 - [ ] Factory touch controller's drive phases (logic analyzer, ideally a scope).
-- [ ] Panel video signals and timing.
+- [ ] Panel video signals and timing: DCLK frequency, HSYNC/VSYNC/DE polarity and porches on
+      CN804 (scope or logic analyzer), to set the Pi's DPI timing to match.
 - [ ] 3.3V/5V rails (for powering the mux and touch switch from the radio side); heat after a
       long run.
 - [ ] GPS antenna bias voltage (plan §3).

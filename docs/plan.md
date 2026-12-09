@@ -371,15 +371,32 @@ Jobs:
   panel's wide flex), **CN806** (board-to-board, likely video and power from the main board),
   a CCFL inverter transformer, the power supply. Side B: the two knob encoders (SW101 and the
   other, 5-pin) and little else.
-- **Panel:** **Toshiba Matsushita Display LTA065B1D1F** (Ford/Xanavi label NEL75-AB1D11BA),
-  6.5", CCFL backlit. No datasheet found yet for this exact part; its siblings are
-  LTA065B0D1F (640x480) and **LTA065B1D3F (800x480)**, so **800x480 is likely**. Its main flex
-  has roughly 50-60 fine-pitch traces, which points to **parallel RGB (TTL)** rather than LVDS
-  (to confirm by counting CN804's pins and reading the datasheet).
-- **Two small flexes on the panel:** a **4-trace** one (likely the **4-wire resistive touch**,
-  printed "081 0S0") and an **8-trace** one (purpose to confirm: backlight lamp, sensor or touch).
-- Next: the LTA065B1D1F (or B1D3F) datasheet for pinout and timing; CN804's pin count; which
-  connector the 4-trace flex goes to (CN001/CN002/the right-hand flex).
+- **Panel:** **Toshiba Matsushita Display LTA065B1D1F** (Ford/Xanavi label NEL75-AB1D11BA;
+  sellers cross-reference it to **LT065CA45000** and Ford 9L1T-18K931-CA/CB), 6.5", CCFL
+  backlit, used across 2006-2013 Ford/Lincoln SYNC 1 nav radios. **No public datasheet or
+  pinout** exists for it (distributors give the PDF on request only). Its siblings in the same
+  LTA065B family are documented:
+  - **LTA065B1D3F:** 800x480, **TTL (parallel RGB)**, 262k colors (6 bits per color), active
+    area 144 x 79.24 mm, -30 to 85 °C.
+  - **LTA065B1D4F:** 800x480, **parallel RGB, 1 channel 6-bit, 60-pin FPC**, 60 Hz, supplies
+    3.3 V (DVDD) / 5.0 V (AVDD) / 18.5 V (VGH) / -12 V (VGL) from the host, CCFL (no driver,
+    3-pin 4 mm lamp connector), 157.4 x 89.7 x 12.6 mm.
+  - Ours matches them: the same outline and label style, a CCFL inverter on the board, and a
+    main flex of about 60 fine-pitch contacts into CN804.
+  - **So, with high confidence: 800x480, parallel RGB 6-6-6 (18 data lines + DCLK, HSYNC,
+    VSYNC, DE), 3.3 V logic, 60 Hz.** The pin-by-pin map still has to come from the board
+    (continuity from CN804 to the TC90A96BFG, and the scope in the car) or the PDF from a
+    distributor.
+- **Touch:** replacement digitizers for this exact panel (sold as "LTA065B1D1F digitizer") are
+  **4-wire resistive with a 4-pin tail**: the 4-trace flex is the touch, as plan §6 assumed.
+  A spare digitizer (~$50) is the bench panel for the touch firmware.
+- **The 8-trace flex:** purpose still to confirm (likely the CCFL lamp or a panel sensor); find
+  its connector on the board.
+- **Consequences:** the **parallel RGB** row below applies. The Pi 5 drives the panel straight
+  from GPIO with **DPI** (18-bit RGB666, 800x480 at 60 Hz, 3.3 V: the same logic level). The
+  factory video is captured with a parallel-RGB-to-HDMI transmitter (TFP410 class) into the
+  TC358743. The mux switches ~22 lines between the TC90A96BFG and the Pi. The panel's supply
+  rails (VGH/VGL and the CCFL) stay on the factory board.
 
 They decide the capture chain, the mux and how the Pi drives the panel:
 
@@ -1208,8 +1225,8 @@ backup), everything goes to stock and the Pi's few-minute shutdown wait (§13) s
 
 | Question | How to answer | Blocks |
 |---|---|---|
-| Panel part number, interface, resolution, timing | Teardown; timing in the car | Video hardware, Pi output |
-| Touch type and drive voltage | Teardown; voltage in the car, meter / logic analyzer | Touch switch, I/O node pins |
+| Panel pin map and exact timing (LTA065B1D1F: 800x480 parallel RGB666 found, §5) | Continuity CN804 to the TC90A96BFG on the bench; scope in the car; or the PDF from a distributor | Video hardware, Pi output |
+| Touch drive voltage (type found: 4-wire resistive, §5) | Meter / logic analyzer in the car | Touch switch, I/O node pins |
 | Factory touch drive phases | Logic analyzer or scope, in the car | Passive button taps |
 | Does SYNC accept the emulated iPod? What iAP answers does it need? | iPod test, trace | Audio path (else AUX) |
 | Active-source message on MS-CAN; what the ACM sends SYNC per button | CAN logging | Auto source switching |
