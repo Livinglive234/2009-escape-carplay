@@ -70,7 +70,8 @@ Inputs
 
 The biggest unknowns, all listed with how to answer them in
 [plan §15](docs/plan.md#15-open-questions):
-- The panel's interface, resolution and timing, and the touch drive voltage (teardown).
+- The panel's pin map and exact timing, and the touch drive voltage. (Found at the teardown:
+  Toshiba LTA065B1D1F, 800x480 parallel RGB, 4-wire resistive touch.)
 - Whether SYNC accepts the emulated iPod.
 - The MS-CAN active-source message, and whether a Media press cycles sources.
 - Whether the phone-management messages work on this dongle.

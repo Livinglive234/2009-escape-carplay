@@ -21,8 +21,11 @@ Mercury. Treat notes for them as likely, not confirmed; check the internals (pan
 connector layout) before relying on them. Ford Edge and Lincoln MKX radios look alike but are
 not interchangeable (feature programming differs).
 
-**Still to find (inside the unit):** LCD panel part number, interface, resolution and timing;
-touch type, connector and drive voltage; the maker.
+**Found inside the unit (teardown, plan §5):** made by **Xanavi** (Hitachi), display board
+NA6W-4200 "LCV6F-8" with a Toshiba TC90A96BFG display controller; LCD **Toshiba Matsushita
+LTA065B1D1F** (6.5", CCFL), 800x480 parallel RGB666 at 60 Hz from its documented siblings;
+touch **4-wire resistive** (4-pin tail). **Still to find:** the panel's pin map and exact
+timing, the touch drive voltage.
 
 ## Research leads (unverified)
 
