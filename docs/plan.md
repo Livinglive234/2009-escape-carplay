@@ -390,8 +390,15 @@ Jobs:
 - **Touch:** replacement digitizers for this exact panel (sold as "LTA065B1D1F digitizer") are
   **4-wire resistive with a 4-pin tail**: the 4-trace flex is the touch, as plan §6 assumed.
   A spare digitizer (~$50) is the bench panel for the touch firmware.
-- **The 8-trace flex:** purpose still to confirm (likely the CCFL lamp or a panel sensor); find
-  its connector on the board.
+- **Display board connectors** (confirmed by tracing the flexes):
+  - **CN804:** the panel's video flex (~60 contacts).
+  - **CN701:** the **4-pin resistive touch** flex (right side, in the white bracket). The touch
+    switch goes in these 4 lines.
+  - **CN101:** the panel's **8-trace** flex (lower left, by the power section and the red
+    connector). Purpose still to confirm, likely the panel's own supply or a sensor; the red
+    2-pin beside it is probably the CCFL lamp (high voltage: don't probe it powered).
+  - **CN001, CN002, CN003:** the front buttons around the screen.
+  - **CN806:** board-to-board to the main board; **CN541:** small header, purpose unknown.
 - **Consequences:** the **parallel RGB** row below applies. The Pi 5 drives the panel straight
   from GPIO with **DPI** (18-bit RGB666, 800x480 at 60 Hz, 3.3 V: the same logic level). The
   factory video is captured with a parallel-RGB-to-HDMI transmitter (TFP410 class) into the

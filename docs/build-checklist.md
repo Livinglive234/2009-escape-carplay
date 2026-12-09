@@ -78,8 +78,9 @@ Unpowered (bench):
 - [x] Path from the main board to the panel: through the display board (Xanavi NA6W-4200:
       CN806 from the main board, the TC90A96BFG, CN804 to the panel).
 - [x] Touch type: 4-wire resistive, 4-trace flex (plan §5).
-- [ ] Touch connector on the board (which of CN001 / CN002 / the right-hand flex), and the
-      8-trace flex's connector and purpose.
+- [x] Connectors: CN804 the panel video, CN701 the 4-pin touch, CN101 the panel's 8-trace
+      flex, CN001/CN002/CN003 the front buttons (plan §5).
+- [ ] CN101's 8 pins: what each goes to (supplies, a sensor?).
 - [ ] Free space near the disc drive.
 
 Powered (in the car):
