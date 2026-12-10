@@ -417,8 +417,13 @@ Jobs:
     side branch carrying the 22 signal lines and grounds, flat on side A under the plate, about
     5 cm left and out through the **CN806 window** into the cavity behind. Keep everything
     below and behind the slot guide, clear of the disc path.
-  - **Touch:** a 4-wire extension at CN701, its tail out through the plate's **right-edge
-    notch**.
+  - **Touch:** a 4-wire extension at CN701, its tail **up the right side past the right knob's
+    encoder to the top-right corner** and out there (the plate is notched at that edge).
+  - **The paths, as marked on the board photo (2026-12-09):** video from CN804 left along the
+    board's top edge, just under the disc slot and above IC301 / the TP610 area, about 5-6 cm
+    to CN806 and out through its window; touch from CN701 up the right edge to the corner.
+    Kapton tape under both runs where they cross parts; keep the touch tail clear of the
+    encoder's pins and the video tail flat (no pressure on the small parts it crosses).
   - **The intercept board** (mux, touch switch, TFP410 capture out, TFP401 Pi-HDMI in) in the
     15-20 mm cavity behind the display assembly; to the Pi, two thin HDMI cables and one small
     cable (touch, mux select, power) out of the radio's rear case.
