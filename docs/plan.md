@@ -376,8 +376,11 @@ Jobs:
   backlit, used across 2006-2013 Ford/Lincoln SYNC 1 nav radios. **No public datasheet or
   pinout** exists for it (distributors give the PDF on request only). Its siblings in the same
   LTA065B family are documented:
-  - **LTA065B1D3F:** 800x480, **TTL (parallel RGB)**, 262k colors (6 bits per color), active
-    area 144 x 79.24 mm, -30 to 85 °C.
+  - **LTA065B1D3F** (Panelook's overview; it has no datasheet either): 800x480 WVGA, **parallel
+    RGB, 1 channel, 6-bit** input on an FPC, 262k colors, 60 Hz, RGB vertical stripe, pixel
+    pitch 0.180 x 0.165 mm, active area 144 x 79.24 mm, TN normally white, 1 CCFL (edge lit,
+    external driver), **reverse scan U/D and L/R** (so the connector has scan-direction pins:
+    expect two static pins tied high or low), -30 to 85 °C.
   - **LTA065B1D4F:** 800x480, **parallel RGB, 1 channel 6-bit, 60-pin FPC**, 60 Hz, supplies
     3.3 V (DVDD) / 5.0 V (AVDD) / 18.5 V (VGH) / -12 V (VGL) from the host, CCFL (no driver,
     3-pin 4 mm lamp connector), 157.4 x 89.7 x 12.6 mm.
