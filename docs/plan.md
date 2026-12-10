@@ -406,6 +406,27 @@ Jobs:
     2-pin beside it is probably the CCFL lamp (high voltage: don't probe it powered).
   - **CN001, CN002, CN003:** the front buttons around the screen.
   - **CN806:** board-to-board to the main board; **CN541:** small header, purpose unknown.
+- **Where the connectors are, assembled:** the display board's side A faces the display
+  assembly's metal back plate, with no other board between. **CN804** sits under the plate and
+  the black disc-slot guide, just below the disc slot (the panel's flex wraps around from the
+  front through the board's slot opening). **CN701** (touch) is near the right edge, where the
+  plate is notched. There's up to **15-20 mm of clearance** at the more open points between
+  the plate and the main chassis.
+- **Routing the intercept (no cutting):**
+  - **Video:** an extension flex at CN804 (the panel's flex into it, it into CN804) with a
+    side branch carrying the 22 signal lines and grounds, flat on side A under the plate, about
+    5 cm left and out through the **CN806 window** into the cavity behind. Keep everything
+    below and behind the slot guide, clear of the disc path.
+  - **Touch:** a 4-wire extension at CN701, its tail out through the plate's **right-edge
+    notch**.
+  - **The intercept board** (mux, touch switch, TFP410 capture out, TFP401 Pi-HDMI in) in the
+    15-20 mm cavity behind the display assembly; to the Pi, two thin HDMI cables and one small
+    cable (touch, mux select, power) out of the radio's rear case.
+  - **To measure next:** CN804's pitch (for the extension), the clearance right over CN804 and
+    along the path (the extension's connectors need ~1.5-2 mm), room beside CN806 in its
+    window for a ~15 mm tail, and the open cavity's length and width (the board's size).
+  - **Fallback** if no extension fits: fine wires soldered at the series resistor arrays and
+    test points by CN804 (RN351, TP201/TP204), the RGB lines broken at the resistors.
 - **Consequences:** the **parallel RGB** row below applies. The Pi 5 drives the panel straight
   from GPIO with **DPI** (18-bit RGB666, 800x480 at 60 Hz, 3.3 V: the same logic level). The
   factory video is captured with a parallel-RGB-to-HDMI transmitter (TFP410 class) into the
