@@ -384,6 +384,10 @@ Jobs:
   - **LTA065B1D4F:** 800x480, **parallel RGB, 1 channel 6-bit, 60-pin FPC**, 60 Hz, supplies
     3.3 V (DVDD) / 5.0 V (AVDD) / 18.5 V (VGH) / -12 V (VGL) from the host, CCFL (no driver,
     3-pin 4 mm lamp connector), 157.4 x 89.7 x 12.6 mm.
+  - **The D1F is reportedly the D3F with the touch panel pre-bonded** (the D3F is sold without
+    touch, and the D1F's 4-wire digitizer is sold separately as a replacement), so the D3F's
+    datasheet should cover our panel's video side as-is: CN804 pinout, timing, supplies, scan
+    pins. A datasheet request is out to a distributor (2026-12-09).
   - Ours matches them: the same outline and label style, a CCFL inverter on the board, and a
     main flex of about 60 fine-pitch contacts into CN804.
   - **So, with high confidence: 800x480, parallel RGB 6-6-6 (18 data lines + DCLK, HSYNC,
